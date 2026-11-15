@@ -2,6 +2,8 @@
 // Shared across every profile in the browser (like site content, not
 // per-student progress) under one localStorage key, seeded from defaults on
 // first read.
+import { randomInt } from './rng.js';
+
 const WORD_LISTS_KEY = 'mathmagic.wordLists';
 
 export const DEFAULT_WORD_LISTS = {
@@ -96,6 +98,29 @@ export function resetCategoryToDefaults(category) {
   lists[category] = [...DEFAULT_WORD_LISTS[category]];
   writeLists(lists);
   return lists;
+}
+
+/**
+ * A cursor into each category that starts at a random position (via the
+ * given rng) and steps forward by one, wrapping around, every time that
+ * category is drawn — so a batch of many problems cycles through every word
+ * before any repeats, instead of drawing uniformly at random each time
+ * (which tends to feel repetitive on a short list).
+ */
+export function createWordCycle(rng) {
+  const lists = getWordLists();
+  const indexes = {};
+  for (const category of CATEGORIES) {
+    indexes[category] = randomInt(rng, 0, lists[category].length - 1);
+  }
+  return {
+    next(category) {
+      const list = lists[category];
+      const word = list[indexes[category]];
+      indexes[category] = (indexes[category] + 1) % list.length;
+      return word;
+    },
+  };
 }
 
 export { CATEGORIES as WORD_LIST_CATEGORIES };

@@ -138,8 +138,14 @@ export function validateTemplateText(text, pattern) {
  * checkAnswer, values }. `values` (the resolved role values, e.g. { start, gained,
  * consumed }) is also handed back so a generator can stash it for the help system
  * to later reconstruct the same worked solution via pattern.explain(values).
+ *
+ * Entity words (person/food/object) come from `wordCycle.next(type)` when a
+ * wordCycle is given (buildProblemSet threads one through so a whole batch
+ * cycles through each list instead of repeating names); otherwise they fall
+ * back to a plain random pick from `wordLists`, for one-off callers like the
+ * Settings template preview that have no batch to cycle across.
  */
-export function renderTemplate({ text, pattern, rng, difficulty, wordLists }) {
+export function renderTemplate({ text, pattern, rng, difficulty, wordLists, wordCycle }) {
   const tags = parseTags(text);
   const entityValues = {};
   const rawValues = {};
@@ -148,7 +154,7 @@ export function renderTemplate({ text, pattern, rng, difficulty, wordLists }) {
     if (ENTITY_TYPES.includes(tag.type)) {
       const key = `${tag.type}:${tag.name || 'default'}`;
       if (!(key in entityValues)) {
-        entityValues[key] = randomChoice(rng, wordLists[tag.type]);
+        entityValues[key] = wordCycle ? wordCycle.next(tag.type) : randomChoice(rng, wordLists[tag.type]);
       }
     } else if (tag.type === 'mixed_number') {
       if (!(tag.name in rawValues)) {

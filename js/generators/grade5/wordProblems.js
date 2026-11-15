@@ -31,10 +31,10 @@ const templatedWordProblem = {
   topic: TOPIC,
   label: 'Word Problems',
   difficulties: ['easy', 'medium', 'hard'],
-  generate({ difficulty, rng }) {
+  generate({ difficulty, rng, wordCycle }) {
     const entry = randomChoice(rng, allTemplateEntries());
     const wordLists = getWordLists();
-    const { promptText, answer, answerDisplay, checkAnswer, values } = renderTemplate({ text: entry.text, pattern: entry.pattern, rng, difficulty, wordLists });
+    const { promptText, answer, answerDisplay, checkAnswer, values } = renderTemplate({ text: entry.text, pattern: entry.pattern, rng, difficulty, wordLists, wordCycle });
     return {
       promptText,
       answer,

@@ -1,4 +1,5 @@
-import { getWordLists, addWord, removeWord, setWordList, resetCategoryToDefaults, DEFAULT_WORD_LISTS } from '../../js/core/wordListStore.js';
+import { getWordLists, addWord, removeWord, setWordList, resetCategoryToDefaults, createWordCycle, DEFAULT_WORD_LISTS } from '../../js/core/wordListStore.js';
+import { createRng } from '../../js/core/rng.js';
 
 QUnit.module('core/wordListStore', (hooks) => {
   hooks.beforeEach(() => localStorage.clear());
@@ -82,5 +83,41 @@ QUnit.module('core/wordListStore', (hooks) => {
     addWord('person', 'ExtraPerson');
     resetCategoryToDefaults('person');
     assert.deepEqual(getWordLists().person, DEFAULT_WORD_LISTS.person);
+  });
+
+  QUnit.test('createWordCycle steps sequentially through a category, wrapping around, with no repeat before every word is used', (assert) => {
+    const cycle = createWordCycle(createRng(5));
+    const personList = getWordLists().person;
+    const draws = Array.from({ length: personList.length * 3 }, () => cycle.next('person'));
+    for (let i = 0; i < personList.length; i++) {
+      assert.equal(draws[i + personList.length], draws[i], `draw ${i} repeats only after a full lap of the list`);
+    }
+    const firstLap = draws.slice(0, personList.length);
+    assert.deepEqual(new Set(firstLap), new Set(personList), 'the first lap uses every word exactly once');
+  });
+
+  QUnit.test('createWordCycle starts at a seed-dependent position, not always index 0', (assert) => {
+    const firsts = new Set();
+    for (let seed = 0; seed < 20; seed++) {
+      firsts.add(createWordCycle(createRng(seed)).next('object'));
+    }
+    assert.ok(firsts.size > 1, 'different seeds start the cycle at different words');
+  });
+
+  QUnit.test('createWordCycle is deterministic for the same rng seed', (assert) => {
+    const a = createWordCycle(createRng(9));
+    const b = createWordCycle(createRng(9));
+    const drawsA = Array.from({ length: 10 }, () => a.next('food'));
+    const drawsB = Array.from({ length: 10 }, () => b.next('food'));
+    assert.deepEqual(drawsA, drawsB);
+  });
+
+  QUnit.test('createWordCycle tracks each category independently', (assert) => {
+    const cycle = createWordCycle(createRng(3));
+    const personFirst = cycle.next('person');
+    const foodFirst = cycle.next('food');
+    const personSecond = cycle.next('person');
+    assert.notEqual(personFirst, foodFirst, 'different categories draw from different lists');
+    assert.notEqual(personSecond, foodFirst, 'advancing one category does not skip the other');
   });
 });
