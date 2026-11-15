@@ -10,6 +10,8 @@ import {
   fractionsEqual,
   numericCheckAnswer,
   fractionCheckAnswer,
+  formatLabeledPoints,
+  labeledPointsCheckAnswer,
 } from '../../js/core/problemGenerator.js';
 
 QUnit.module('core/problemGenerator', () => {
@@ -60,6 +62,29 @@ QUnit.module('core/problemGenerator', () => {
     assert.ok(check(0.749));
     assert.notOk(check(0.8));
     assert.notOk(check('not a number'));
+  });
+
+  QUnit.test('formatLabeledPoints formats a fixed-order list of labeled points into one canonical string', (assert) => {
+    assert.equal(formatLabeledPoints([{ label: 'P', x: 2, y: 3 }]), 'P:(2,3)');
+    assert.equal(
+      formatLabeledPoints([
+        { label: 'P', x: 2, y: 3 },
+        { label: 'Q', x: -1, y: 4 },
+      ]),
+      'P:(2,3)|Q:(-1,4)'
+    );
+  });
+
+  QUnit.test('labeledPointsCheckAnswer accepts only an exact match of the correct points, in order', (assert) => {
+    const correct = [
+      { label: 'P', x: 2, y: 3 },
+      { label: 'Q', x: -1, y: 4 },
+    ];
+    const check = labeledPointsCheckAnswer(correct);
+    assert.ok(check(formatLabeledPoints(correct)));
+    assert.notOk(check(formatLabeledPoints([correct[0], { label: 'Q', x: -1, y: 5 }])), 'rejects a wrong point');
+    assert.notOk(check(formatLabeledPoints([correct[1], correct[0]])), 'rejects the points in the wrong order');
+    assert.notOk(check(''), 'rejects an empty/unplaced answer');
   });
 
   QUnit.test('fractionCheckAnswer accepts equivalent forms and rejects wrong answers', (assert) => {

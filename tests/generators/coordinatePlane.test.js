@@ -1,7 +1,19 @@
 import { createRng } from '../../js/core/rng.js';
+import { formatLabeledPoints } from '../../js/core/problemGenerator.js';
 import { generators } from '../../js/generators/grade6/coordinatePlane.js';
 
 const byId = Object.fromEntries(generators.map((g) => [g.id, g]));
+
+/** The shoelace formula — a geometric cross-check independent of any generator's own area bookkeeping. */
+function polygonArea(vertices) {
+  let sum = 0;
+  for (let i = 0; i < vertices.length; i++) {
+    const p1 = vertices[i];
+    const p2 = vertices[(i + 1) % vertices.length];
+    sum += p1.x * p2.y - p2.x * p1.y;
+  }
+  return Math.abs(sum) / 2;
+}
 
 QUnit.module('generators/grade6/coordinatePlane', () => {
   QUnit.test('every generator declares grade 6 and the coordinatePlane topic, and carries a visual field', (assert) => {
@@ -100,6 +112,92 @@ QUnit.module('generators/grade6/coordinatePlane', () => {
         const expected = problem.meta.sideChoice === 'AB' ? width : height;
         assert.equal(problem.answer, expected, `[${difficulty}] seed ${seed}: ${problem.meta.sideChoice} length is correct`);
         assert.ok(problem.answer > 0, `[${difficulty}] seed ${seed}: side length is positive`);
+      }
+    }
+  });
+
+  QUnit.test('rectangleArea: ABCD is a true axis-aligned rectangle, and the area is width times height', (assert) => {
+    const gen = byId['grade6.coordinatePlane.rectangleArea'];
+    for (const difficulty of gen.difficulties) {
+      for (let seed = 0; seed < 80; seed++) {
+        const rng = createRng(seed);
+        const problem = gen.generate({ difficulty, rng });
+        const [a, b, c, d] = problem.meta.vertices;
+        assert.equal(a.y, b.y, `[${difficulty}] seed ${seed}: AB is horizontal`);
+        assert.equal(b.x, c.x, `[${difficulty}] seed ${seed}: BC is vertical`);
+        assert.equal(c.y, d.y, `[${difficulty}] seed ${seed}: CD is horizontal`);
+        assert.equal(d.x, a.x, `[${difficulty}] seed ${seed}: DA is vertical`);
+        const width = Math.abs(b.x - a.x);
+        const height = Math.abs(d.y - a.y);
+        assert.equal(problem.answer, width * height, `[${difficulty}] seed ${seed}: area is width × height`);
+        assert.ok(problem.checkAnswer(String(problem.answer)), `[${difficulty}] seed ${seed}: checkAnswer accepts its own answer`);
+      }
+    }
+  });
+
+  QUnit.test('rightTriangleArea: ABC has a right angle at B with legs parallel to the axes, and the area is half the legs\' product', (assert) => {
+    const gen = byId['grade6.coordinatePlane.rightTriangleArea'];
+    for (const difficulty of gen.difficulties) {
+      for (let seed = 0; seed < 80; seed++) {
+        const rng = createRng(seed);
+        const problem = gen.generate({ difficulty, rng });
+        const [a, b, c] = problem.meta.vertices;
+        assert.equal(a.y, b.y, `[${difficulty}] seed ${seed}: AB is horizontal`);
+        assert.equal(b.x, c.x, `[${difficulty}] seed ${seed}: BC is vertical`);
+        const base = Math.abs(b.x - a.x);
+        const height = Math.abs(c.y - b.y);
+        assert.equal(problem.answer, (base * height) / 2, `[${difficulty}] seed ${seed}: area is ½ × base × height`);
+        if (difficulty !== 'hard') assert.equal(problem.answer, Math.round(problem.answer), `[${difficulty}] seed ${seed}: area is a whole number below hard difficulty`);
+        assert.ok(problem.checkAnswer(String(problem.answer)), `[${difficulty}] seed ${seed}: checkAnswer accepts its own answer`);
+      }
+    }
+  });
+
+  QUnit.test('compositeArea: the polygon is a valid axis-aligned L-shape whose true geometric area matches the claimed answer', (assert) => {
+    const gen = byId['grade6.coordinatePlane.compositeArea'];
+    for (const difficulty of gen.difficulties) {
+      for (let seed = 0; seed < 80; seed++) {
+        const rng = createRng(seed);
+        const problem = gen.generate({ difficulty, rng });
+        const vertices = problem.meta.vertices;
+        assert.equal(vertices.length, 6, `[${difficulty}] seed ${seed}: has 6 vertices`);
+        for (let i = 0; i < vertices.length; i++) {
+          const p1 = vertices[i];
+          const p2 = vertices[(i + 1) % vertices.length];
+          assert.ok(p1.x === p2.x || p1.y === p2.y, `[${difficulty}] seed ${seed}: edge ${p1.label}${p2.label} is axis-aligned`);
+        }
+        assert.equal(polygonArea(vertices), problem.answer, `[${difficulty}] seed ${seed}: shoelace area matches the claimed answer`);
+        assert.ok(problem.checkAnswer(String(problem.answer)), `[${difficulty}] seed ${seed}: checkAnswer accepts its own answer`);
+        assert.ok(problem.meta.cutWidth < problem.meta.bigWidth, `[${difficulty}] seed ${seed}: the cut piece is narrower than the big rectangle`);
+        assert.ok(problem.meta.cutHeight < problem.meta.bigHeight, `[${difficulty}] seed ${seed}: the cut piece is shorter than the big rectangle`);
+      }
+    }
+  });
+
+  QUnit.test('plotMultiplePoints: scales point count with difficulty, points are distinct, and checkAnswer only accepts the exact labeled set in order', (assert) => {
+    const gen = byId['grade6.coordinatePlane.plotMultiplePoints'];
+    const expectedCount = { easy: 2, medium: 3, hard: 4 };
+    for (const difficulty of gen.difficulties) {
+      for (let seed = 0; seed < 60; seed++) {
+        const rng = createRng(seed);
+        const problem = gen.generate({ difficulty, rng });
+        const { points } = problem.meta;
+        assert.equal(points.length, expectedCount[difficulty], `[${difficulty}] seed ${seed}: point count`);
+        const keys = new Set(points.map((p) => `${p.x},${p.y}`));
+        assert.equal(keys.size, points.length, `[${difficulty}] seed ${seed}: points are at distinct locations`);
+        assert.deepEqual(
+          problem.visual.pointLabels,
+          points.map((p) => p.label),
+          `[${difficulty}] seed ${seed}: pointLabels matches point order`
+        );
+        assert.deepEqual(problem.visual.answerVisual.points, points, `[${difficulty}] seed ${seed}: answerVisual carries every labeled point`);
+
+        assert.ok(problem.checkAnswer(formatLabeledPoints(points)), `[${difficulty}] seed ${seed}: checkAnswer accepts the correctly-formatted answer`);
+        assert.notOk(problem.checkAnswer(''), `[${difficulty}] seed ${seed}: checkAnswer rejects an empty answer`);
+        if (points.length > 1) {
+          const swapped = formatLabeledPoints([points[1], points[0], ...points.slice(2)]);
+          assert.notOk(problem.checkAnswer(swapped), `[${difficulty}] seed ${seed}: checkAnswer rejects points in the wrong order`);
+        }
       }
     }
   });

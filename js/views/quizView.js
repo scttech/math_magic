@@ -7,6 +7,7 @@ import { randomSeed } from '../core/rng.js';
 import { getActiveProfileId } from '../core/profileStore.js';
 import { recordQuizAttempt } from '../core/progressStore.js';
 import { hasHelp, buildHelpUrl } from '../core/helpRegistry.js';
+import { formatLabeledPoints } from '../core/problemGenerator.js';
 import { renderVisual } from '../charts/renderVisual.js';
 import { linkifyGlossaryTerms } from '../app/glossary.js';
 import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.js';
@@ -31,6 +32,7 @@ function cacheElements() {
   els.startBtn = document.getElementById('start-quiz-btn');
   els.progressText = document.getElementById('progress-text');
   els.promptText = document.getElementById('prompt-text');
+  els.multiPointStatus = document.getElementById('multi-point-status');
   els.helpLink = document.getElementById('help-link');
   els.gridContainer = document.getElementById('quiz-grid-container');
   els.answerFieldRow = document.getElementById('answer-field-row');
@@ -102,6 +104,32 @@ function startQuiz() {
 
 function renderInteractiveGrid() {
   const problem = state.problems[state.currentIndex];
+  const pointLabels = problem.visual.pointLabels;
+
+  if (pointLabels) {
+    // Plot-and-label several points: placements are sequential (click
+    // assigns whichever label hasn't been placed yet) so there's never any
+    // ambiguity about which click was meant for which point.
+    const placedPoints = pointLabels.filter((label) => state.placedMarkers[label]).map((label) => ({ ...state.placedMarkers[label], label }));
+    const nextLabel = pointLabels.find((label) => !state.placedMarkers[label]);
+    renderVisual(els.gridContainer, {
+      size: QUIZ_GRID_SIZE,
+      ...problem.visual,
+      interactive: Boolean(nextLabel),
+      points: placedPoints,
+      onPlace: nextLabel
+        ? (x, y) => {
+            state.placedMarkers[nextLabel] = { x, y };
+            els.submitBtn.disabled = Object.keys(state.placedMarkers).length < pointLabels.length;
+            renderInteractiveGrid();
+          }
+        : null,
+    });
+    els.multiPointStatus.hidden = false;
+    els.multiPointStatus.textContent = nextLabel ? `Click the grid to place point ${nextLabel}.` : 'All points placed — ready to submit!';
+    return;
+  }
+
   renderVisual(els.gridContainer, {
     size: QUIZ_GRID_SIZE,
     ...problem.visual,
@@ -127,6 +155,8 @@ function renderQuestion() {
   }
 
   state.placedMarker = null;
+  state.placedMarkers = {};
+  els.multiPointStatus.hidden = true;
   if (problem.visual) {
     els.gridContainer.hidden = false;
     if (problem.visual.interactive) {
@@ -156,12 +186,16 @@ function renderQuestion() {
 
 function submitAnswer() {
   const problem = state.problems[state.currentIndex];
-  const userInput =
-    problem.visual && problem.visual.interactive
-      ? state.placedMarker
-        ? `(${state.placedMarker.x}, ${state.placedMarker.y})`
-        : ''
-      : els.answerInput.value.trim();
+  const pointLabels = problem.visual && problem.visual.pointLabels;
+  let userInput;
+  if (pointLabels) {
+    const allPlaced = pointLabels.every((label) => state.placedMarkers[label]);
+    userInput = allPlaced ? formatLabeledPoints(pointLabels.map((label) => ({ label, ...state.placedMarkers[label] }))) : '';
+  } else if (problem.visual && problem.visual.interactive) {
+    userInput = state.placedMarker ? `(${state.placedMarker.x}, ${state.placedMarker.y})` : '';
+  } else {
+    userInput = els.answerInput.value.trim();
+  }
   const isCorrect = userInput.length > 0 && problem.checkAnswer(userInput);
   const timeMs = Date.now() - state.questionStartedAt;
 
@@ -183,7 +217,17 @@ function submitAnswer() {
   else playIncorrectSound();
   animateFeedback(els.feedback, isCorrect);
 
-  if (problem.visual && problem.visual.interactive) {
+  if (pointLabels) {
+    // Freeze the grid: on a correct answer, their own labeled placements already match;
+    // on a wrong one, reveal where every point actually belonged instead.
+    const correctPoints = (problem.visual.answerVisual && problem.visual.answerVisual.points) || [];
+    renderVisual(els.gridContainer, {
+      size: QUIZ_GRID_SIZE,
+      ...problem.visual,
+      interactive: false,
+      points: isCorrect ? pointLabels.map((label) => ({ ...state.placedMarkers[label], label })) : correctPoints,
+    });
+  } else if (problem.visual && problem.visual.interactive) {
     // Freeze the grid and, if wrong, show the correct point alongside the student's own marker.
     renderVisual(els.gridContainer, {
       size: QUIZ_GRID_SIZE,

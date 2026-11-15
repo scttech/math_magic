@@ -103,6 +103,24 @@ export function numericCheckAnswer(correctAnswer, tolerance = 1e-9) {
 }
 
 /**
+ * Formats a fixed-order set of labeled coordinate points into one canonical
+ * string — used for a "plot and label several points" interactive problem
+ * (e.g. coordinatePlane.js's plotMultiplePoints), where neither side ever
+ * free-parses typed text: the view builds this same string from whatever the
+ * student clicked, and checkAnswer (via labeledPointsCheckAnswer) builds it
+ * from the correct points, so they only need to compare for equality.
+ */
+export function formatLabeledPoints(labeledPoints) {
+  return labeledPoints.map((p) => `${p.label}:(${p.x},${p.y})`).join('|');
+}
+
+/** Build a checkAnswer function for a formatLabeledPoints() string, comparing against the correct labeled points. */
+export function labeledPointsCheckAnswer(correctPoints) {
+  const expected = formatLabeledPoints(correctPoints);
+  return (userInput) => userInput === expected;
+}
+
+/**
  * Build a checkAnswer function for fraction answers. Accepts "3/8", "-3/8",
  * whole numbers, or a {num, den} object, and compares in reduced form.
  */
