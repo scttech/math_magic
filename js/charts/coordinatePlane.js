@@ -2,21 +2,34 @@
 // js/vendor/d3.v7.min.js — see chartTheme.js for why chart modules don't
 // import it). Used two ways: read-only (plot given points/a polygon/a
 // distance segment for the student to read) and interactive (student clicks
-// to place a point, snapped to the nearest integer). The exact same function
-// renders into the Quiz view, the Worksheet Builder's on-screen preview, and
-// the printed worksheet — it just mounts an SVG into whatever container
-// element it's given.
+// to place a point, snapped to the nearest grid line). The exact same
+// function renders into the Quiz view, the Worksheet Builder's on-screen
+// preview, and the printed worksheet — it just mounts an SVG into whatever
+// container element it's given.
+//
+// `scale` lets one grid square represent something other than 1 unit (e.g.
+// 0.25), used by grade 6's hard-difficulty distance/area problems. The grid
+// keeps the same number of squares (still controlled by `range`); only the
+// axis labels and the real-world x/y values change — `points`/`polygon`/
+// `segment`/`marker` are always given in real (already-scaled) units, same
+// as the plain integer case where scale defaults to 1.
 import { CHART_COLORS } from './chartTheme.js';
 
 const POINT_RADIUS = 6;
 
+/** Rounds to 6 decimals to clear binary-float noise (e.g. 0.1*3), without losing any real precision our scale set ever needs. */
+function cleanFloat(value) {
+  return Math.round(value * 1e6) / 1e6;
+}
+
 /**
  * @param {HTMLElement} containerEl
  * @param {object} config
- * @param {number} [config.range=10] - grid spans [-range, range] on both axes (or [0, range] if quadrant1 is set)
+ * @param {number} [config.range=10] - grid spans [-range, range] squares on both axes (or [0, range] if quadrant1 is set)
+ * @param {number} [config.scale=1] - real-world value of one grid square
  * @param {boolean} [config.quadrant1=false] - restrict the grid to the first quadrant only, for grade 5
  * @param {number} [config.size=280] - pixel width/height (square)
- * @param {{x:number,y:number,label?:string}[]} [config.points]
+ * @param {{x:number,y:number,label?:string}[]} [config.points] - in real (scaled) units
  * @param {{x:number,y:number,label?:string}[]} [config.polygon] - connected in order and closed; drawn instead of `points`
  * @param {[{x,y},{x,y}]} [config.segment] - dashed line between two points
  * @param {boolean} [config.interactive] - if true, clicking the grid calls onPlace(x, y)
@@ -25,13 +38,13 @@ const POINT_RADIUS = 6;
  */
 export function renderCoordinatePlane(containerEl, config) {
   containerEl.innerHTML = '';
-  const { range = 10, quadrant1 = false, size = 280, points = [], polygon = null, segment = null, interactive = false, marker = null, onPlace = null } = config;
+  const { range = 10, scale = 1, quadrant1 = false, size = 280, points = [], polygon = null, segment = null, interactive = false, marker = null, onPlace = null } = config;
   const minVal = quadrant1 ? 0 : -range;
 
   const margin = 22;
   const plotSize = size - margin * 2;
-  const scaleX = d3.scaleLinear().domain([minVal, range]).range([margin, margin + plotSize]);
-  const scaleY = d3.scaleLinear().domain([minVal, range]).range([margin + plotSize, margin]);
+  const scaleX = d3.scaleLinear().domain([minVal * scale, range * scale]).range([margin, margin + plotSize]);
+  const scaleY = d3.scaleLinear().domain([minVal * scale, range * scale]).range([margin + plotSize, margin]);
 
   const svg = d3
     .create('svg')
@@ -50,8 +63,8 @@ export function renderCoordinatePlane(containerEl, config) {
     .selectAll('line')
     .data(ticks)
     .join('line')
-    .attr('x1', (d) => scaleX(d))
-    .attr('x2', (d) => scaleX(d))
+    .attr('x1', (d) => scaleX(d * scale))
+    .attr('x2', (d) => scaleX(d * scale))
     .attr('y1', margin)
     .attr('y2', margin + plotSize)
     .attr('stroke', CHART_COLORS.gridline)
@@ -62,8 +75,8 @@ export function renderCoordinatePlane(containerEl, config) {
     .selectAll('line')
     .data(ticks)
     .join('line')
-    .attr('y1', (d) => scaleY(d))
-    .attr('y2', (d) => scaleY(d))
+    .attr('y1', (d) => scaleY(d * scale))
+    .attr('y2', (d) => scaleY(d * scale))
     .attr('x1', margin)
     .attr('x2', margin + plotSize)
     .attr('stroke', CHART_COLORS.gridline)
@@ -90,28 +103,29 @@ export function renderCoordinatePlane(containerEl, config) {
   // Tick labels, spaced out for larger ranges so they don't collide.
   const labelStep = range <= 6 ? 1 : range <= 12 ? 2 : 5;
   const labelTicks = ticks.filter((d) => d !== 0 && d % labelStep === 0);
+  const labelText = (d) => cleanFloat(d * scale);
   svg
     .append('g')
     .selectAll('text')
     .data(labelTicks)
     .join('text')
-    .attr('x', (d) => scaleX(d))
+    .attr('x', (d) => scaleX(d * scale))
     .attr('y', scaleY(0) + 12)
     .attr('text-anchor', 'middle')
     .attr('font-size', 9)
     .attr('fill', CHART_COLORS.textMuted)
-    .text((d) => d);
+    .text(labelText);
   svg
     .append('g')
     .selectAll('text')
     .data(labelTicks)
     .join('text')
-    .attr('y', (d) => scaleY(d) + 3)
+    .attr('y', (d) => scaleY(d * scale) + 3)
     .attr('x', scaleX(0) - 6)
     .attr('text-anchor', 'end')
     .attr('font-size', 9)
     .attr('fill', CHART_COLORS.textMuted)
-    .text((d) => d);
+    .text(labelText);
 
   if (polygon && polygon.length > 1) {
     const lineGen = d3
@@ -181,8 +195,9 @@ export function renderCoordinatePlane(containerEl, config) {
       .attr('aria-label', 'Click to plot a point on the grid')
       .on('click', (event) => {
         const [px, py] = d3.pointer(event);
-        const x = Math.max(minVal, Math.min(range, Math.round(scaleX.invert(px))));
-        const y = Math.max(minVal, Math.min(range, Math.round(scaleY.invert(py))));
+        const snap = (v) => cleanFloat(Math.round(v / scale) * scale);
+        const x = Math.max(minVal * scale, Math.min(range * scale, snap(scaleX.invert(px))));
+        const y = Math.max(minVal * scale, Math.min(range * scale, snap(scaleY.invert(py))));
         if (onPlace) onPlace(x, y);
       });
   }

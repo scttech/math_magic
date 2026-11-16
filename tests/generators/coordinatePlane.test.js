@@ -4,6 +4,11 @@ import { generators } from '../../js/generators/grade6/coordinatePlane.js';
 
 const byId = Object.fromEntries(generators.map((g) => [g.id, g]));
 
+// Hard difficulty can use a decimal grid scale (0.1, 0.25, 0.5, 2, 5), so a
+// few assertions below compare a value derived by live arithmetic on already
+// -rounded vertex coordinates against the generator's own answer; those use
+// a small tolerance to absorb ordinary binary-float noise (e.g. 0.8 - 0.3).
+
 /** The shoelace formula — a geometric cross-check independent of any generator's own area bookkeeping. */
 function polygonArea(vertices) {
   let sum = 0;
@@ -24,6 +29,47 @@ QUnit.module('generators/grade6/coordinatePlane', () => {
       const rng = createRng(1);
       const problem = gen.generate({ difficulty: 'medium', rng });
       assert.ok(problem.visual && typeof problem.visual.range === 'number' && problem.visual.range > 0, `${gen.id}: visual.range is a positive number`);
+    }
+  });
+
+  const SCALED_GENERATOR_IDS = [
+    'grade6.coordinatePlane.identifyCoordinates',
+    'grade6.coordinatePlane.reflectPoint',
+    'grade6.coordinatePlane.distanceBetweenPoints',
+    'grade6.coordinatePlane.polygonSideLength',
+    'grade6.coordinatePlane.rectangleArea',
+    'grade6.coordinatePlane.rightTriangleArea',
+    'grade6.coordinatePlane.compositeArea',
+  ];
+  const SCALES = [0.1, 0.25, 0.5, 1, 2, 5];
+
+  QUnit.test('hard difficulty draws from the full scale set on every scale-aware generator; easy/medium always stay at scale 1', (assert) => {
+    for (const id of SCALED_GENERATOR_IDS) {
+      const gen = byId[id];
+      const seenHardScales = new Set();
+      for (let seed = 0; seed < 150; seed++) {
+        const easyProblem = gen.generate({ difficulty: 'easy', rng: createRng(seed) });
+        const mediumProblem = gen.generate({ difficulty: 'medium', rng: createRng(seed) });
+        const hardProblem = gen.generate({ difficulty: 'hard', rng: createRng(seed) });
+        assert.equal(easyProblem.visual.scale, 1, `${id} seed ${seed}: easy stays at scale 1`);
+        assert.equal(mediumProblem.visual.scale, 1, `${id} seed ${seed}: medium stays at scale 1`);
+        assert.ok(SCALES.includes(hardProblem.visual.scale), `${id} seed ${seed}: hard's scale is one of the allowed set`);
+        seenHardScales.add(hardProblem.visual.scale);
+      }
+      assert.equal(seenHardScales.size, SCALES.length, `${id}: all ${SCALES.length} scales appear across 150 hard seeds`);
+    }
+  });
+
+  QUnit.test('identifyCoordinates and reflectPoint: checkAnswer accepts a decimal-coordinate answer at hard difficulty', (assert) => {
+    for (const id of ['grade6.coordinatePlane.identifyCoordinates', 'grade6.coordinatePlane.reflectPoint']) {
+      const gen = byId[id];
+      for (let seed = 0; seed < 150; seed++) {
+        const rng = createRng(seed);
+        const problem = gen.generate({ difficulty: 'hard', rng });
+        assert.ok(problem.checkAnswer(problem.answerDisplay), `${id} seed ${seed}: checkAnswer accepts its own (possibly decimal) answerDisplay`);
+        const [x, y] = problem.answer;
+        assert.ok(problem.checkAnswer(`${x},${y}`), `${id} seed ${seed}: checkAnswer accepts the compact "x,y" form too`);
+      }
     }
   });
 
@@ -70,10 +116,10 @@ QUnit.module('generators/grade6/coordinatePlane', () => {
         assert.notOk(ax === bx && ay === by, `[${difficulty}] seed ${seed}: points are distinct`);
         if (sameAxis === 'x') {
           assert.equal(ax, bx, `[${difficulty}] seed ${seed}: x-coordinates match`);
-          assert.equal(problem.answer, Math.abs(by - ay), `[${difficulty}] seed ${seed}: distance is |Δy|`);
+          assert.ok(Math.abs(problem.answer - Math.abs(by - ay)) < 1e-6, `[${difficulty}] seed ${seed}: distance is |Δy|`);
         } else {
           assert.equal(ay, by, `[${difficulty}] seed ${seed}: y-coordinates match`);
-          assert.equal(problem.answer, Math.abs(bx - ax), `[${difficulty}] seed ${seed}: distance is |Δx|`);
+          assert.ok(Math.abs(problem.answer - Math.abs(bx - ax)) < 1e-6, `[${difficulty}] seed ${seed}: distance is |Δx|`);
         }
         assert.ok(problem.answer > 0, `[${difficulty}] seed ${seed}: distance is positive`);
       }
@@ -110,7 +156,7 @@ QUnit.module('generators/grade6/coordinatePlane', () => {
         const width = Math.abs(b.x - a.x);
         const height = Math.abs(c.y - b.y);
         const expected = problem.meta.sideChoice === 'AB' ? width : height;
-        assert.equal(problem.answer, expected, `[${difficulty}] seed ${seed}: ${problem.meta.sideChoice} length is correct`);
+        assert.ok(Math.abs(problem.answer - expected) < 1e-6, `[${difficulty}] seed ${seed}: ${problem.meta.sideChoice} length is correct`);
         assert.ok(problem.answer > 0, `[${difficulty}] seed ${seed}: side length is positive`);
       }
     }
@@ -129,7 +175,7 @@ QUnit.module('generators/grade6/coordinatePlane', () => {
         assert.equal(d.x, a.x, `[${difficulty}] seed ${seed}: DA is vertical`);
         const width = Math.abs(b.x - a.x);
         const height = Math.abs(d.y - a.y);
-        assert.equal(problem.answer, width * height, `[${difficulty}] seed ${seed}: area is width × height`);
+        assert.ok(Math.abs(problem.answer - width * height) < 1e-6, `[${difficulty}] seed ${seed}: area is width × height`);
         assert.ok(problem.checkAnswer(String(problem.answer)), `[${difficulty}] seed ${seed}: checkAnswer accepts its own answer`);
       }
     }
@@ -146,7 +192,10 @@ QUnit.module('generators/grade6/coordinatePlane', () => {
         assert.equal(b.x, c.x, `[${difficulty}] seed ${seed}: BC is vertical`);
         const base = Math.abs(b.x - a.x);
         const height = Math.abs(c.y - b.y);
-        assert.equal(problem.answer, (base * height) / 2, `[${difficulty}] seed ${seed}: area is ½ × base × height`);
+        // Rounded to the hundredth by design (see the generator) — a half
+        // cell product at a scale like 0.25 needs a 5th decimal place, more
+        // precision than this generator's area answer intentionally keeps.
+        assert.ok(Math.abs(problem.answer - (base * height) / 2) < 0.01, `[${difficulty}] seed ${seed}: area is ½ × base × height`);
         if (difficulty !== 'hard') assert.equal(problem.answer, Math.round(problem.answer), `[${difficulty}] seed ${seed}: area is a whole number below hard difficulty`);
         assert.ok(problem.checkAnswer(String(problem.answer)), `[${difficulty}] seed ${seed}: checkAnswer accepts its own answer`);
       }
@@ -166,7 +215,7 @@ QUnit.module('generators/grade6/coordinatePlane', () => {
           const p2 = vertices[(i + 1) % vertices.length];
           assert.ok(p1.x === p2.x || p1.y === p2.y, `[${difficulty}] seed ${seed}: edge ${p1.label}${p2.label} is axis-aligned`);
         }
-        assert.equal(polygonArea(vertices), problem.answer, `[${difficulty}] seed ${seed}: shoelace area matches the claimed answer`);
+        assert.ok(Math.abs(polygonArea(vertices) - problem.answer) < 1e-6, `[${difficulty}] seed ${seed}: shoelace area matches the claimed answer`);
         assert.ok(problem.checkAnswer(String(problem.answer)), `[${difficulty}] seed ${seed}: checkAnswer accepts its own answer`);
         assert.ok(problem.meta.cutWidth < problem.meta.bigWidth, `[${difficulty}] seed ${seed}: the cut piece is narrower than the big rectangle`);
         assert.ok(problem.meta.cutHeight < problem.meta.bigHeight, `[${difficulty}] seed ${seed}: the cut piece is shorter than the big rectangle`);

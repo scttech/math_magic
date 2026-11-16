@@ -20,11 +20,47 @@
 // asks for several labeled points in sequence, so its checkAnswer instead
 // compares `formatLabeledPoints()`'s canonical serialization (never
 // freely-typed text, so there's nothing to parse loosely).
+//
+// At hard difficulty, the "reading real coordinates" generators
+// (identifyCoordinates, reflectPoint, distanceBetweenPoints,
+// polygonSideLength, rectangleArea, rightTriangleArea, compositeArea) also
+// vary the grid's *scale* — one grid square can be worth 0.1, 0.25, 0.5, 1,
+// 2, or 5 units instead of always 1 — via pickScale()/scaleValue()/
+// scaleArea() below. Every one of those generators still does its random
+// picking in plain integer *grid-square* units exactly as before, then
+// scales the result once at the end; the renderer (js/charts/
+// coordinatePlane.js) takes the same number of grid squares as always and
+// just labels/positions them using the real (scaled) values. identifyQuadrant
+// and the two interactive plot-by-clicking generators intentionally stay
+// integer-only: quadrant identification doesn't depend on scale, and
+// decimal click-to-plot would need its own answer-matching work.
 import { randomInt, randomChoice } from '../../core/rng.js';
 import { numericCheckAnswer, roundTo, formatLabeledPoints, labeledPointsCheckAnswer } from '../../core/problemGenerator.js';
 
 const GRADE = '6';
 const TOPIC = 'coordinatePlane';
+
+const SCALES = [0.1, 0.25, 0.5, 1, 2, 5];
+
+/** Hard difficulty draws a non-default grid scale; easy/medium always stay at plain integer units. */
+function pickScale(rng, difficulty) {
+  return difficulty === 'hard' ? randomChoice(rng, SCALES) : 1;
+}
+
+/** A grid-square count (or difference of two) converted to a real value at the given scale, rounded clean of binary-float noise. */
+function scaleValue(cellValue, scale) {
+  return roundTo(cellValue * scale, 4);
+}
+
+/** A grid-square area (width*height in squares) converted to real square units at the given scale. */
+function scaleArea(cellArea, scale) {
+  return roundTo(cellArea * scale * scale, 4);
+}
+
+/** Maps a vertex list's x/y from grid-square units to real (scaled) units; labels pass through unchanged. */
+function scaleVertices(vertices, scale) {
+  return vertices.map((v) => ({ ...v, x: scaleValue(v.x, scale), y: scaleValue(v.y, scale) }));
+}
 
 function randomNonZeroInt(rng, min, max) {
   let value = 0;
@@ -32,13 +68,13 @@ function randomNonZeroInt(rng, min, max) {
   return value;
 }
 
-/** Accepts "(3, -2)", "3,-2", "3, -2", etc. */
+/** Accepts "(3, -2)", "3,-2", "3, -2", "(1.5, -0.25)", etc. */
 function coordinateCheckAnswer(x, y) {
   return (userInput) => {
     if (typeof userInput !== 'string') return false;
-    const match = /^\(?\s*(-?\d+)\s*,\s*(-?\d+)\s*\)?$/.exec(userInput.trim());
+    const match = /^\(?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)?$/.exec(userInput.trim());
     if (!match) return false;
-    return Number(match[1]) === x && Number(match[2]) === y;
+    return Math.abs(Number(match[1]) - x) < 1e-9 && Math.abs(Number(match[2]) - y) < 1e-9;
   };
 }
 
@@ -70,8 +106,9 @@ const identifyCoordinates = {
   difficulties: ['easy', 'medium', 'hard'],
   generate({ difficulty, rng }) {
     const range = difficulty === 'easy' ? 5 : difficulty === 'medium' ? 7 : 10;
-    const x = randomNonZeroInt(rng, -range, range);
-    const y = randomNonZeroInt(rng, -range, range);
+    const scale = pickScale(rng, difficulty);
+    const x = scaleValue(randomNonZeroInt(rng, -range, range), scale);
+    const y = scaleValue(randomNonZeroInt(rng, -range, range), scale);
     const answerDisplay = `(${x}, ${y})`;
     return {
       promptText: 'What are the coordinates of point A on the grid?',
@@ -79,7 +116,7 @@ const identifyCoordinates = {
       answerDisplay,
       checkAnswer: coordinateCheckAnswer(x, y),
       meta: { generatorId: identifyCoordinates.id, difficulty, x, y, answerDisplay },
-      visual: { type: 'coordinatePlane', range, points: [{ x, y, label: 'A' }] },
+      visual: { type: 'coordinatePlane', range, scale, points: [{ x, y, label: 'A' }] },
     };
   },
   explain(meta) {
@@ -109,8 +146,9 @@ const reflectPoint = {
   difficulties: ['easy', 'medium', 'hard'],
   generate({ difficulty, rng }) {
     const range = difficulty === 'easy' ? 5 : difficulty === 'medium' ? 7 : 10;
-    const x = randomNonZeroInt(rng, -range, range);
-    const y = randomNonZeroInt(rng, -range, range);
+    const scale = pickScale(rng, difficulty);
+    const x = scaleValue(randomNonZeroInt(rng, -range, range), scale);
+    const y = scaleValue(randomNonZeroInt(rng, -range, range), scale);
     const axis = randomChoice(rng, ['x-axis', 'y-axis']);
     const rx = axis === 'x-axis' ? x : -x;
     const ry = axis === 'x-axis' ? -y : y;
@@ -121,7 +159,7 @@ const reflectPoint = {
       answerDisplay,
       checkAnswer: coordinateCheckAnswer(rx, ry),
       meta: { generatorId: reflectPoint.id, difficulty, x, y, axis, answerDisplay },
-      visual: { type: 'coordinatePlane', range, points: [{ x, y, label: 'A' }] },
+      visual: { type: 'coordinatePlane', range, scale, points: [{ x, y, label: 'A' }] },
     };
   },
   explain(meta) {
@@ -151,6 +189,7 @@ const distanceBetweenPoints = {
   difficulties: ['easy', 'medium', 'hard'],
   generate({ difficulty, rng }) {
     const range = difficulty === 'easy' ? 5 : difficulty === 'medium' ? 7 : 10;
+    const scale = pickScale(rng, difficulty);
     const sameAxis = randomChoice(rng, ['x', 'y']);
 
     let ax;
@@ -170,24 +209,30 @@ const distanceBetweenPoints = {
       bx = ax;
       while (bx === ax) bx = randomNonZeroInt(rng, -range, range);
     }
-    const distance = sameAxis === 'x' ? Math.abs(by - ay) : Math.abs(bx - ax);
+    const distanceCells = sameAxis === 'x' ? Math.abs(by - ay) : Math.abs(bx - ax);
+    const distance = scaleValue(distanceCells, scale);
+    const scaledAx = scaleValue(ax, scale);
+    const scaledAy = scaleValue(ay, scale);
+    const scaledBx = scaleValue(bx, scale);
+    const scaledBy = scaleValue(by, scale);
     const answerDisplay = `${distance}`;
     return {
       promptText: 'What is the distance between point A and point B?',
       answer: distance,
       answerDisplay,
       checkAnswer: numericCheckAnswer(distance, 1e-9),
-      meta: { generatorId: distanceBetweenPoints.id, difficulty, ax, ay, bx, by, sameAxis, answerDisplay },
+      meta: { generatorId: distanceBetweenPoints.id, difficulty, ax: scaledAx, ay: scaledAy, bx: scaledBx, by: scaledBy, sameAxis, answerDisplay },
       visual: {
         type: 'coordinatePlane',
         range,
+        scale,
         points: [
-          { x: ax, y: ay, label: 'A' },
-          { x: bx, y: by, label: 'B' },
+          { x: scaledAx, y: scaledAy, label: 'A' },
+          { x: scaledBx, y: scaledBy, label: 'B' },
         ],
         segment: [
-          { x: ax, y: ay },
-          { x: bx, y: by },
+          { x: scaledAx, y: scaledAy },
+          { x: scaledBx, y: scaledBy },
         ],
       },
     };
@@ -258,18 +303,22 @@ const polygonSideLength = {
   generate({ difficulty, rng }) {
     const range = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 8 : 11;
     const maxSide = difficulty === 'easy' ? 3 : difficulty === 'medium' ? 5 : 7;
+    const scale = pickScale(rng, difficulty);
     const width = randomInt(rng, 2, maxSide);
     const height = randomInt(rng, 2, maxSide);
     const x0 = randomInt(rng, -range, range - width);
     const y0 = randomInt(rng, -range, range - height);
-    const vertices = [
-      { x: x0, y: y0, label: 'A' },
-      { x: x0 + width, y: y0, label: 'B' },
-      { x: x0 + width, y: y0 + height, label: 'C' },
-      { x: x0, y: y0 + height, label: 'D' },
-    ];
+    const vertices = scaleVertices(
+      [
+        { x: x0, y: y0, label: 'A' },
+        { x: x0 + width, y: y0, label: 'B' },
+        { x: x0 + width, y: y0 + height, label: 'C' },
+        { x: x0, y: y0 + height, label: 'D' },
+      ],
+      scale
+    );
     const sideChoice = randomChoice(rng, ['AB', 'BC']);
-    const answer = sideChoice === 'AB' ? width : height;
+    const answer = scaleValue(sideChoice === 'AB' ? width : height, scale);
     const answerDisplay = `${answer}`;
     return {
       promptText: `Rectangle ABCD is graphed on the coordinate plane. What is the length of side ${sideChoice}?`,
@@ -277,7 +326,7 @@ const polygonSideLength = {
       answerDisplay,
       checkAnswer: numericCheckAnswer(answer, 1e-9),
       meta: { generatorId: polygonSideLength.id, difficulty, vertices, sideChoice, answerDisplay },
-      visual: { type: 'coordinatePlane', range, polygon: vertices },
+      visual: { type: 'coordinatePlane', range, scale, polygon: vertices },
     };
   },
   explain(meta) {
@@ -311,25 +360,31 @@ const rectangleArea = {
   generate({ difficulty, rng }) {
     const range = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 8 : 11;
     const maxSide = difficulty === 'easy' ? 4 : difficulty === 'medium' ? 6 : 9;
+    const scale = pickScale(rng, difficulty);
     const width = randomInt(rng, 2, maxSide);
     const height = randomInt(rng, 2, maxSide);
     const x0 = randomInt(rng, -range, range - width);
     const y0 = randomInt(rng, -range, range - height);
-    const vertices = [
-      { x: x0, y: y0, label: 'A' },
-      { x: x0 + width, y: y0, label: 'B' },
-      { x: x0 + width, y: y0 + height, label: 'C' },
-      { x: x0, y: y0 + height, label: 'D' },
-    ];
-    const answer = width * height;
+    const vertices = scaleVertices(
+      [
+        { x: x0, y: y0, label: 'A' },
+        { x: x0 + width, y: y0, label: 'B' },
+        { x: x0 + width, y: y0 + height, label: 'C' },
+        { x: x0, y: y0 + height, label: 'D' },
+      ],
+      scale
+    );
+    const scaledWidth = scaleValue(width, scale);
+    const scaledHeight = scaleValue(height, scale);
+    const answer = scaleArea(width * height, scale);
     const answerDisplay = `${answer} square units`;
     return {
       promptText: 'Rectangle ABCD is graphed on the coordinate plane. What is its area?',
       answer,
       answerDisplay,
       checkAnswer: numericCheckAnswer(answer, 1e-9),
-      meta: { generatorId: rectangleArea.id, difficulty, vertices, width, height, answerDisplay },
-      visual: { type: 'coordinatePlane', range, polygon: vertices },
+      meta: { generatorId: rectangleArea.id, difficulty, vertices, width: scaledWidth, height: scaledHeight, answerDisplay },
+      visual: { type: 'coordinatePlane', range, scale, polygon: vertices },
     };
   },
   explain(meta) {
@@ -359,6 +414,7 @@ const rightTriangleArea = {
     const range = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 8 : 11;
     const maxLeg = difficulty === 'easy' ? 4 : difficulty === 'medium' ? 6 : 9;
     const allowHalf = difficulty === 'hard';
+    const scale = pickScale(rng, difficulty);
     const base = randomInt(rng, 2, maxLeg);
     let height = randomInt(rng, 2, maxLeg);
     // At easy/medium, keep the area a whole number — a half-unit answer is
@@ -367,20 +423,30 @@ const rightTriangleArea = {
     if (!allowHalf && (base * height) % 2 !== 0) height += 1;
     const x0 = randomInt(rng, -range, range - base);
     const y0 = randomInt(rng, -range, range - height);
-    const vertices = [
-      { x: x0, y: y0, label: 'A' },
-      { x: x0 + base, y: y0, label: 'B' },
-      { x: x0 + base, y: y0 + height, label: 'C' },
-    ];
-    const answer = roundTo((base * height) / 2, 2);
+    const vertices = scaleVertices(
+      [
+        { x: x0, y: y0, label: 'A' },
+        { x: x0 + base, y: y0, label: 'B' },
+        { x: x0 + base, y: y0 + height, label: 'C' },
+      ],
+      scale
+    );
+    const scaledBase = scaleValue(base, scale);
+    const scaledHeight = scaleValue(height, scale);
+    // Rounded to the hundredth (not scaleArea's usual 4 decimals): halving an
+    // odd cell product combined with a scale like 0.25 can need a 5th decimal
+    // place (e.g. 0.78125), which is more precision than a "square units"
+    // area answer should ask a 6th grader for — matches this generator's
+    // existing 2-decimal rounding and 0.01 checkAnswer tolerance at scale 1.
+    const answer = roundTo(((base * height) / 2) * scale * scale, 2);
     const answerDisplay = `${answer} square units`;
     return {
       promptText: 'Right triangle ABC is graphed on the coordinate plane, with the right angle at B. What is its area?',
       answer,
       answerDisplay,
       checkAnswer: numericCheckAnswer(answer, 0.01),
-      meta: { generatorId: rightTriangleArea.id, difficulty, vertices, base, height, answerDisplay },
-      visual: { type: 'coordinatePlane', range, polygon: vertices },
+      meta: { generatorId: rightTriangleArea.id, difficulty, vertices, base: scaledBase, height: scaledHeight, answerDisplay },
+      visual: { type: 'coordinatePlane', range, scale, polygon: vertices },
     };
   },
   explain(meta) {
@@ -457,6 +523,7 @@ const compositeArea = {
   generate({ difficulty, rng }) {
     const range = difficulty === 'easy' ? 7 : difficulty === 'medium' ? 9 : 12;
     const maxSide = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 8 : 10;
+    const scale = pickScale(rng, difficulty);
     const bigWidth = randomInt(rng, 4, maxSide);
     const bigHeight = randomInt(rng, 4, maxSide);
     const cutWidth = randomInt(rng, 1, Math.max(1, Math.floor(bigWidth / 2)));
@@ -464,24 +531,34 @@ const compositeArea = {
     const corner = randomChoice(rng, CORNERS);
     const x0 = randomInt(rng, -range, range - bigWidth);
     const y0 = randomInt(rng, -range, range - bigHeight);
-    const vertices = buildLShapeVertices(x0, y0, bigWidth, bigHeight, corner, cutWidth, cutHeight);
-    const bigArea = bigWidth * bigHeight;
-    const cutArea = cutWidth * cutHeight;
-    const answer = bigArea - cutArea;
+    const vertices = scaleVertices(buildLShapeVertices(x0, y0, bigWidth, bigHeight, corner, cutWidth, cutHeight), scale);
+    const bigArea = scaleArea(bigWidth * bigHeight, scale);
+    const cutArea = scaleArea(cutWidth * cutHeight, scale);
+    const answer = roundTo(bigArea - cutArea, 4);
     const answerDisplay = `${answer} square units`;
     return {
       promptText: 'This L-shaped region is graphed on the coordinate plane — picture it as one rectangle with a smaller rectangle cut from a corner. What is its total area?',
       answer,
       answerDisplay,
       checkAnswer: numericCheckAnswer(answer, 1e-9),
-      meta: { generatorId: compositeArea.id, difficulty, vertices, bigWidth, bigHeight, cutWidth, cutHeight, corner, answerDisplay },
-      visual: { type: 'coordinatePlane', range, polygon: vertices },
+      meta: {
+        generatorId: compositeArea.id,
+        difficulty,
+        vertices,
+        bigWidth: scaleValue(bigWidth, scale),
+        bigHeight: scaleValue(bigHeight, scale),
+        cutWidth: scaleValue(cutWidth, scale),
+        cutHeight: scaleValue(cutHeight, scale),
+        bigArea,
+        cutArea,
+        corner,
+        answerDisplay,
+      },
+      visual: { type: 'coordinatePlane', range, scale, polygon: vertices },
     };
   },
   explain(meta) {
-    const { bigWidth, bigHeight, cutWidth, cutHeight, answerDisplay } = meta;
-    const bigArea = bigWidth * bigHeight;
-    const cutArea = cutWidth * cutHeight;
+    const { bigWidth, bigHeight, cutWidth, cutHeight, bigArea, cutArea, answerDisplay } = meta;
     return {
       strategy: [
         'Picture the whole shape as one big rectangle with a smaller rectangle cut out of a corner.',
