@@ -2,11 +2,22 @@
   "name": "math-magic",
   "version": "0.1.0",
   "private": true,
-  "description": "Client-side grade-school math practice site (quizzes, worksheets, progress dashboard). No backend, no build step to run the site.",
+  "description": "Client-side grade-school math practice site (quizzes, worksheets, progress dashboard). No backend.",
   "type": "module",
   "scripts": {
-    "serve": "node tools/serve.js",
-    "test": "echo \"Run 'npm run serve', then open http://localhost:8080/tests/index.html in a browser.\""
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "echo \"Run 'npm run dev', then open http://localhost:8080/tests/index.html in a browser.\""
   },
-  "license": "MIT"
+  "license": "MIT",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "dependencies": {
+    "d3": "^7.9.2"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
+  }
 }

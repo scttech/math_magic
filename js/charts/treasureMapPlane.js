@@ -6,6 +6,8 @@
 // risk of changing how those other surfaces look. Same d3-based approach and
 // scale math as coordinatePlane.js, just simplified to only what this one
 // game needs (no polygon/segment/multi-point support).
+import * as d3 from 'd3';
+
 const TREASURE_COLORS = {
   parchmentLight: '#f3e3bd',
   parchmentDark: '#e0c789',

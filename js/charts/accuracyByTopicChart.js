@@ -1,3 +1,4 @@
+import * as d3 from 'd3';
 import { topicLabel } from '../app/topicLabels.js';
 import { CHART_COLORS, STATUS_TIERS, accuracyStatus, formatPercent, roundedEndBarPathH, createTooltip, createTableToggle } from './chartTheme.js';
 

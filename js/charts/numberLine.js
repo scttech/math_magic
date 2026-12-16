@@ -1,11 +1,10 @@
-// A small number-line visual, rendered with d3 (global, loaded via
-// js/vendor/d3.v7.min.js — see chartTheme.js for why chart modules don't
-// import it). Static/illustrative only: marks one or more points on a
+// A small number-line visual, rendered with d3. Static/illustrative only: marks one or more points on a
 // horizontal line, with an optional highlighted span between two values
 // (e.g. the "jump" from a starting value to an ending one, or the distance
 // from 0 for an absolute-value problem). Renders identically into the Quiz
 // view, the Worksheet Builder's on-screen preview and printed output, and
 // Learn checkpoints — whatever container element it's given.
+import * as d3 from 'd3';
 import { CHART_COLORS } from './chartTheme.js';
 
 const POINT_RADIUS = 6;

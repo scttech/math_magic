@@ -53,7 +53,7 @@ export function renderNav(activeHref) {
   const mount = document.getElementById('site-nav');
   if (!mount) return;
   mount.setAttribute('aria-label', 'Main navigation');
-  const faviconSrc = inPagesDir ? '../assets/images/favicon-32.png' : 'assets/images/favicon-32.png';
+  const faviconSrc = new URL('../../assets/images/favicon-32.png', import.meta.url).href;
   mount.innerHTML = `<a href="${resolveHref('index.html')}" class="nav-brand"><img class="nav-brand-icon" src="${faviconSrc}" alt="" width="28" height="28" />Math Magic</a>
     <ul class="nav-links">${navLinksHtml(activeHref)}</ul>
     ${profileHtml(getActiveProfile())}`;

@@ -3,25 +3,25 @@
 // completed lesson) and "encouragement" (everything else, framed around
 // trying again rather than praise that wouldn't fit the result).
 const GOOD_IMAGES = [
-  '../assets/images/celebrations/nice-work.png',
-  '../assets/images/celebrations/great-job.png',
-  '../assets/images/celebrations/keep-it-up.png',
-  '../assets/images/celebrations/awesome.png',
-  '../assets/images/celebrations/you-did-it.png',
-  '../assets/images/celebrations/masterfully-calculated.png',
-  '../assets/images/celebrations/mastered-this-charm.png',
-  '../assets/images/celebrations/brilliant-wizardry.png',
+  new URL('../../assets/images/celebrations/nice-work.png', import.meta.url).href,
+  new URL('../../assets/images/celebrations/great-job.png', import.meta.url).href,
+  new URL('../../assets/images/celebrations/keep-it-up.png', import.meta.url).href,
+  new URL('../../assets/images/celebrations/awesome.png', import.meta.url).href,
+  new URL('../../assets/images/celebrations/you-did-it.png', import.meta.url).href,
+  new URL('../../assets/images/celebrations/masterfully-calculated.png', import.meta.url).href,
+  new URL('../../assets/images/celebrations/mastered-this-charm.png', import.meta.url).href,
+  new URL('../../assets/images/celebrations/brilliant-wizardry.png', import.meta.url).href,
 ];
 
 const ENCOURAGEMENT_IMAGES = [
-  '../assets/images/celebrations/never-give-up.png',
-  '../assets/images/celebrations/practice-daily.png',
-  '../assets/images/celebrations/channel-focus.png',
-  '../assets/images/celebrations/mind-power-expanding.png',
-  '../assets/images/celebrations/small-steps-big-magic.png',
+  new URL('../../assets/images/celebrations/never-give-up.png', import.meta.url).href,
+  new URL('../../assets/images/celebrations/practice-daily.png', import.meta.url).href,
+  new URL('../../assets/images/celebrations/channel-focus.png', import.meta.url).href,
+  new URL('../../assets/images/celebrations/mind-power-expanding.png', import.meta.url).href,
+  new URL('../../assets/images/celebrations/small-steps-big-magic.png', import.meta.url).href,
 ];
 
-export const MAZE_ESCAPED_IMAGE = '../assets/images/celebrations/maze-escaped.png';
+export const MAZE_ESCAPED_IMAGE = new URL('../../assets/images/celebrations/maze-escaped.png', import.meta.url).href;
 export const GOOD_ACCURACY_THRESHOLD = 0.7;
 
 function randomFrom(pool) {
