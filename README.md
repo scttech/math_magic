@@ -12,29 +12,34 @@ Everything — problem generation, scoring, progress history — happens in your
 
 ## Running it locally
 
-The site is plain HTML/CSS/JS (ES modules) with no build step. To avoid `file://` module-loading quirks in some browsers, serve it with the included zero-dependency dev server:
+The site is plain HTML/CSS/JS (ES modules), built with [Vite](https://vite.dev/). You need Node.js 20.19+ or 22.12+.
 
 ```
-node tools/serve.js
+npm install
+npm run dev
 ```
 
-Then open http://localhost:8080/ in a browser.
+Then open http://localhost:8080/ in a browser. Opening the files directly, or through a plain static server such as Live Server, won't work, because the code imports npm packages.
 
-Or as I personally do with the Live Server extension in VSCode.
+To check the production build, run `npm run build` and then `npm run preview`.
+
+## Deploying
+
+Pushing to `master` builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`). The repository's Pages source must be set to "GitHub Actions". The workflow only builds; it doesn't run the tests.
 
 ## Running the tests
 
-The test suite uses [QUnit](https://qunitjs.com/) and runs directly in the browser, no build step required:
+The test suite uses [QUnit](https://qunitjs.com/) and runs directly in the browser:
 
 ```
-node tools/serve.js
+npm run dev
 ```
 
 Then open http://localhost:8080/tests/index.html.
 
 ## Project structure
 
-- `index.html` — the only page at the site root (required for GitHub Pages); every other page (`quiz.html`, `worksheet.html`, `dashboard.html`, `learn.html`, `skills.html`, etc.) lives under `pages/`.
+- `index.html` — the only page at the site root; every other page (`quiz.html`, `worksheet.html`, `dashboard.html`, `learn.html`, `skills.html`, etc.) lives under `pages/`.
 - `js/core/` — the problem-generator contract, seeded RNG, topic/grade registry, scoring/aggregation, profile and progress storage, import/export.
 - `js/generators/<grade>/` — topic modules (e.g. `grade6/fractionsDecimals.js`) that plug into the registry. Adding a new grade or topic means adding a module here, not changing core code.
 - `js/skills/` — grade-agnostic skill drills (multiplication tables, shape identification, addition/subtraction/division fact fluency, fraction simplification, and mixed-number/improper-fraction conversion) that live outside the grade/topic registry, since they use their own multiple-choice UI instead of the free-text quiz flow. `skills.html` is a hub page linking to each skill's own page. Drills share their "setup → multiple-choice questions → results" flow via `js/app/skillRunner.js`, so a new one is just a small skill module (problem generation) plus a thin view file (setup validation and prompt rendering). The fact-fluency drills also offer an optional "Blitz Mode" — a 60-second timed run with unlimited questions instead of a fixed count, built into `skillRunner.js` itself rather than forked. Every answer, across skill drills, the quiz, and lesson checkpoints, gets a small sound and animation from `js/app/feedbackFx.js` (synthesized Web Audio tones, no audio assets — mutable from Settings).
@@ -55,7 +60,7 @@ Then open http://localhost:8080/tests/index.html.
 - `assets/images/avatars/` — the selectable profile avatar icons.
 - `css/print.css` — the print stylesheet worksheets and lessons use for "Save as PDF" via the browser's print dialog.
 - `tests/` — QUnit test files, mirroring the `js/` structure.
-- `tools/serve.js` — local dev static server.
+- `vite.config.js` — build setup; `index.html` and every page in `pages/` is a build entry.
 
 ## Credits
 

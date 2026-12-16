@@ -3,10 +3,8 @@
 // it to a path via avatarIconUrl() so the storage format doesn't bake in a path.
 export const AVATAR_ICONS = Array.from({ length: 41 }, (_, i) => `avatar-${String(i + 1).padStart(2, '0')}.jpg`);
 
-// index.html is the only page at the site root; everything else lives one
-// level down in pages/, so the path to assets/ depends on where this runs.
-const AVATAR_BASE_PATH = /\/pages\//.test(location.pathname) ? '../assets/images/avatars/' : 'assets/images/avatars/';
-
+// The URL is built relative to this module so that Vite can find the files and
+// include them in the build.
 export function avatarIconUrl(filename) {
-  return AVATAR_BASE_PATH + filename;
+  return new URL(`../../assets/images/avatars/${filename.replace(/\.jpg$/, '')}.jpg`, import.meta.url).href;
 }

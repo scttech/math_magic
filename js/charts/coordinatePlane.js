@@ -1,6 +1,4 @@
-// A small coordinate-plane grid, rendered with d3 (global, loaded via
-// js/vendor/d3.v7.min.js — see chartTheme.js for why chart modules don't
-// import it). Used two ways: read-only (plot given points/a polygon/a
+// A small coordinate-plane grid, rendered with d3. Used two ways: read-only (plot given points/a polygon/a
 // distance segment for the student to read) and interactive (student clicks
 // to place a point, snapped to the nearest grid line). The exact same
 // function renders into the Quiz view, the Worksheet Builder's on-screen
@@ -13,6 +11,7 @@
 // axis labels and the real-world x/y values change — `points`/`polygon`/
 // `segment`/`marker` are always given in real (already-scaled) units, same
 // as the plain integer case where scale defaults to 1.
+import * as d3 from 'd3';
 import { CHART_COLORS } from './chartTheme.js';
 
 const POINT_RADIUS = 6;

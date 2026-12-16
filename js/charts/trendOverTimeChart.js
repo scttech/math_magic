@@ -1,3 +1,4 @@
+import * as d3 from 'd3';
 import { CHART_COLORS, formatPercent, createTooltip, createTableToggle } from './chartTheme.js';
 
 const MARGIN = { top: 16, right: 24, bottom: 28, left: 40 };
