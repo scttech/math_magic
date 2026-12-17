@@ -1,4 +1,3 @@
-import type { ElementCache } from '../core/types.ts';
 import type { Lesson } from '../core/discreteLessons.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
@@ -20,15 +19,24 @@ import { pickGoodCelebration, showCelebration } from '../app/celebrations.ts';
 
 const CHECKPOINT_GRID_SIZE = 300;
 
-const els: ElementCache = {};
+interface ViewEls {
+  backLink: HTMLAnchorElement;
+  blocksContainer: HTMLElement;
+  notFound: HTMLElement;
+  printBtn: HTMLButtonElement;
+  summary: HTMLElement;
+  title: HTMLElement;
+}
+
+const els = {} as ViewEls;
 
 function cacheElements() {
-  els.backLink = document.getElementById('lesson-back-link') as any;
-  els.title = document.getElementById('lesson-title') as any;
-  els.summary = document.getElementById('lesson-summary') as any;
-  els.blocksContainer = document.getElementById('lesson-blocks') as any;
-  els.notFound = document.getElementById('lesson-not-found') as any;
-  els.printBtn = document.getElementById('print-lesson-btn') as any;
+  els.backLink = document.getElementById('lesson-back-link') as HTMLAnchorElement;
+  els.title = document.getElementById('lesson-title') as HTMLElement;
+  els.summary = document.getElementById('lesson-summary') as HTMLElement;
+  els.blocksContainer = document.getElementById('lesson-blocks') as HTMLElement;
+  els.notFound = document.getElementById('lesson-not-found') as HTMLElement;
+  els.printBtn = document.getElementById('print-lesson-btn') as HTMLButtonElement;
 }
 
 // A body entry is normally one paragraph. If it has several lines, the lines
@@ -39,7 +47,7 @@ function renderBodyEntry(entry: any) {
   let items: any = [];
   const flush = () => {
     if (items.length) {
-      const lis = items.map((item: any) => '<li>' + linkifyGlossaryTerms(item) + '</li>').join('');
+      const lis = items.map((item: string) => '<li>' + linkifyGlossaryTerms(item) + '</li>').join('');
       parts.push('<ul>' + lis + '</ul>');
     }
     items = [];
@@ -68,12 +76,12 @@ function renderExampleBlock(block: any) {
   section.innerHTML = `
     <h3>${escapeHtml(block.heading)}</h3>
     <p class="lesson-example-prompt">${escapeHtml(block.prompt)}</p>
-    <ol>${block.steps.map((step: any) => `<li>${linkifyGlossaryTerms(step)}</li>`).join('')}</ol>
+    <ol>${block.steps.map((step: string) => `<li>${linkifyGlossaryTerms(step)}</li>`).join('')}</ol>
     <p class="lesson-example-answer">Answer: ${escapeHtml(block.answerDisplay)}</p>`;
   return section;
 }
 
-function renderCheckpointBlock(lesson: Lesson, block: any, blockIndex: any, onCorrect: any) {
+function renderCheckpointBlock(lesson: Lesson, block: any, blockIndex: number, onCorrect: any) {
   const section = document.createElement('section');
   section.className = 'lesson-block lesson-checkpoint card';
   section.innerHTML = `
@@ -93,16 +101,16 @@ function renderCheckpointBlock(lesson: Lesson, block: any, blockIndex: any, onCo
     <button type="button" class="btn secondary checkpoint-retry-btn" hidden>Try Another</button>`;
 
   const generatorModule = getById(lesson.generatorId);
-  const promptEl = section.querySelector('.checkpoint-prompt') as any;
-  const gridContainer = section.querySelector('.checkpoint-grid-container') as any;
-  const form = section.querySelector('.checkpoint-form') as any;
-  const answerRow = section.querySelector('.checkpoint-answer-row') as any;
-  const input = section.querySelector('.checkpoint-input') as any;
-  const submitBtn = form.querySelector('button[type="submit"]') as any;
-  const feedbackEl = section.querySelector('.checkpoint-feedback') as any;
-  const explainBtn = section.querySelector('.checkpoint-explain-btn') as any;
-  const explanationEl = section.querySelector('.checkpoint-explanation') as any;
-  const retryBtn = section.querySelector('.checkpoint-retry-btn') as any;
+  const promptEl = section.querySelector<HTMLElement>('.checkpoint-prompt')!;
+  const gridContainer = section.querySelector<HTMLElement>('.checkpoint-grid-container')!;
+  const form = section.querySelector<HTMLFormElement>('.checkpoint-form')!;
+  const answerRow = section.querySelector<HTMLElement>('.checkpoint-answer-row')!;
+  const input = section.querySelector<HTMLInputElement>('.checkpoint-input')!;
+  const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const feedbackEl = section.querySelector<HTMLElement>('.checkpoint-feedback')!;
+  const explainBtn = section.querySelector<HTMLButtonElement>('.checkpoint-explain-btn')!;
+  const explanationEl = section.querySelector<HTMLElement>('.checkpoint-explanation')!;
+  const retryBtn = section.querySelector<HTMLButtonElement>('.checkpoint-retry-btn')!;
 
   let currentProblem: any = null;
   let placedMarker: any = null;
@@ -211,7 +219,7 @@ function renderSimulationBlock(simulation: any) {
   const section = document.createElement('section');
   section.className = 'lesson-block lesson-simulation card screen-only';
   section.innerHTML = `<h2>Try It: ${escapeHtml(simulation.heading)}</h2><p>${escapeHtml(simulation.caption)}</p><div class="gs-mount"></div>`;
-  const mount = section.querySelector('.gs-mount') as any;
+  const mount = section.querySelector<HTMLElement>('.gs-mount')!;
   if (simulation.kind === 'graph') mountGraphSandbox(mount, simulation.config);
   else if (simulation.kind === 'automaton') mountAutomatonStepper(mount, simulation.config);
   else if (simulation.kind === 'modular') mountModularExplorer(mount, simulation.config);
@@ -240,9 +248,9 @@ function renderLesson(lesson: Lesson) {
     <h2>Ready to practice more?</h2>
     <p class="progress-text">Keep going with a full ${escapeHtml(topicLabel(lesson.topic))} quiz.</p>
     <a class="btn" href="quiz.html?grade=${encodeURIComponent(lesson.grade)}&topic=${encodeURIComponent(lesson.topic)}">Practice This Topic</a>`;
-  const ctaCelebrationImage = cta.querySelector('.celebration-image') as any;
+  const ctaCelebrationImage = cta.querySelector<HTMLImageElement>('.celebration-image')!;
 
-  function maybeCelebrate(blockIndex: any) {
+  function maybeCelebrate(blockIndex: number) {
     correctlyAnswered.add(blockIndex);
     if (ctaCelebrationImage.hidden && correctlyAnswered.size >= checkpointCount) {
       showCelebration(ctaCelebrationImage, pickGoodCelebration());

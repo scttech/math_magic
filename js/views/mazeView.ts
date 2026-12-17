@@ -9,7 +9,9 @@
 // Monsters are placed only on solvePath()'s cells (excluding the start/goal
 // endpoints) — the maze's single unique route — so every monster is
 // guaranteed to actually be in the player's way, not just random set dressing.
-import type { ElementCache, ProblemResult } from '../core/types.ts';
+import type { Direction } from '../game/mazeGenerator.ts';
+import type { Rng } from '../core/rng.ts';
+import type { ProblemResult, ChoiceProblem } from '../core/types.ts';
 import type { Maze } from '../game/mazeGenerator.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
@@ -31,9 +33,9 @@ import { generateProblem as generateMixedNumbers, GENERATOR_ID as MIXED_ID, MIN_
 import { generateProblem as generateShapeIdentification, GENERATOR_ID as SHAPE_ID } from '../skills/shapeIdentification.ts';
 
 const ANSWER_PAUSE_MS = 700;
-const CELL_PX = { 6: 52, 8: 42, 10: 36 };
+const CELL_PX: Record<string, number> = { 6: 52, 8: 42, 10: 36 };
 const QUESTION_CHANCE = 0.3;
-const ENEMY_COUNT = { 6: 3, 8: 5, 10: 8 };
+const ENEMY_COUNT: Record<string, number> = { 6: 3, 8: 5, 10: 8 };
 
 function textPrompt(suffix?: string) {
   return (container: HTMLElement, p: { promptText: string }) => {
@@ -116,35 +118,81 @@ const TOPICS: GameTopic[] = [
 
 TOPICS.push(...makeDiscreteGameTopics(textPrompt()));
 
-const els: ElementCache = {};
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let state: any = null;
+interface ViewEls {
+  activeSection: HTMLElement;
+  backBtn: HTMLButtonElement;
+  celebrationImage: HTMLImageElement;
+  choices: HTMLElement;
+  downBtn: HTMLButtonElement;
+  enemiesText: HTMLElement;
+  finalAccuracyText: HTMLElement;
+  finalMovesText: HTMLElement;
+  grid: HTMLElement;
+  leftBtn: HTMLButtonElement;
+  livesSelect: HTMLSelectElement;
+  livesText: HTMLElement;
+  movesText: HTMLElement;
+  problemPanel: HTMLElement;
+  prompt: HTMLElement;
+  resultBanner: HTMLElement;
+  resultsSection: HTMLElement;
+  retryBtn: HTMLButtonElement;
+  rightBtn: HTMLButtonElement;
+  setupSection: HTMLElement;
+  sizeSelect: HTMLSelectElement;
+  startBtn: HTMLButtonElement;
+  topicSelect: HTMLSelectElement;
+  upBtn: HTMLButtonElement;
+}
+
+const els = {} as ViewEls;
+interface MazeState {
+  topic: GameTopic;
+  maze: Maze;
+  playerX: number;
+  playerY: number;
+  lives: number;
+  moves: number;
+  answering: boolean;
+  pendingDirection: Direction | null;
+  pendingEnemyKey: string | null;
+  enemies: Set<string>;
+  currentProblem: ChoiceProblem;
+  results: ProblemResult[];
+  baseSeed: number;
+  attemptIndex: number;
+  encounterRng: Rng;
+  startedAt: string;
+}
+
+// Reset to null between sessions; every reader runs only while a session is active.
+let state: MazeState = null as unknown as MazeState;
 
 function cacheElements() {
-  els.setupSection = document.getElementById('maze-setup') as any;
-  els.activeSection = document.getElementById('maze-active') as any;
-  els.resultsSection = document.getElementById('maze-results') as any;
-  els.topicSelect = document.getElementById('maze-topic-select') as any;
-  els.sizeSelect = document.getElementById('maze-size-select') as any;
-  els.livesSelect = document.getElementById('maze-lives-select') as any;
-  els.startBtn = document.getElementById('maze-start-btn') as any;
-  els.movesText = document.getElementById('maze-moves') as any;
-  els.enemiesText = document.getElementById('maze-enemies') as any;
-  els.livesText = document.getElementById('maze-lives') as any;
-  els.grid = document.getElementById('maze-grid') as any;
-  els.upBtn = document.getElementById('maze-up-btn') as any;
-  els.downBtn = document.getElementById('maze-down-btn') as any;
-  els.leftBtn = document.getElementById('maze-left-btn') as any;
-  els.rightBtn = document.getElementById('maze-right-btn') as any;
-  els.problemPanel = document.getElementById('maze-problem-panel') as any;
-  els.prompt = document.getElementById('maze-prompt') as any;
-  els.choices = document.getElementById('maze-choices') as any;
-  els.resultBanner = document.getElementById('maze-result-banner') as any;
-  els.celebrationImage = document.getElementById('maze-celebration-image') as any;
-  els.finalMovesText = document.getElementById('maze-final-moves') as any;
-  els.finalAccuracyText = document.getElementById('maze-final-accuracy') as any;
-  els.retryBtn = document.getElementById('maze-retry-btn') as any;
-  els.backBtn = document.getElementById('maze-back-btn') as any;
+  els.setupSection = document.getElementById('maze-setup') as HTMLElement;
+  els.activeSection = document.getElementById('maze-active') as HTMLElement;
+  els.resultsSection = document.getElementById('maze-results') as HTMLElement;
+  els.topicSelect = document.getElementById('maze-topic-select') as HTMLSelectElement;
+  els.sizeSelect = document.getElementById('maze-size-select') as HTMLSelectElement;
+  els.livesSelect = document.getElementById('maze-lives-select') as HTMLSelectElement;
+  els.startBtn = document.getElementById('maze-start-btn') as HTMLButtonElement;
+  els.movesText = document.getElementById('maze-moves') as HTMLElement;
+  els.enemiesText = document.getElementById('maze-enemies') as HTMLElement;
+  els.livesText = document.getElementById('maze-lives') as HTMLElement;
+  els.grid = document.getElementById('maze-grid') as HTMLElement;
+  els.upBtn = document.getElementById('maze-up-btn') as HTMLButtonElement;
+  els.downBtn = document.getElementById('maze-down-btn') as HTMLButtonElement;
+  els.leftBtn = document.getElementById('maze-left-btn') as HTMLButtonElement;
+  els.rightBtn = document.getElementById('maze-right-btn') as HTMLButtonElement;
+  els.problemPanel = document.getElementById('maze-problem-panel') as HTMLElement;
+  els.prompt = document.getElementById('maze-prompt') as HTMLElement;
+  els.choices = document.getElementById('maze-choices') as HTMLElement;
+  els.resultBanner = document.getElementById('maze-result-banner') as HTMLElement;
+  els.celebrationImage = document.getElementById('maze-celebration-image') as HTMLImageElement;
+  els.finalMovesText = document.getElementById('maze-final-moves') as HTMLElement;
+  els.finalAccuracyText = document.getElementById('maze-final-accuracy') as HTMLElement;
+  els.retryBtn = document.getElementById('maze-retry-btn') as HTMLButtonElement;
+  els.backBtn = document.getElementById('maze-back-btn') as HTMLButtonElement;
 }
 
 function populateTopicSelect() {
@@ -153,7 +201,7 @@ function populateTopicSelect() {
 
 function renderMaze() {
   const { maze, playerX, playerY } = state;
-  const cellPx = (CELL_PX as any)[maze.width] || 40;
+  const cellPx = CELL_PX[maze.width] || 40;
   els.grid.style.gridTemplateColumns = `repeat(${maze.width}, ${cellPx}px)`;
   els.grid.style.gridTemplateRows = `repeat(${maze.height}, ${cellPx}px)`;
   els.grid.innerHTML = '';
@@ -236,7 +284,7 @@ function applyMove(x: number, y: number) {
   return x === state.maze.goal.x && y === state.maze.goal.y;
 }
 
-function attemptMove(direction: any) {
+function attemptMove(direction: Direction) {
   if (!state || state.answering || els.activeSection.hidden) return;
   if (!canMove(state.maze, state.playerX, state.playerY, direction)) return;
 
@@ -258,7 +306,7 @@ function attemptMove(direction: any) {
   showProblem();
 }
 
-function finishGame(won: any) {
+function finishGame(won: boolean) {
   recordQuizAttempt(getActiveProfileId()!, {
     type: 'game',
     grade: null,
@@ -282,12 +330,12 @@ function finishGame(won: any) {
 }
 
 function handleChoiceClick(event: Event) {
-  const btn = (event.target as HTMLElement).closest('.choice-btn');
+  const btn = (event.target as HTMLElement).closest<HTMLElement>('.choice-btn');
   if (!btn || !state.answering) return;
-  handleAnswer(Number((btn as any).dataset.index), btn);
+  handleAnswer(Number(btn.dataset.index), btn);
 }
 
-function handleAnswer(index: number, chosenBtn: any) {
+function handleAnswer(index: number, chosenBtn: HTMLElement) {
   const problem = state.currentProblem;
   const chosen = problem.choices[index];
   const isCorrect = chosen === problem.answerDisplay;
@@ -305,7 +353,7 @@ function handleAnswer(index: number, chosenBtn: any) {
     shapeId: problem.shapeId,
   });
 
-  const buttons = (Array.from(els.choices.querySelectorAll('.choice-btn')) as any[]);
+  const buttons = Array.from(els.choices.querySelectorAll<HTMLButtonElement>('.choice-btn'));
   for (const btn of buttons) {
     btn.disabled = true;
     if (Number(btn.dataset.index) === index) {
@@ -333,7 +381,7 @@ function handleAnswer(index: number, chosenBtn: any) {
         state.enemies.delete(state.pendingEnemyKey);
         state.pendingEnemyKey = null;
       }
-      const { x, y } = stepTo(state.playerX, state.playerY, state.pendingDirection);
+      const { x, y } = stepTo(state.playerX, state.playerY, state.pendingDirection!);
       if (applyMove(x, y)) {
         finishGame(true);
         return;
@@ -350,12 +398,12 @@ function handleAnswer(index: number, chosenBtn: any) {
 function handleKeydown(event: KeyboardEvent) {
   if (!state || els.activeSection.hidden) return;
   const target = event.target;
-  if (target && ((target as any).tagName === 'INPUT' || (target as any).tagName === 'TEXTAREA' || (target as any).tagName === 'SELECT')) return;
+  if (target && ((target as HTMLElement).tagName === 'INPUT' || (target as HTMLElement).tagName === 'TEXTAREA' || (target as HTMLElement).tagName === 'SELECT')) return;
 
   if (state.answering) {
     const digit = Number(event.key);
     if (digit >= 1 && digit <= state.currentProblem.choices.length) {
-      const btn = els.choices.querySelector(`.choice-btn[data-index="${digit - 1}"]`) as any;
+      const btn = els.choices.querySelector<HTMLButtonElement>(`.choice-btn[data-index="${digit - 1}"]`)!;
       if (btn) btn.click();
     }
     return;
@@ -378,7 +426,7 @@ function startGame() {
   // Enemies sit only on the maze's single start-to-goal path (excluding the
   // endpoints), so every one placed is guaranteed to actually block the way.
   const interior = solvePath(maze).slice(1, -1);
-  const enemyCells = shuffle(createRng(baseSeed + 2_000_000), interior).slice(0, (ENEMY_COUNT as any)[size] || 0);
+  const enemyCells = shuffle(createRng(baseSeed + 2_000_000), interior).slice(0, ENEMY_COUNT[size] || 0);
 
   state = {
     topic,
@@ -391,7 +439,7 @@ function startGame() {
     pendingDirection: null,
     pendingEnemyKey: null,
     enemies: new Set(enemyCells.map((c) => `${c.x},${c.y}`)),
-    currentProblem: null,
+    currentProblem: null!,
     results: [],
     baseSeed: baseSeed + 1_000_000, // separate stream from the maze layout's own seed
     attemptIndex: 0,
@@ -410,7 +458,7 @@ function startGame() {
 }
 
 function backToSetup() {
-  state = null;
+  state = null as unknown as MazeState;
   els.resultsSection.hidden = true;
   els.activeSection.hidden = true;
   els.setupSection.hidden = false;

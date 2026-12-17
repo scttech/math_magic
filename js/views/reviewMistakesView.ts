@@ -6,7 +6,7 @@
 // Quiz view and Worksheet answer-key lookup already do; or a grade-agnostic
 // skill/game's own stored promptText/answerDisplay/choices snapshot, shown as
 // a multiple-choice question the same way the skill drills already do.
-import type { ElementCache, ProblemResult } from '../core/types.ts';
+import type { ProblemResult } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { createRng } from '../core/rng.ts';
@@ -24,38 +24,75 @@ import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations
 
 const ANSWER_PAUSE_MS = 900;
 const GRID_SIZE = 320;
-const KEY_TO_INDEX = { 1: 0, 2: 1, 3: 2, 4: 3 };
+const KEY_TO_INDEX: Record<string, number> = { 1: 0, 2: 1, 3: 2, 4: 3 };
 
-const els: ElementCache = {};
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let state: any = null;
+interface ViewEls {
+  activeSection: HTMLElement;
+  againBtn: HTMLButtonElement;
+  answerFieldRow: HTMLElement;
+  answerForm: HTMLFormElement;
+  answerInput: HTMLInputElement;
+  celebrationImage: HTMLImageElement;
+  choices: HTMLElement;
+  countText: HTMLElement;
+  emptyState: HTMLElement;
+  feedback: HTMLElement;
+  gridContainer: HTMLElement;
+  helpLink: HTMLAnchorElement;
+  nextBtn: HTMLButtonElement;
+  progressText: HTMLElement;
+  promptText: HTMLElement;
+  resultsSection: HTMLElement;
+  scoreSummary: HTMLElement;
+  setupSection: HTMLElement;
+  shapeDisplay: HTMLElement;
+  startBtn: HTMLButtonElement;
+  submitBtn: HTMLButtonElement;
+  summary: HTMLElement;
+  topicChips: HTMLElement;
+}
+
+const els = {} as ViewEls;
+interface ReviewState {
+  mistakes: any[];
+  currentIndex: number;
+  results: ProblemResult[];
+  startedAt: string;
+  questionStartedAt: number;
+  placedMarker: any;
+  locked: boolean;
+  current: any;
+}
+
+// Reset to null between sessions; every reader runs only while a session is active.
+let state: ReviewState = null as unknown as ReviewState;
 
 function cacheElements() {
-  els.setupSection = document.getElementById('review-setup') as any;
-  els.activeSection = document.getElementById('review-active') as any;
-  els.resultsSection = document.getElementById('review-results') as any;
-  els.emptyState = document.getElementById('review-empty') as any;
-  els.summary = document.getElementById('review-summary') as any;
-  els.countText = document.getElementById('review-count-text') as any;
-  els.topicChips = document.getElementById('review-topic-chips') as any;
-  els.startBtn = document.getElementById('review-start-btn') as any;
+  els.setupSection = document.getElementById('review-setup') as HTMLElement;
+  els.activeSection = document.getElementById('review-active') as HTMLElement;
+  els.resultsSection = document.getElementById('review-results') as HTMLElement;
+  els.emptyState = document.getElementById('review-empty') as HTMLElement;
+  els.summary = document.getElementById('review-summary') as HTMLElement;
+  els.countText = document.getElementById('review-count-text') as HTMLElement;
+  els.topicChips = document.getElementById('review-topic-chips') as HTMLElement;
+  els.startBtn = document.getElementById('review-start-btn') as HTMLButtonElement;
 
-  els.progressText = document.getElementById('review-progress-text') as any;
-  els.helpLink = document.getElementById('review-help-link') as any;
-  els.promptText = document.getElementById('review-prompt-text') as any;
-  els.shapeDisplay = document.getElementById('review-shape-display') as any;
-  els.gridContainer = document.getElementById('review-grid-container') as any;
-  els.answerForm = document.getElementById('review-answer-form') as any;
-  els.answerFieldRow = document.getElementById('review-answer-field-row') as any;
-  els.answerInput = document.getElementById('review-answer-input') as any;
-  els.submitBtn = document.getElementById('review-submit-btn') as any;
-  els.nextBtn = document.getElementById('review-next-btn') as any;
-  els.choices = document.getElementById('review-choices') as any;
-  els.feedback = document.getElementById('review-feedback') as any;
+  els.progressText = document.getElementById('review-progress-text') as HTMLElement;
+  els.helpLink = document.getElementById('review-help-link') as HTMLAnchorElement;
+  els.promptText = document.getElementById('review-prompt-text') as HTMLElement;
+  els.shapeDisplay = document.getElementById('review-shape-display') as HTMLElement;
+  els.gridContainer = document.getElementById('review-grid-container') as HTMLElement;
+  els.answerForm = document.getElementById('review-answer-form') as HTMLFormElement;
+  els.answerFieldRow = document.getElementById('review-answer-field-row') as HTMLElement;
+  els.answerInput = document.getElementById('review-answer-input') as HTMLInputElement;
+  els.submitBtn = document.getElementById('review-submit-btn') as HTMLButtonElement;
+  els.nextBtn = document.getElementById('review-next-btn') as HTMLButtonElement;
+  els.choices = document.getElementById('review-choices') as HTMLElement;
+  els.feedback = document.getElementById('review-feedback') as HTMLElement;
 
-  els.celebrationImage = document.getElementById('review-celebration-image') as any;
-  els.scoreSummary = document.getElementById('review-score-summary') as any;
-  els.againBtn = document.getElementById('review-again-btn') as any;
+  els.celebrationImage = document.getElementById('review-celebration-image') as HTMLImageElement;
+  els.scoreSummary = document.getElementById('review-score-summary') as HTMLElement;
+  els.againBtn = document.getElementById('review-again-btn') as HTMLButtonElement;
 }
 
 function loadSetup() {
@@ -112,7 +149,7 @@ function startReview() {
   renderQuestion();
 }
 
-function renderRegistryGrid(interactive: any) {
+function renderRegistryGrid(interactive: boolean) {
   const { problem } = state.current;
   renderVisual(els.gridContainer, {
     size: GRID_SIZE,
@@ -136,7 +173,7 @@ function renderRegistryQuestion(problem: any) {
   els.promptText.innerHTML = linkifyGlossaryTerms(problem.promptText);
 
   if (hasHelp(problem.meta.generatorId)) {
-    els.helpLink.href = buildHelpUrl(problem);
+    els.helpLink.href = buildHelpUrl(problem)!;
     els.helpLink.hidden = false;
   } else {
     els.helpLink.hidden = true;
@@ -272,7 +309,7 @@ function selectSnapshotAnswer(index: number) {
   const isCorrect = chosen === problem.answerDisplay;
   recordResult(isCorrect, chosen);
 
-  const buttons = (Array.from(els.choices.querySelectorAll('.choice-btn')) as any[]);
+  const buttons = Array.from(els.choices.querySelectorAll<HTMLButtonElement>('.choice-btn'));
   let chosenBtn = null;
   for (const btn of buttons) {
     btn.disabled = true;
@@ -287,7 +324,7 @@ function selectSnapshotAnswer(index: number) {
   els.feedback.hidden = false;
   els.feedback.classList.add(isCorrect ? 'correct' : 'incorrect');
   els.feedback.textContent = isCorrect ? 'Correct!' : `Not quite. The correct answer was: ${problem.answerDisplay}`;
-  animateFeedback(chosenBtn, isCorrect);
+  animateFeedback(chosenBtn!, isCorrect);
 
   setTimeout(advance, ANSWER_PAUSE_MS);
 }
@@ -324,12 +361,12 @@ function showResults() {
 function handleChoiceClick(event: Event) {
   const btn = (event.target as HTMLElement).closest('.choice-btn');
   if (!btn) return;
-  selectSnapshotAnswer(Number((btn as any).dataset.index));
+  selectSnapshotAnswer(Number((btn as HTMLElement).dataset.index));
 }
 
 function handleKeydown(event: KeyboardEvent) {
   if (!state || els.activeSection.hidden || state.current.mode !== 'snapshot') return;
-  const index = (KEY_TO_INDEX as any)[event.key];
+  const index = KEY_TO_INDEX[event.key];
   if (index === undefined) return;
   event.preventDefault();
   selectSnapshotAnswer(index);

@@ -1,4 +1,5 @@
-import type { ElementCache, ProblemResult } from '../core/types.ts';
+import type { ProblemResult, ChoiceProblem } from '../core/types.ts';
+import type { SkillProblem } from '../app/skillRunner.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed } from '../core/rng.ts';
@@ -10,30 +11,58 @@ import { renderShape } from '../skills/shapeRenderer.ts';
 
 const ANSWER_PAUSE_MS = 900;
 
-const els: ElementCache = {};
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let state: any = null;
+interface ViewEls {
+  activeSection: HTMLElement;
+  backBtn: HTMLButtonElement;
+  categoryList: HTMLElement;
+  celebrationImage: HTMLImageElement;
+  choices: HTMLElement;
+  countSelect: HTMLSelectElement;
+  feedback: HTMLElement;
+  progressText: HTMLElement;
+  resultsSection: HTMLElement;
+  retryBtn: HTMLButtonElement;
+  scoreSummary: HTMLElement;
+  setupError: HTMLElement;
+  setupSection: HTMLElement;
+  shapeDisplay: HTMLElement;
+  startBtn: HTMLButtonElement;
+}
+
+const els = {} as ViewEls;
+interface ShapeState {
+  categoriesLabel: string;
+  problems: SkillProblem[];
+  currentIndex: number;
+  results: ProblemResult[];
+  startedAt: string;
+  questionStartedAt: number;
+  locked: boolean;
+}
+
+// Reset to null between sessions; every reader runs only while a session is active.
+let state: ShapeState = null as unknown as ShapeState;
 
 function cacheElements() {
-  els.setupSection = document.getElementById('skill-setup') as any;
-  els.activeSection = document.getElementById('skill-active') as any;
-  els.resultsSection = document.getElementById('skill-results') as any;
-  els.categoryList = document.getElementById('category-checkboxes') as any;
-  els.countSelect = document.getElementById('skill-count-select') as any;
-  els.setupError = document.getElementById('skill-setup-error') as any;
-  els.startBtn = document.getElementById('skill-start-btn') as any;
-  els.progressText = document.getElementById('skill-progress-text') as any;
-  els.shapeDisplay = document.getElementById('skill-shape-display') as any;
-  els.choices = document.getElementById('skill-choices') as any;
-  els.feedback = document.getElementById('skill-feedback') as any;
-  els.scoreSummary = document.getElementById('skill-score-summary') as any;
-  els.celebrationImage = document.getElementById('skill-celebration-image') as any;
-  els.retryBtn = document.getElementById('skill-retry-btn') as any;
-  els.backBtn = document.getElementById('skill-back-btn') as any;
+  els.setupSection = document.getElementById('skill-setup') as HTMLElement;
+  els.activeSection = document.getElementById('skill-active') as HTMLElement;
+  els.resultsSection = document.getElementById('skill-results') as HTMLElement;
+  els.categoryList = document.getElementById('category-checkboxes') as HTMLElement;
+  els.countSelect = document.getElementById('skill-count-select') as HTMLSelectElement;
+  els.setupError = document.getElementById('skill-setup-error') as HTMLElement;
+  els.startBtn = document.getElementById('skill-start-btn') as HTMLButtonElement;
+  els.progressText = document.getElementById('skill-progress-text') as HTMLElement;
+  els.shapeDisplay = document.getElementById('skill-shape-display') as HTMLElement;
+  els.choices = document.getElementById('skill-choices') as HTMLElement;
+  els.feedback = document.getElementById('skill-feedback') as HTMLElement;
+  els.scoreSummary = document.getElementById('skill-score-summary') as HTMLElement;
+  els.celebrationImage = document.getElementById('skill-celebration-image') as HTMLImageElement;
+  els.retryBtn = document.getElementById('skill-retry-btn') as HTMLButtonElement;
+  els.backBtn = document.getElementById('skill-back-btn') as HTMLButtonElement;
 }
 
 function getSelectedCategories() {
-  return (Array.from(els.categoryList.querySelectorAll('input[name="category"]:checked')) as any[]).map((el: any) => el.value);
+  return Array.from(els.categoryList.querySelectorAll<HTMLInputElement>('input[name="category"]:checked')).map((el: any) => el.value);
 }
 
 function startPractice() {
@@ -120,7 +149,7 @@ function selectAnswer(index: number) {
     shapeId: problem.shapeId,
   });
 
-  const buttons = (Array.from(els.choices.querySelectorAll('.choice-btn')) as any[]);
+  const buttons = Array.from(els.choices.querySelectorAll<HTMLButtonElement>('.choice-btn'));
   for (const btn of buttons) {
     btn.disabled = true;
     if (btn.dataset.index === String(index)) {
@@ -168,7 +197,7 @@ function showResults() {
 }
 
 function backToSetup() {
-  state = null;
+  state = null as unknown as ShapeState;
   els.resultsSection.hidden = true;
   els.activeSection.hidden = true;
   els.setupSection.hidden = false;
@@ -177,14 +206,14 @@ function backToSetup() {
 function handleChoiceClick(event: Event) {
   const btn = (event.target as HTMLElement).closest('.choice-btn');
   if (!btn) return;
-  selectAnswer(Number((btn as any).dataset.index));
+  selectAnswer(Number((btn as HTMLElement).dataset.index));
 }
 
-const KEY_TO_INDEX = { 1: 0, 2: 1, 3: 2, 4: 3 };
+const KEY_TO_INDEX: Record<string, number> = { 1: 0, 2: 1, 3: 2, 4: 3 };
 
 function handleKeydown(event: KeyboardEvent) {
   if (els.activeSection.hidden) return;
-  const index = (KEY_TO_INDEX as any)[event.key];
+  const index = KEY_TO_INDEX[event.key];
   if (index === undefined) return;
   event.preventDefault();
   selectAnswer(index);

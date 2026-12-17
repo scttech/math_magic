@@ -7,7 +7,7 @@ import { getRecommendedPractice } from '../app/recommendation.ts';
 import { getContinueLearning } from '../app/continueLearning.ts';
 
 function renderProgressBanner() {
-  const banner = document.getElementById('progress-banner') as any;
+  const banner = document.getElementById('progress-banner') as HTMLElement;
   if (!banner) return;
 
   const profile = getActiveProfile();
@@ -43,7 +43,7 @@ function renderProgressBanner() {
 }
 
 function renderRecommendedPractice() {
-  const card = document.getElementById('recommended-practice') as any;
+  const card = document.getElementById('recommended-practice') as HTMLElement;
   if (!card) return;
 
   const profile = getActiveProfile();
@@ -60,8 +60,8 @@ function renderRecommendedPractice() {
 }
 
 function renderLearnCard() {
-  const textEl = document.getElementById('learn-card-text') as any;
-  const linkEl = document.getElementById('learn-card-link') as any;
+  const textEl = document.getElementById('learn-card-text') as HTMLElement;
+  const linkEl = document.getElementById('learn-card-link') as HTMLAnchorElement;
   if (!textEl || !linkEl) return;
 
   const profile = getActiveProfile();

@@ -3,7 +3,7 @@
 // Blaster, reused a third way. Deck-building (ensuring every prompt and
 // answer in the deck is unique) lives in js/app/memoryDeck.ts, where it's
 // directly unit-testable.
-import type { ElementCache, ProblemResult } from '../core/types.ts';
+import type { ProblemResult } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed, shuffle } from '../core/rng.ts';
@@ -31,26 +31,56 @@ const TOPICS = [
   { key: 'mixedNumbers', label: 'Mixed Numbers & Improper Fractions (2–12)', generatorId: MIXED_ID, args: [parseNumberSpec('2-12', MIXED_MIN, MIXED_MAX)], generate: generateMixedNumbers },
 ];
 
-const els: ElementCache = {};
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let state: any = null;
+interface ViewEls {
+  activeSection: HTMLElement;
+  backBtn: HTMLButtonElement;
+  board: HTMLElement;
+  celebrationImage: HTMLImageElement;
+  finalAccuracyText: HTMLElement;
+  finalMovesText: HTMLElement;
+  matchedText: HTMLElement;
+  movesText: HTMLElement;
+  pairCountSelect: HTMLSelectElement;
+  resultsSection: HTMLElement;
+  retryBtn: HTMLButtonElement;
+  setupError: HTMLElement;
+  setupSection: HTMLElement;
+  startBtn: HTMLButtonElement;
+  topicSelect: HTMLSelectElement;
+}
+
+const els = {} as ViewEls;
+interface MemoryState {
+  topic: (typeof TOPICS)[number];
+  baseSeed: number;
+  cards: any[];
+  flipped: number[];
+  matchedPairs: number;
+  moves: number;
+  locked: boolean;
+  results: ProblemResult[];
+  startedAt: string;
+}
+
+// Reset to null between sessions; every reader runs only while a session is active.
+let state: MemoryState = null as unknown as MemoryState;
 
 function cacheElements() {
-  els.setupSection = document.getElementById('memory-setup') as any;
-  els.activeSection = document.getElementById('memory-active') as any;
-  els.resultsSection = document.getElementById('memory-results') as any;
-  els.topicSelect = document.getElementById('memory-topic-select') as any;
-  els.pairCountSelect = document.getElementById('memory-pair-count-select') as any;
-  els.setupError = document.getElementById('memory-setup-error') as any;
-  els.startBtn = document.getElementById('memory-start-btn') as any;
-  els.movesText = document.getElementById('memory-moves') as any;
-  els.matchedText = document.getElementById('memory-matched') as any;
-  els.board = document.getElementById('memory-board') as any;
-  els.celebrationImage = document.getElementById('memory-celebration-image') as any;
-  els.finalMovesText = document.getElementById('memory-final-moves') as any;
-  els.finalAccuracyText = document.getElementById('memory-final-accuracy') as any;
-  els.retryBtn = document.getElementById('memory-retry-btn') as any;
-  els.backBtn = document.getElementById('memory-back-btn') as any;
+  els.setupSection = document.getElementById('memory-setup') as HTMLElement;
+  els.activeSection = document.getElementById('memory-active') as HTMLElement;
+  els.resultsSection = document.getElementById('memory-results') as HTMLElement;
+  els.topicSelect = document.getElementById('memory-topic-select') as HTMLSelectElement;
+  els.pairCountSelect = document.getElementById('memory-pair-count-select') as HTMLSelectElement;
+  els.setupError = document.getElementById('memory-setup-error') as HTMLElement;
+  els.startBtn = document.getElementById('memory-start-btn') as HTMLButtonElement;
+  els.movesText = document.getElementById('memory-moves') as HTMLElement;
+  els.matchedText = document.getElementById('memory-matched') as HTMLElement;
+  els.board = document.getElementById('memory-board') as HTMLElement;
+  els.celebrationImage = document.getElementById('memory-celebration-image') as HTMLImageElement;
+  els.finalMovesText = document.getElementById('memory-final-moves') as HTMLElement;
+  els.finalAccuracyText = document.getElementById('memory-final-accuracy') as HTMLElement;
+  els.retryBtn = document.getElementById('memory-retry-btn') as HTMLButtonElement;
+  els.backBtn = document.getElementById('memory-back-btn') as HTMLButtonElement;
 }
 
 function populateTopicSelect() {
@@ -190,7 +220,7 @@ function startGame() {
 }
 
 function backToSetup() {
-  state = null;
+  state = null as unknown as MemoryState;
   els.resultsSection.hidden = true;
   els.activeSection.hidden = true;
   els.setupSection.hidden = false;

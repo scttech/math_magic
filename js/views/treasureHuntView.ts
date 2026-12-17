@@ -7,7 +7,7 @@
 // Prompts name a random landmark (js/app/treasureLandmarks.ts) instead of a
 // plain "X marks the spot", and a skippable two-slide intro (dialogue drawn
 // from js/core/treasureDialogueStore.ts) plays before setup.
-import type { ElementCache, ProblemResult } from '../core/types.ts';
+import type { ProblemResult } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed } from '../core/rng.ts';
@@ -24,37 +24,81 @@ const GRID_SIZE = 320;
 const ROUND_PAUSE_MS = 1200;
 const INTRO_SLIDES = ['ship', 'map'];
 
-const els: ElementCache = {};
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let state: any = null;
+interface ViewEls {
+  activeSection: HTMLElement;
+  backBtn: HTMLButtonElement;
+  celebrationImage: HTMLImageElement;
+  difficultySelect: HTMLSelectElement;
+  finalAccuracyText: HTMLElement;
+  finalScoreText: HTMLElement;
+  gradeSelect: HTMLSelectElement;
+  gridContainer: HTMLElement;
+  introMusic: HTMLAudioElement;
+  introNextBtn: HTMLButtonElement;
+  introSection: HTMLElement;
+  introSkipBtns: HTMLElement[];
+  introSlides: HTMLElement[];
+  introSpeechBubbles: HTMLElement[];
+  introStartBtn: HTMLButtonElement;
+  livesSelect: HTMLSelectElement;
+  livesText: HTMLElement;
+  prompt: HTMLElement;
+  resultsSection: HTMLElement;
+  retryBtn: HTMLButtonElement;
+  roundText: HTMLElement;
+  roundsSelect: HTMLSelectElement;
+  scoreText: HTMLElement;
+  setupSection: HTMLElement;
+  startBtn: HTMLButtonElement;
+}
+
+const els = {} as ViewEls;
+interface TreasureState {
+  generatorId: string;
+  grade: string | number;
+  difficulty: string;
+  totalRounds: number;
+  lives: number;
+  roundIndex: number;
+  score: number;
+  results: ProblemResult[];
+  baseSeed: number;
+  currentProblem: any;
+  landmarkSequence: any;
+  startedAt: string;
+  currentLandmark: { icon: string; [field: string]: unknown };
+}
+
+// Reset to null between sessions; every reader runs only while a session is active.
+let state: TreasureState = null as unknown as TreasureState;
 
 function cacheElements() {
-  els.introSection = document.getElementById('treasure-intro') as any;
+  els.introSection = document.getElementById('treasure-intro') as HTMLElement;
   els.introSlides = Array.from(document.querySelectorAll<HTMLElement>('.treasure-intro-slide'));
   els.introSpeechBubbles = Array.from(document.querySelectorAll<HTMLElement>('.treasure-speech-bubble'));
-  els.introNextBtn = document.getElementById('treasure-intro-next-btn') as any;
-  els.introStartBtn = document.getElementById('treasure-intro-start-btn') as any;
+  els.introNextBtn = document.getElementById('treasure-intro-next-btn') as HTMLButtonElement;
+  els.introStartBtn = document.getElementById('treasure-intro-start-btn') as HTMLButtonElement;
   els.introSkipBtns = Array.from(document.querySelectorAll<HTMLElement>('.treasure-intro-skip-btn'));
-  els.introMusic = document.getElementById('treasure-intro-music') as any;
+  els.introMusic = document.getElementById('treasure-intro-music') as HTMLAudioElement;
 
-  els.setupSection = document.getElementById('treasure-setup') as any;
-  els.activeSection = document.getElementById('treasure-active') as any;
-  els.resultsSection = document.getElementById('treasure-results') as any;
-  els.gradeSelect = document.getElementById('treasure-grade-select') as any;
-  els.difficultySelect = document.getElementById('treasure-difficulty-select') as any;
-  els.roundsSelect = document.getElementById('treasure-rounds-select') as any;
-  els.livesSelect = document.getElementById('treasure-lives-select') as any;
-  els.startBtn = document.getElementById('treasure-start-btn') as any;
-  els.roundText = document.getElementById('treasure-round-text') as any;
-  els.prompt = document.getElementById('treasure-prompt') as any;
-  els.scoreText = document.getElementById('treasure-score') as any;
-  els.livesText = document.getElementById('treasure-lives') as any;
-  els.gridContainer = document.getElementById('treasure-grid-container') as any;
-  els.celebrationImage = document.getElementById('treasure-celebration-image') as any;
-  els.finalScoreText = document.getElementById('treasure-final-score') as any;
-  els.finalAccuracyText = document.getElementById('treasure-final-accuracy') as any;
-  els.retryBtn = document.getElementById('treasure-retry-btn') as any;
-  els.backBtn = document.getElementById('treasure-back-btn') as any;
+  els.setupSection = document.getElementById('treasure-setup') as HTMLElement;
+  els.activeSection = document.getElementById('treasure-active') as HTMLElement;
+  els.resultsSection = document.getElementById('treasure-results') as HTMLElement;
+  els.gradeSelect = document.getElementById('treasure-grade-select') as HTMLSelectElement;
+  els.difficultySelect = document.getElementById('treasure-difficulty-select') as HTMLSelectElement;
+  els.roundsSelect = document.getElementById('treasure-rounds-select') as HTMLSelectElement;
+  els.livesSelect = document.getElementById('treasure-lives-select') as HTMLSelectElement;
+  els.startBtn = document.getElementById('treasure-start-btn') as HTMLButtonElement;
+  els.roundText = document.getElementById('treasure-round-text') as HTMLElement;
+  els.prompt = document.getElementById('treasure-prompt') as HTMLElement;
+  els.scoreText = document.getElementById('treasure-score') as HTMLElement;
+  els.livesText = document.getElementById('treasure-lives') as HTMLElement;
+  els.gridContainer = document.getElementById('treasure-grid-container') as HTMLElement;
+  els.celebrationImage = document.getElementById('treasure-celebration-image') as HTMLImageElement;
+  els.finalScoreText = document.getElementById('treasure-final-score') as HTMLElement;
+  els.finalAccuracyText = document.getElementById('treasure-final-accuracy') as HTMLElement;
+  els.retryBtn = document.getElementById('treasure-retry-btn') as HTMLButtonElement;
+  els.backBtn = document.getElementById('treasure-back-btn') as HTMLButtonElement;
 }
 
 // --- Skippable intro ----------------------------------------------------
@@ -81,7 +125,7 @@ function stopIntroMusic() {
 function showIntroSlide(index: number) {
   const category = INTRO_SLIDES[index];
   const lines = getDialogueLines();
-  els.introSlides.forEach((slide: any, i: any) => {
+  els.introSlides.forEach((slide: HTMLElement, i: number) => {
     slide.hidden = i !== index;
   });
   if (els.introSpeechBubbles[index]) els.introSpeechBubbles[index].textContent = randomFrom(lines[category]);
@@ -214,6 +258,7 @@ function startGame() {
     // layout-jitter streams), so landmarks don't repeat until every one has
     // shown up once (see createLandmarkSequence).
     landmarkSequence: createLandmarkSequence(createRng(baseSeed + 1_000_000)),
+    currentLandmark: null!,
     startedAt: new Date().toISOString(),
   };
 
@@ -224,7 +269,7 @@ function startGame() {
 }
 
 function backToSetup() {
-  state = null;
+  state = null as unknown as TreasureState;
   els.resultsSection.hidden = true;
   els.activeSection.hidden = true;
   els.setupSection.hidden = false;

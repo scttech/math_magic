@@ -1,4 +1,3 @@
-import type { ElementCache } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { topicLabel, gradeLabel } from '../app/topicLabels.ts';
@@ -11,40 +10,72 @@ import { findWorksheetBySeed } from '../core/worksheetLookup.ts';
 import { renderVisual } from '../charts/renderVisual.ts';
 import { linkifyGlossaryTerms } from '../app/glossary.ts';
 
-const els: ElementCache = {};
+interface ViewEls {
+  answerKeyOutput: HTMLElement;
+  answerKeyTitle: HTMLElement;
+  countSelect: HTMLSelectElement;
+  difficultySelect: HTMLSelectElement;
+  editSettingsBtn: HTMLButtonElement;
+  generateBtn: HTMLButtonElement;
+  gradeSelect: HTMLSelectElement;
+  lookupBackLink: HTMLAnchorElement;
+  lookupCountSelect: HTMLSelectElement;
+  lookupDifficultySelect: HTMLSelectElement;
+  lookupFindBtn: HTMLButtonElement;
+  lookupGenerateBtn: HTMLButtonElement;
+  lookupGradeSelect: HTMLSelectElement;
+  lookupManualFields: HTMLElement;
+  lookupSection: HTMLElement;
+  lookupSeedInput: HTMLInputElement;
+  lookupSelectAllTopics: HTMLInputElement;
+  lookupStatus: HTMLElement;
+  lookupTopicList: HTMLElement;
+  outputSection: HTMLElement;
+  printBtn: HTMLButtonElement;
+  selectAllTopics: HTMLInputElement;
+  setupSection: HTMLElement;
+  showLookupLink: HTMLAnchorElement;
+  toggleAnswerKeyBtn: HTMLButtonElement;
+  topicList: HTMLElement;
+  worksheetAnswers: HTMLElement;
+  worksheetMeta: HTMLElement;
+  worksheetProblems: HTMLElement;
+}
+
+const els = {} as ViewEls;
 let currentSeed: any = null;
 
 function cacheElements() {
-  els.setupSection = document.getElementById('worksheet-setup') as any;
-  els.lookupSection = document.getElementById('worksheet-lookup') as any;
-  els.outputSection = document.getElementById('worksheet-output') as any;
-  els.gradeSelect = document.getElementById('grade-select') as any;
-  els.selectAllTopics = document.getElementById('select-all-topics') as any;
-  els.topicList = document.getElementById('topic-checkboxes') as any;
-  els.difficultySelect = document.getElementById('difficulty-select') as any;
-  els.countSelect = document.getElementById('count-select') as any;
-  els.generateBtn = document.getElementById('generate-worksheet-btn') as any;
-  els.worksheetMeta = document.getElementById('worksheet-meta') as any;
-  els.worksheetProblems = document.getElementById('worksheet-problems') as any;
-  els.answerKeyTitle = document.getElementById('answer-key-title') as any;
-  els.worksheetAnswers = document.getElementById('worksheet-answers') as any;
-  els.answerKeyOutput = document.getElementById('answer-key-output') as any;
-  els.printBtn = document.getElementById('print-btn') as any;
-  els.toggleAnswerKeyBtn = document.getElementById('toggle-answer-key-btn') as any;
-  els.editSettingsBtn = document.getElementById('edit-settings-btn') as any;
+  els.setupSection = document.getElementById('worksheet-setup') as HTMLElement;
+  els.lookupSection = document.getElementById('worksheet-lookup') as HTMLElement;
+  els.outputSection = document.getElementById('worksheet-output') as HTMLElement;
+  els.gradeSelect = document.getElementById('grade-select') as HTMLSelectElement;
+  els.selectAllTopics = document.getElementById('select-all-topics') as HTMLInputElement;
+  els.topicList = document.getElementById('topic-checkboxes') as HTMLElement;
+  els.difficultySelect = document.getElementById('difficulty-select') as HTMLSelectElement;
+  els.countSelect = document.getElementById('count-select') as HTMLSelectElement;
+  els.generateBtn = document.getElementById('generate-worksheet-btn') as HTMLButtonElement;
+  els.worksheetMeta = document.getElementById('worksheet-meta') as HTMLElement;
+  els.worksheetProblems = document.getElementById('worksheet-problems') as HTMLElement;
+  els.answerKeyTitle = document.getElementById('answer-key-title') as HTMLElement;
+  els.worksheetAnswers = document.getElementById('worksheet-answers') as HTMLElement;
+  els.answerKeyOutput = document.getElementById('answer-key-output') as HTMLElement;
+  els.printBtn = document.getElementById('print-btn') as HTMLButtonElement;
+  els.toggleAnswerKeyBtn = document.getElementById('toggle-answer-key-btn') as HTMLButtonElement;
+  els.editSettingsBtn = document.getElementById('edit-settings-btn') as HTMLButtonElement;
 
-  els.showLookupLink = document.getElementById('show-lookup-link') as any;
-  els.lookupBackLink = document.getElementById('lookup-back-link') as any;
-  els.lookupSeedInput = document.getElementById('lookup-seed-input') as any;
-  els.lookupFindBtn = document.getElementById('lookup-find-btn') as any;
-  els.lookupStatus = document.getElementById('lookup-status') as any;
-  els.lookupManualFields = document.getElementById('lookup-manual-fields') as any;
-  els.lookupGradeSelect = document.getElementById('lookup-grade-select') as any;
-  els.lookupSelectAllTopics = document.getElementById('lookup-select-all-topics') as any;
-  els.lookupTopicList = document.getElementById('lookup-topic-checkboxes') as any;
-  els.lookupDifficultySelect = document.getElementById('lookup-difficulty-select') as any;
-  els.lookupCountSelect = document.getElementById('lookup-count-select') as any;
-  els.lookupGenerateBtn = document.getElementById('lookup-generate-btn') as any;
+  els.showLookupLink = document.getElementById('show-lookup-link') as HTMLAnchorElement;
+  els.lookupBackLink = document.getElementById('lookup-back-link') as HTMLAnchorElement;
+  els.lookupSeedInput = document.getElementById('lookup-seed-input') as HTMLInputElement;
+  els.lookupFindBtn = document.getElementById('lookup-find-btn') as HTMLButtonElement;
+  els.lookupStatus = document.getElementById('lookup-status') as HTMLElement;
+  els.lookupManualFields = document.getElementById('lookup-manual-fields') as HTMLElement;
+  els.lookupGradeSelect = document.getElementById('lookup-grade-select') as HTMLSelectElement;
+  els.lookupSelectAllTopics = document.getElementById('lookup-select-all-topics') as HTMLInputElement;
+  els.lookupTopicList = document.getElementById('lookup-topic-checkboxes') as HTMLElement;
+  els.lookupDifficultySelect = document.getElementById('lookup-difficulty-select') as HTMLSelectElement;
+  els.lookupCountSelect = document.getElementById('lookup-count-select') as HTMLSelectElement;
+  els.lookupGenerateBtn = document.getElementById('lookup-generate-btn') as HTMLButtonElement;
 }
 
 function populateTopics() {

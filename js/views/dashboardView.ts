@@ -1,4 +1,3 @@
-import type { ElementCache } from '../core/types.ts';
 import type { ProgressDoc } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
@@ -26,20 +25,32 @@ const MONTH_NAMES = [
   'December',
 ];
 
-const els: ElementCache = {};
-let currentProgress: any = null;
+interface ViewEls {
+  content: HTMLElement;
+  emptyState: HTMLElement;
+  loginCalendar: HTMLElement;
+  loginCalendarMonth: HTMLElement;
+  profileName: HTMLElement;
+  statGrid: HTMLElement;
+  topicChart: HTMLElement;
+  trendChart: HTMLElement;
+  trendTopicSelect: HTMLSelectElement;
+}
+
+const els = {} as ViewEls;
+let currentProgress: ProgressDoc = null as unknown as ProgressDoc;
 let currentByTopic: any = [];
 
 function cacheElements() {
-  els.emptyState = document.getElementById('dashboard-empty') as any;
-  els.content = document.getElementById('dashboard-content') as any;
-  els.profileName = document.getElementById('dashboard-profile-name') as any;
-  els.statGrid = document.getElementById('stat-grid') as any;
-  els.topicChart = document.getElementById('accuracy-by-topic-chart') as any;
-  els.trendChart = document.getElementById('trend-chart') as any;
-  els.trendTopicSelect = document.getElementById('trend-topic-select') as any;
-  els.loginCalendarMonth = document.getElementById('login-calendar-month') as any;
-  els.loginCalendar = document.getElementById('login-calendar') as any;
+  els.emptyState = document.getElementById('dashboard-empty') as HTMLElement;
+  els.content = document.getElementById('dashboard-content') as HTMLElement;
+  els.profileName = document.getElementById('dashboard-profile-name') as HTMLElement;
+  els.statGrid = document.getElementById('stat-grid') as HTMLElement;
+  els.topicChart = document.getElementById('accuracy-by-topic-chart') as HTMLElement;
+  els.trendChart = document.getElementById('trend-chart') as HTMLElement;
+  els.trendTopicSelect = document.getElementById('trend-topic-select') as HTMLSelectElement;
+  els.loginCalendarMonth = document.getElementById('login-calendar-month') as HTMLElement;
+  els.loginCalendar = document.getElementById('login-calendar') as HTMLElement;
 }
 
 function renderLoginCalendar(profileId: string) {
@@ -99,7 +110,7 @@ export function init() {
 
   const profile = getActiveProfile();
   els.profileName.textContent = profile ? `— ${profile.name}` : '';
-  currentProgress = profile ? getProgress(profile.id) : { attempts: [], worksheets: [] };
+  currentProgress = profile ? getProgress(profile.id!) : ({ attempts: [], worksheets: [] } as unknown as ProgressDoc);
 
   // Shown regardless of whether any quiz/skill attempts exist yet — logging
   // in is tracked independently of completing anything.

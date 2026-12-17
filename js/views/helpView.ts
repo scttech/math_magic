@@ -1,23 +1,36 @@
-import type { ElementCache } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { getById } from '../core/registry.ts';
 import { linkifyGlossaryTerms } from '../app/glossary.ts';
 
-const els: ElementCache = {};
+interface ViewEls {
+  closeTabBtn: HTMLButtonElement;
+  content: HTMLElement;
+  context: HTMLElement;
+  description: HTMLElement;
+  label: HTMLElement;
+  notFound: HTMLElement;
+  showWorkedBtn: HTMLButtonElement;
+  strategySteps: HTMLElement;
+  workedAnswer: HTMLElement;
+  workedSolution: HTMLElement;
+  workedSteps: HTMLElement;
+}
+
+const els = {} as ViewEls;
 
 function cacheElements() {
-  els.content = document.getElementById('help-content') as any;
-  els.notFound = document.getElementById('help-not-found') as any;
-  els.context = document.getElementById('help-context') as any;
-  els.label = document.getElementById('help-label') as any;
-  els.description = document.getElementById('help-description') as any;
-  els.strategySteps = document.getElementById('help-strategy-steps') as any;
-  els.showWorkedBtn = document.getElementById('show-worked-solution-btn') as any;
-  els.workedSolution = document.getElementById('worked-solution') as any;
-  els.workedSteps = document.getElementById('worked-solution-steps') as any;
-  els.workedAnswer = document.getElementById('worked-solution-answer') as any;
-  els.closeTabBtn = document.getElementById('close-tab-btn') as any;
+  els.content = document.getElementById('help-content') as HTMLElement;
+  els.notFound = document.getElementById('help-not-found') as HTMLElement;
+  els.context = document.getElementById('help-context') as HTMLElement;
+  els.label = document.getElementById('help-label') as HTMLElement;
+  els.description = document.getElementById('help-description') as HTMLElement;
+  els.strategySteps = document.getElementById('help-strategy-steps') as HTMLElement;
+  els.showWorkedBtn = document.getElementById('show-worked-solution-btn') as HTMLButtonElement;
+  els.workedSolution = document.getElementById('worked-solution') as HTMLElement;
+  els.workedSteps = document.getElementById('worked-solution-steps') as HTMLElement;
+  els.workedAnswer = document.getElementById('worked-solution-answer') as HTMLElement;
+  els.closeTabBtn = document.getElementById('close-tab-btn') as HTMLButtonElement;
 }
 
 function parseParams() {
@@ -35,8 +48,15 @@ function showNotFound() {
   els.notFound.hidden = false;
 }
 
-function renderHelp(params: any) {
-  const generatorModule = getById(params.generatorId);
+interface HelpParams {
+  generatorId: string | null;
+  meta: string | null;
+  prompt: string | null;
+  answer: string | null;
+}
+
+function renderHelp(params: HelpParams) {
+  const generatorModule = getById(params.generatorId!);
   if (!generatorModule || typeof generatorModule.explain !== 'function') {
     showNotFound();
     return;
@@ -44,7 +64,7 @@ function renderHelp(params: any) {
 
   let meta;
   try {
-    meta = JSON.parse(params.meta);
+    meta = JSON.parse(params.meta!);
   } catch {
     showNotFound();
     return;

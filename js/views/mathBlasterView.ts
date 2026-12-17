@@ -9,7 +9,7 @@
 // topics, or the existing SVG shape renderer for shapeIdentification ("Shape
 // Catch": name the falling asteroid that matches the shape shown, reusing
 // shapeIdentification's own choices array of names).
-import type { ElementCache, ProblemResult } from '../core/types.ts';
+import type { ProblemResult } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed } from '../core/rng.ts';
@@ -111,27 +111,46 @@ const TOPICS: GameTopic[] = [
 
 TOPICS.push(...makeDiscreteGameTopics(textPrompt()));
 
-const els: ElementCache = {};
+interface ViewEls {
+  activeSection: HTMLElement;
+  backBtn: HTMLButtonElement;
+  canvas: HTMLCanvasElement;
+  canvasContainer: HTMLElement;
+  celebrationImage: HTMLImageElement;
+  finalAccuracyText: HTMLElement;
+  finalScoreText: HTMLElement;
+  launchBtn: HTMLButtonElement;
+  livesSelect: HTMLSelectElement;
+  livesText: HTMLElement;
+  prompt: HTMLElement;
+  resultsSection: HTMLElement;
+  retryBtn: HTMLButtonElement;
+  scoreText: HTMLElement;
+  setupSection: HTMLElement;
+  topicSelect: HTMLSelectElement;
+}
+
+const els = {} as ViewEls;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let game: any = null;
 
 function cacheElements() {
-  els.setupSection = document.getElementById('blaster-setup') as any;
-  els.activeSection = document.getElementById('blaster-active') as any;
-  els.resultsSection = document.getElementById('blaster-results') as any;
-  els.topicSelect = document.getElementById('blaster-topic-select') as any;
-  els.livesSelect = document.getElementById('blaster-lives-select') as any;
-  els.launchBtn = document.getElementById('blaster-launch-btn') as any;
-  els.canvasContainer = document.getElementById('blaster-canvas-container') as any;
-  els.canvas = document.getElementById('blaster-canvas') as any;
-  els.prompt = document.getElementById('blaster-prompt') as any;
-  els.scoreText = document.getElementById('blaster-score') as any;
-  els.livesText = document.getElementById('blaster-lives') as any;
-  els.celebrationImage = document.getElementById('blaster-celebration-image') as any;
-  els.finalScoreText = document.getElementById('blaster-final-score') as any;
-  els.finalAccuracyText = document.getElementById('blaster-final-accuracy') as any;
-  els.retryBtn = document.getElementById('blaster-retry-btn') as any;
-  els.backBtn = document.getElementById('blaster-back-btn') as any;
+  els.setupSection = document.getElementById('blaster-setup') as HTMLElement;
+  els.activeSection = document.getElementById('blaster-active') as HTMLElement;
+  els.resultsSection = document.getElementById('blaster-results') as HTMLElement;
+  els.topicSelect = document.getElementById('blaster-topic-select') as HTMLSelectElement;
+  els.livesSelect = document.getElementById('blaster-lives-select') as HTMLSelectElement;
+  els.launchBtn = document.getElementById('blaster-launch-btn') as HTMLButtonElement;
+  els.canvasContainer = document.getElementById('blaster-canvas-container') as HTMLElement;
+  els.canvas = document.getElementById('blaster-canvas') as HTMLCanvasElement;
+  els.prompt = document.getElementById('blaster-prompt') as HTMLElement;
+  els.scoreText = document.getElementById('blaster-score') as HTMLElement;
+  els.livesText = document.getElementById('blaster-lives') as HTMLElement;
+  els.celebrationImage = document.getElementById('blaster-celebration-image') as HTMLImageElement;
+  els.finalScoreText = document.getElementById('blaster-final-score') as HTMLElement;
+  els.finalAccuracyText = document.getElementById('blaster-final-accuracy') as HTMLElement;
+  els.retryBtn = document.getElementById('blaster-retry-btn') as HTMLButtonElement;
+  els.backBtn = document.getElementById('blaster-back-btn') as HTMLButtonElement;
 }
 
 function populateTopicSelect() {

@@ -1,4 +1,3 @@
-import type { ElementCache } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { listGradesWithLessons, listTopicsForGrade, getLessonsForTopic } from '../core/lessons.ts';
@@ -7,11 +6,16 @@ import { getActiveProfileId } from '../core/profileStore.ts';
 import { getTopicStatus } from '../core/lessonProgress.ts';
 import { renderRoadmap } from '../app/lessonRoadmap.ts';
 
-const els: ElementCache = {};
+interface ViewEls {
+  container: HTMLElement;
+  gradeSelect: HTMLSelectElement;
+}
+
+const els = {} as ViewEls;
 
 function cacheElements() {
-  els.gradeSelect = document.getElementById('grade-select') as any;
-  els.container = document.getElementById('topic-roadmap-container') as any;
+  els.gradeSelect = document.getElementById('grade-select') as HTMLSelectElement;
+  els.container = document.getElementById('topic-roadmap-container') as HTMLElement;
 }
 
 function populateGradeSelect() {

@@ -3,8 +3,7 @@
 // the existing scoring.ts aggregations (computeSummary, computeAccuracyByTopic,
 // computeStreak, computeBadges) scoped to the last 7 days via
 // filterAttemptsSince — no new aggregation logic, just a windowed input.
-import type { ElementCache } from '../core/types.ts';
-import type { Profile, ProgressDoc } from '../core/types.ts';
+import type { Attempt, Profile, ProgressDoc } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { listProfiles } from '../core/profileStore.ts';
@@ -17,14 +16,22 @@ import { escapeHtml } from '../app/glossary.ts';
 const DAYS_IN_WINDOW = 7;
 const WEAKEST_TOPICS_SHOWN = 2;
 
-const els: ElementCache = {};
+interface ViewEls {
+  dateRange: HTMLElement;
+  emptyState: HTMLElement;
+  printBtn: HTMLButtonElement;
+  profilesContainer: HTMLElement;
+  sheet: HTMLElement;
+}
+
+const els = {} as ViewEls;
 
 function cacheElements() {
-  els.emptyState = document.getElementById('report-empty') as any;
-  els.sheet = document.getElementById('report-sheet') as any;
-  els.dateRange = document.getElementById('report-date-range') as any;
-  els.profilesContainer = document.getElementById('report-profiles') as any;
-  els.printBtn = document.getElementById('print-report-btn') as any;
+  els.emptyState = document.getElementById('report-empty') as HTMLElement;
+  els.sheet = document.getElementById('report-sheet') as HTMLElement;
+  els.dateRange = document.getElementById('report-date-range') as HTMLElement;
+  els.profilesContainer = document.getElementById('report-profiles') as HTMLElement;
+  els.printBtn = document.getElementById('print-report-btn') as HTMLButtonElement;
 }
 
 function formatDate(date: any) {
@@ -32,17 +39,17 @@ function formatDate(date: any) {
 }
 
 /** Badges earned as of `progress` but not yet earned as of `beforeProgress` (same attempts, minus the window). */
-function newlyEarnedBadges(progress: ProgressDoc, beforeProgress: any) {
+function newlyEarnedBadges(progress: ProgressDoc, beforeProgress: ProgressDoc) {
   const now = computeBadges(progress);
   const before = computeBadges(beforeProgress);
   return now.filter((b) => b.earned && !before.find((x) => x.id === b.id)?.earned);
 }
 
-function renderProfileSection(profile: Profile, fullProgress: any, sinceDate: any) {
+function renderProfileSection(profile: Profile, fullProgress: ProgressDoc, sinceDate: Date) {
   const windowed = filterAttemptsSince(fullProgress, sinceDate);
   if (windowed.attempts.length === 0) return null;
 
-  const beforeWindow = { ...fullProgress, attempts: fullProgress.attempts.filter((a: any) => a.completedAt && new Date(a.completedAt) < sinceDate) };
+  const beforeWindow = { ...fullProgress, attempts: fullProgress.attempts.filter((a: Attempt) => a.completedAt && new Date(a.completedAt) < sinceDate) };
   const summary = computeSummary(windowed);
   const weakest = computeAccuracyByTopic(windowed).slice(0, WEAKEST_TOPICS_SHOWN);
   // Streak is a "consecutive days through today" concept, so it must read the

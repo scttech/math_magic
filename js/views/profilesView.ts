@@ -1,4 +1,3 @@
-import type { ElementCache } from '../core/types.ts';
 import type { Profile } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
@@ -14,25 +13,35 @@ import {
 import { downloadExport, parseImportText, mergeImportedDocument } from '../core/importExport.ts';
 import { AVATAR_ICONS, avatarIconUrl } from '../app/avatars.ts';
 
-const els: ElementCache = {};
-let selectedNewAvatarIcon: any = null;
-let editingAvatarForId: any = null;
+interface ViewEls {
+  exportBtn: HTMLButtonElement;
+  importInput: HTMLInputElement;
+  importStatus: HTMLElement;
+  newProfileAvatarPicker: HTMLElement;
+  newProfileForm: HTMLFormElement;
+  newProfileName: HTMLInputElement;
+  profileList: HTMLElement;
+}
+
+const els = {} as ViewEls;
+let selectedNewAvatarIcon: string | null = null;
+let editingAvatarForId: string | null = null;
 
 function cacheElements() {
-  els.profileList = document.getElementById('profile-list') as any;
-  els.newProfileForm = document.getElementById('new-profile-form') as any;
-  els.newProfileName = document.getElementById('new-profile-name') as any;
-  els.newProfileAvatarPicker = document.getElementById('new-profile-avatar-picker') as any;
-  els.exportBtn = document.getElementById('export-btn') as any;
-  els.importInput = document.getElementById('import-input') as any;
-  els.importStatus = document.getElementById('import-status') as any;
+  els.profileList = document.getElementById('profile-list') as HTMLElement;
+  els.newProfileForm = document.getElementById('new-profile-form') as HTMLFormElement;
+  els.newProfileName = document.getElementById('new-profile-name') as HTMLInputElement;
+  els.newProfileAvatarPicker = document.getElementById('new-profile-avatar-picker') as HTMLElement;
+  els.exportBtn = document.getElementById('export-btn') as HTMLButtonElement;
+  els.importInput = document.getElementById('import-input') as HTMLInputElement;
+  els.importStatus = document.getElementById('import-status') as HTMLElement;
 }
 
 function escapeHtml(str: string) {
   return str.replace(/[&<>"']/g, (c: string) => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]);
 }
 
-function avatarOptionsHtml(selectedIcon: any) {
+function avatarOptionsHtml(selectedIcon: string | null) {
   return AVATAR_ICONS.map(
     (icon) => `
       <button type="button" class="avatar-option ${icon === selectedIcon ? 'selected' : ''}" data-icon="${icon}" aria-label="Choose this avatar" aria-pressed="${icon === selectedIcon}">
@@ -125,7 +134,7 @@ function handleProfileListClick(event: Event) {
 function handleNewProfileAvatarPickerClick(event: Event) {
   const target = (event.target as HTMLElement).closest('.avatar-option');
   if (!target) return;
-  selectedNewAvatarIcon = (target as any).dataset.icon;
+  selectedNewAvatarIcon = (target as HTMLElement).dataset.icon ?? null;
   renderNewProfileAvatarPicker();
 }
 
@@ -141,14 +150,14 @@ function handleNewProfileSubmit(event: Event) {
   renderProfiles();
 }
 
-function showImportStatus(message: any, kind: any) {
+function showImportStatus(message: string, kind: string) {
   els.importStatus.textContent = message;
   els.importStatus.className = `feedback ${kind}`;
   els.importStatus.hidden = false;
 }
 
 async function handleImportChange() {
-  const file = els.importInput.files[0];
+  const file = els.importInput.files![0];
   if (!file) return;
   try {
     const text = await file.text();

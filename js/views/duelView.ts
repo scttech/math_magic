@@ -6,7 +6,7 @@
 // own progress history — same recordQuizAttempt() every other game uses —
 // which is what lets computeDuelStats()/computeBadges() track win/loss
 // records and duel-specific badges per profile.
-import type { ElementCache } from '../core/types.ts';
+import type { ProblemResult, ChoiceProblem } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed } from '../core/rng.ts';
@@ -106,39 +106,85 @@ const TOPICS: GameTopic[] = [
 
 TOPICS.push(...makeDiscreteGameTopics((p: { promptText: string }) => p.promptText));
 
-const els: ElementCache = {};
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let state: any = null;
+interface ViewEls {
+  activeSection: HTMLElement;
+  backBtn: HTMLButtonElement;
+  celebrationImage: HTMLImageElement;
+  choicesA: HTMLElement;
+  choicesB: HTMLElement;
+  finalRecordA: HTMLElement;
+  finalRecordB: HTMLElement;
+  finalScoreA: HTMLElement;
+  finalScoreB: HTMLElement;
+  playerAName: HTMLElement;
+  playerARecord: HTMLElement;
+  playerASelect: HTMLSelectElement;
+  playerBName: HTMLElement;
+  playerBRecord: HTMLElement;
+  playerBSelect: HTMLSelectElement;
+  prompt: HTMLElement;
+  resultsSection: HTMLElement;
+  retryBtn: HTMLButtonElement;
+  roundBanner: HTMLElement;
+  roundText: HTMLElement;
+  roundsSelect: HTMLSelectElement;
+  scoreA: HTMLElement;
+  scoreB: HTMLElement;
+  setupError: HTMLElement;
+  setupSection: HTMLElement;
+  startBtn: HTMLButtonElement;
+  topicSelect: HTMLSelectElement;
+  winnerBanner: HTMLElement;
+}
+
+const els = {} as ViewEls;
+interface DuelState {
+  topic: GameTopic;
+  profileIds: [string, string];
+  playerNames: [string, string];
+  totalRounds: number;
+  baseSeed: number;
+  roundIndex: number;
+  scores: [number, number];
+  roundOver: boolean;
+  locked: [boolean, boolean];
+  currentProblem: ChoiceProblem;
+  results: [ProblemResult[], ProblemResult[]];
+  startedAt: string;
+}
+
+// Reset to null between sessions; every reader runs only while a session is active.
+let state: DuelState = null as unknown as DuelState;
 
 function cacheElements() {
-  els.setupSection = document.getElementById('duel-setup') as any;
-  els.activeSection = document.getElementById('duel-active') as any;
-  els.resultsSection = document.getElementById('duel-results') as any;
-  els.topicSelect = document.getElementById('duel-topic-select') as any;
-  els.playerASelect = document.getElementById('duel-player-a-select') as any;
-  els.playerBSelect = document.getElementById('duel-player-b-select') as any;
-  els.playerARecord = document.getElementById('duel-player-a-record') as any;
-  els.playerBRecord = document.getElementById('duel-player-b-record') as any;
-  els.roundsSelect = document.getElementById('duel-rounds-select') as any;
-  els.setupError = document.getElementById('duel-setup-error') as any;
-  els.startBtn = document.getElementById('duel-start-btn') as any;
-  els.roundText = document.getElementById('duel-round-text') as any;
-  els.prompt = document.getElementById('duel-prompt') as any;
-  els.roundBanner = document.getElementById('duel-round-banner') as any;
-  els.playerAName = document.getElementById('duel-player-a-name') as any;
-  els.playerBName = document.getElementById('duel-player-b-name') as any;
-  els.scoreA = document.getElementById('duel-score-a') as any;
-  els.scoreB = document.getElementById('duel-score-b') as any;
-  els.choicesA = document.getElementById('duel-choices-a') as any;
-  els.choicesB = document.getElementById('duel-choices-b') as any;
-  els.winnerBanner = document.getElementById('duel-winner-banner') as any;
-  els.celebrationImage = document.getElementById('duel-celebration-image') as any;
-  els.finalScoreA = document.getElementById('duel-final-score-a') as any;
-  els.finalScoreB = document.getElementById('duel-final-score-b') as any;
-  els.finalRecordA = document.getElementById('duel-final-record-a') as any;
-  els.finalRecordB = document.getElementById('duel-final-record-b') as any;
-  els.retryBtn = document.getElementById('duel-retry-btn') as any;
-  els.backBtn = document.getElementById('duel-back-btn') as any;
+  els.setupSection = document.getElementById('duel-setup') as HTMLElement;
+  els.activeSection = document.getElementById('duel-active') as HTMLElement;
+  els.resultsSection = document.getElementById('duel-results') as HTMLElement;
+  els.topicSelect = document.getElementById('duel-topic-select') as HTMLSelectElement;
+  els.playerASelect = document.getElementById('duel-player-a-select') as HTMLSelectElement;
+  els.playerBSelect = document.getElementById('duel-player-b-select') as HTMLSelectElement;
+  els.playerARecord = document.getElementById('duel-player-a-record') as HTMLElement;
+  els.playerBRecord = document.getElementById('duel-player-b-record') as HTMLElement;
+  els.roundsSelect = document.getElementById('duel-rounds-select') as HTMLSelectElement;
+  els.setupError = document.getElementById('duel-setup-error') as HTMLElement;
+  els.startBtn = document.getElementById('duel-start-btn') as HTMLButtonElement;
+  els.roundText = document.getElementById('duel-round-text') as HTMLElement;
+  els.prompt = document.getElementById('duel-prompt') as HTMLElement;
+  els.roundBanner = document.getElementById('duel-round-banner') as HTMLElement;
+  els.playerAName = document.getElementById('duel-player-a-name') as HTMLElement;
+  els.playerBName = document.getElementById('duel-player-b-name') as HTMLElement;
+  els.scoreA = document.getElementById('duel-score-a') as HTMLElement;
+  els.scoreB = document.getElementById('duel-score-b') as HTMLElement;
+  els.choicesA = document.getElementById('duel-choices-a') as HTMLElement;
+  els.choicesB = document.getElementById('duel-choices-b') as HTMLElement;
+  els.winnerBanner = document.getElementById('duel-winner-banner') as HTMLElement;
+  els.celebrationImage = document.getElementById('duel-celebration-image') as HTMLImageElement;
+  els.finalScoreA = document.getElementById('duel-final-score-a') as HTMLElement;
+  els.finalScoreB = document.getElementById('duel-final-score-b') as HTMLElement;
+  els.finalRecordA = document.getElementById('duel-final-record-a') as HTMLElement;
+  els.finalRecordB = document.getElementById('duel-final-record-b') as HTMLElement;
+  els.retryBtn = document.getElementById('duel-retry-btn') as HTMLButtonElement;
+  els.backBtn = document.getElementById('duel-back-btn') as HTMLButtonElement;
 }
 
 function populateTopicSelect() {
@@ -173,7 +219,7 @@ function updateRecordDisplays() {
   if (els.playerBSelect.value) els.playerBRecord.textContent = formatRecord(els.playerBSelect.value);
 }
 
-function renderGrid(gridEl: any, choices: any, keyLabels: any) {
+function renderGrid(gridEl: HTMLElement, choices: string[], keyLabels: string[]) {
   gridEl.innerHTML = '';
   choices.forEach((choice: string, index: number) => {
     const btn = document.createElement('button');
@@ -208,10 +254,10 @@ function startRound() {
   renderGrid(els.choicesB, state.currentProblem.choices, PLAYER_B_KEY_LABELS);
 }
 
-function revealCorrectAnswer(winnerIndex: any) {
+function revealCorrectAnswer(winnerIndex: number | null) {
   const correctDisplay = state.currentProblem.answerDisplay;
   [els.choicesA, els.choicesB].forEach((gridEl, playerIndex) => {
-    const buttons = (Array.from(gridEl.querySelectorAll('.choice-btn')) as any[]);
+    const buttons = Array.from(gridEl.querySelectorAll<HTMLButtonElement>('.choice-btn'));
     for (const btn of buttons) {
       btn.disabled = true;
       const isThisCorrect = state.currentProblem.choices[Number(btn.dataset.index)] === correctDisplay;
@@ -222,7 +268,7 @@ function revealCorrectAnswer(winnerIndex: any) {
   });
 }
 
-function finishRound(winnerIndex: any) {
+function finishRound(winnerIndex: number | null) {
   revealCorrectAnswer(winnerIndex);
 
   if (winnerIndex === null) {
@@ -247,11 +293,11 @@ function finishRound(winnerIndex: any) {
   }, ROUND_PAUSE_MS);
 }
 
-function handleGridClick(playerIndex: any, event: Event) {
+function handleGridClick(playerIndex: number, event: Event) {
   if (!state || state.roundOver || state.locked[playerIndex] || els.activeSection.hidden) return;
   const btn = (event.target as HTMLElement).closest('.choice-btn');
   if (!btn) return;
-  const index = Number((btn as any).dataset.index);
+  const index = Number((btn as HTMLElement).dataset.index);
   const chosen = state.currentProblem.choices[index];
   const isCorrect = chosen === state.currentProblem.answerDisplay;
 
@@ -279,7 +325,7 @@ function handleGridClick(playerIndex: any, event: Event) {
   }
 
   state.locked[playerIndex] = true;
-  (btn as any).disabled = true;
+  (btn as HTMLButtonElement).disabled = true;
   btn.classList.add('incorrect');
   animateFeedback(btn as HTMLElement, false);
   playIncorrectSound();
@@ -293,7 +339,7 @@ function handleGridClick(playerIndex: any, event: Event) {
 function handleKeydown(event: KeyboardEvent) {
   if (!state || els.activeSection.hidden || event.repeat) return;
   const target = event.target;
-  if (target && ((target as any).tagName === 'INPUT' || (target as any).tagName === 'TEXTAREA')) return;
+  if (target && ((target as HTMLElement).tagName === 'INPUT' || (target as HTMLElement).tagName === 'TEXTAREA')) return;
 
   let playerIndex = null;
   let index = PLAYER_A_CODES.indexOf(event.code);
@@ -309,7 +355,7 @@ function handleKeydown(event: KeyboardEvent) {
   // Routing through the button's own click() (a no-op while disabled) reuses
   // handleGridClick's locked/round-over checks instead of duplicating them.
   const gridEl = playerIndex === 0 ? els.choicesA : els.choicesB;
-  const btn = gridEl.querySelector(`.choice-btn[data-index="${index}"]`) as any;
+  const btn = gridEl.querySelector<HTMLButtonElement>(`.choice-btn[data-index="${index}"]`)!;
   if (btn) btn.click();
 }
 
@@ -395,7 +441,7 @@ function startMatch() {
     scores: [0, 0],
     roundOver: false,
     locked: [false, false],
-    currentProblem: null,
+    currentProblem: null!,
     results: [[], []],
     startedAt: new Date().toISOString(),
   };
@@ -410,7 +456,7 @@ function startMatch() {
 }
 
 function backToSetup() {
-  state = null;
+  state = null as unknown as DuelState;
   els.resultsSection.hidden = true;
   els.activeSection.hidden = true;
   els.setupSection.hidden = false;
