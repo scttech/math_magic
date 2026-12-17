@@ -1,7 +1,7 @@
 // Tutorial lessons for the Discrete Mathematics course, in the same shape as the
 // grade lessons in lessons.js: text, worked examples and checkpoints. Each
 // checkpoint reuses its lesson's generator, so practice is scored exactly as it is in the Quiz.
-// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13, sections 1.7 and 1.8, sections 2.4, 2.5 and 2.6, and the set-identity and function-inverse lessons.
+// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13, sections 1.7 and 1.8, sections 2.4, 2.5 and 2.6, the set-identity and function-inverse lessons, and the CRT and Fermat lessons.
 
 export type LessonBlock =
   | { type: 'text'; heading: string; body: string[] }
@@ -3441,6 +3441,92 @@ export const DISCRETE_LESSONS: Lesson[] = [
       { type: 'checkpoint', difficulty: 'easy', intro: 'Find the image of a set.' },
       { type: 'checkpoint', difficulty: 'medium', intro: 'Find the preimage of a set of outputs.' },
       { type: 'checkpoint', difficulty: 'hard', intro: 'Mod, floor and ceiling. Some values may have no preimage.' },
+    ],
+  },
+  {
+    id: 'discrete-crt',
+    grade: GRADE,
+    topic: 'numberTheory',
+    generatorId: 'discrete.numberTheory.chineseRemainder',
+    title: 'The Chinese Remainder Theorem',
+    summary: 'Solving several congruences at once.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Systems of Congruences',
+        body: [
+          'The Chinese remainder theorem says: if the moduli m₁, m₂, … are pairwise coprime, the system x ≡ a₁ (mod m₁), x ≡ a₂ (mod m₂), … has exactly one solution modulo M = m₁m₂⋯. So there is exactly one x with 0 ≤ x < M, and every other solution differs from it by a multiple of M.',
+          'To solve a system by substitution:\n- Write the first congruence as x = a₁ + m₁k.\n- Substitute into the second congruence to get a congruence for k, and solve it using the inverse of m₁ modulo m₂.\n- Substitute the value of k back to get x modulo m₁m₂.\n- With a third congruence, treat the result as a new first congruence and repeat.',
+          'If the moduli share a common factor g = gcd(m₁, m₂), the system is solvable only when a₁ ≡ a₂ (mod g). When it is solvable, the solution is unique modulo lcm(m₁, m₂), not modulo the product.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Two Congruences',
+        prompt: 'Find the smallest non-negative integer x with x ≡ 2 (mod 3) and x ≡ 3 (mod 5).',
+        steps: ['Write x = 2 + 3k. Then 2 + 3k ≡ 3 (mod 5), so 3k ≡ 1 (mod 5).', 'The inverse of 3 mod 5 is 2, so k ≡ 2 (mod 5). Take k = 2, giving x = 2 + 3·2 = 8. Check: 8 mod 3 = 2 and 8 mod 5 = 3.'],
+        answerDisplay: '8',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Two small coprime moduli.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Larger moduli, and counting the solutions in a range.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Three congruences, or moduli that share a factor.' },
+    ],
+  },
+  {
+    id: 'discrete-fermat',
+    grade: GRADE,
+    topic: 'numberTheory',
+    generatorId: 'discrete.numberTheory.fermatLittle',
+    title: 'Fermat’s Little Theorem',
+    summary: 'Reducing huge exponents, finding inverses, and testing for primes.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'The Theorem',
+        body: [
+          'Fermat’s little theorem: if p is prime and p does not divide a, then a^(p−1) ≡ 1 (mod p). Equivalently, a^p ≡ a (mod p) for every integer a.',
+          'What it gives you:\n- Exponents can be reduced modulo p − 1: if k = q(p − 1) + r then a^k ≡ a^r (mod p).\n- The inverse of a modulo p is a^(p−2).\n- Euler’s theorem generalizes it: if gcd(a, n) = 1 then a^φ(n) ≡ 1 (mod n), where φ(n) counts the numbers from 1 to n that are coprime to n.',
+          'The Fermat test: if a^(n−1) mod n is not 1 for some a coprime to n, then n is certainly composite. If the result is 1, nothing is proved. Some composite numbers, such as 341 = 11 · 31 and 561 = 3 · 11 · 17, give 1 for a = 2.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Huge Power',
+        prompt: 'What is 3^100 mod 7? (7 is prime.)',
+        steps: ['3^6 ≡ 1 (mod 7), so reduce the exponent mod 6: 100 = 16·6 + 4.', '3^100 ≡ 3^4 = 81 ≡ 4 (mod 7), since 81 = 11·7 + 4.'],
+        answerDisplay: '4',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Apply a^(p−1) ≡ 1 and a^p ≡ a directly.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Reduce a large exponent, or find an inverse.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Euler’s theorem for composite moduli, and the Fermat primality test.' },
+    ],
+  },
+  {
+    id: 'discrete-crtPower',
+    grade: GRADE,
+    topic: 'numberTheory',
+    generatorId: 'discrete.numberTheory.crtPower',
+    title: 'Powers Modulo pq',
+    summary: 'Splitting a modulus into primes, then using Fermat and the Chinese remainder theorem.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Split, Reduce, Combine',
+        body: [
+          'To compute a^k mod pq for primes p and q that do not divide a:\n- Compute a^k mod p, reducing the exponent modulo p − 1 with Fermat’s little theorem.\n- Compute a^k mod q the same way, using q − 1.\n- Combine the two remainders with the Chinese remainder theorem to get the unique answer below pq.',
+          'This is the idea behind RSA decryption: it works because working modulo each prime separately is easier than working modulo the product.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Power Modulo 21',
+        prompt: 'Compute 2^50 mod 21. (Note 21 = 3 · 7.)',
+        steps: ['Mod 3: 2^2 ≡ 1 and 50 = 25·2, so 2^50 ≡ 1. Mod 7: 2^6 ≡ 1 and 50 = 8·6 + 2, so 2^50 ≡ 2^2 = 4.', 'Solve x ≡ 1 (mod 3) and x ≡ 4 (mod 7): x = 4 works, since 4 mod 3 = 1. So 2^50 mod 21 = 4.'],
+        answerDisplay: '4',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Moduli 15, 21 or 35.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Larger primes and exponents.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Bigger moduli and exponents in the thousands.' },
     ],
   },
 ];

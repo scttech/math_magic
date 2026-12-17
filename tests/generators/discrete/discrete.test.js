@@ -27,6 +27,7 @@ import { _internal as _matrices, multiply, addMatrices, transpose, trace, identi
 import { COUNT_CASES, injections, factorial as cardFactorial, integerAt, integerPosition, pairPosition, pairAt, diagonalFlip } from '../../../js/generators/discrete/cardinality.ts';
 import { parseSetExpr, printSetExpr, regionsOf, isTidy as isTidySet, LAW_CASES, LAW_NAMES, SIMPLIFY_TEMPLATES } from '../../../js/generators/discrete/setIdentities.ts';
 import { INVERSE_CASES, IMAGE_FUNCTIONS, inverseMod, imageOf, preimageOf } from '../../../js/generators/discrete/functionInverses.ts';
+import { crtPair, crtSystem, totient } from '../../../js/generators/discrete/numberTheoryAdvanced.ts';
 import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
@@ -2637,5 +2638,118 @@ QUnit.module('generators/discrete (function inverses)', () => {
     assert.equal((10 + 5) / 3, 5);
     assert.deepEqual(preimageOf(0, [4]), [-2, 2]);
     assert.equal(INVERSE_CASES.find((c) => c.formula === '2x' && c.domain === 'ℤ').has, false);
+  });
+});
+
+QUnit.module('generators/discrete (CRT and Fermat)', () => {
+  // Independent checks use plain loops and BigInt, not the generator's own helpers.
+  const powBig = (a, k, n) => {
+    let result = 1n;
+    for (let i = 0; i < k; i++) result = (result * BigInt(a)) % BigInt(n);
+    return Number(result);
+  };
+  const residue = (a, m) => ((a % m) + m) % m;
+  const isPrimeNum = (n) => n > 1 && Array.from({ length: Math.floor(Math.sqrt(n)) - 1 }, (_, i) => i + 2).every((d) => n % d !== 0);
+
+  QUnit.test('crtPair and crtSystem agree with searching for the solutions', (assert) => {
+    for (let m1 = 2; m1 <= 12; m1++) for (let m2 = 2; m2 <= 12; m2++) for (let a1 = 0; a1 < m1; a1++) for (let a2 = 0; a2 < m2; a2++) {
+      const L = (m1 * m2) / gcdOf(m1, m2);
+      const found = [];
+      for (let x = 0; x < L; x++) if (x % m1 === a1 && x % m2 === a2) found.push(x);
+      const result = crtPair(a1, m1, a2, m2);
+      if (found.length === 0) assert.strictEqual(result, null, `${a1} mod ${m1}, ${a2} mod ${m2}`);
+      else {
+        assert.equal(found.length, 1, 'unique below the lcm');
+        assert.deepEqual(result, [found[0], L]);
+      }
+    }
+    for (const moduli of [[3, 5, 7], [4, 9, 5], [2, 3, 5, 7]]) {
+      const M = moduli.reduce((p, m) => p * m, 1);
+      for (let x = 0; x < M; x++) assert.deepEqual(crtSystem(moduli.map((m) => x % m), moduli), [x, M]);
+    }
+    assert.deepEqual(crtPair(2, 3, 3, 5), [8, 15]);
+  });
+
+  QUnit.test('the CRT generator gives the unique smallest solution, counts and solvability correctly', (assert) => {
+    const gen = getById('discrete.numberTheory.chineseRemainder');
+    const seenKinds = new Set();
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 150; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      const { kind, a, m, n } = meta;
+      seenKinds.add(kind);
+      const M = m.reduce((p, x) => (p * x) / gcdOf(p, x), 1);
+      const solutions = [];
+      for (let x = 0; x < M; x++) if (m.every((mod_, i) => x % mod_ === a[i])) solutions.push(x);
+      if (kind === 'solvable') assert.equal(answerDisplay, solutions.length ? 'Yes' : 'No', JSON.stringify(meta));
+      else if (kind === 'count') {
+        let count = 0;
+        for (let x = 0; x < n; x++) if (m.every((mod_, i) => x % mod_ === a[i])) count++;
+        assert.equal(answerDisplay, String(count), JSON.stringify(meta));
+      } else {
+        assert.equal(solutions.length, 1, 'coprime moduli give a unique solution');
+        assert.equal(answerDisplay, String(solutions[0]), JSON.stringify(meta));
+        if (kind === 'triple') assert.ok(m.every((x, i) => gcdOf(x, m[(i + 1) % m.length]) === 1), 'pairwise coprime');
+      }
+    }
+    assert.deepEqual([...seenKinds].sort(), ['count', 'pair', 'solvable', 'triple']);
+  });
+
+  QUnit.test('Fermat and Euler facts hold, and the generator answers match BigInt powers', (assert) => {
+    for (const p of [3, 5, 7, 11, 13, 17, 19, 23, 29, 31]) {
+      assert.ok(isPrimeNum(p));
+      for (let a = 1; a < p; a++) assert.equal(powBig(a, p - 1, p), 1, `${a}^${p - 1} mod ${p}`);
+      for (let a = 0; a < 3 * p; a++) assert.equal(powBig(a, p, p), a % p, `${a}^${p} mod ${p}`);
+    }
+    for (let n = 2; n <= 60; n++) {
+      let phi = 0;
+      for (let i = 1; i <= n; i++) if (gcdOf(i, n) === 1) phi++;
+      assert.equal(totient(n), phi, `φ(${n})`);
+      for (let a = 1; a < n; a++) if (gcdOf(a, n) === 1) assert.equal(powBig(a, phi, n), 1, `Euler ${a}, ${n}`);
+    }
+    // The Fermat test: 341 and 561 are composite but pass for base 2; others fail.
+    assert.equal(powBig(2, 340, 341), 1);
+    assert.equal(powBig(2, 560, 561), 1);
+    assert.notEqual(powBig(2, 14, 15), 1);
+    const gen = getById('discrete.numberTheory.fermatLittle');
+    const kinds = new Set();
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 150; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      const { kind, a, n, k } = meta;
+      kinds.add(kind);
+      if (kind === 'oneRule') { assert.ok(isPrimeNum(n)); assert.equal(answerDisplay, String(powBig(a, n - 1, n))); }
+      else if (kind === 'pRule') assert.equal(answerDisplay, String(powBig(a, n, n)));
+      else if (kind === 'bigExponent' || kind === 'euler') { assert.equal(answerDisplay, String(powBig(a, k, n))); if (kind === 'euler') assert.equal(gcdOf(a, n), 1); }
+      else if (kind === 'inverse') {
+        const x = Number(answerDisplay);
+        assert.ok(x >= 1 && x < n);
+        assert.equal((a * x) % n, 1, `${a}·${x} mod ${n}`);
+      } else assert.equal(answerDisplay, powBig(a, n - 1, n) === 1 ? 'No' : 'Yes', `Fermat test ${n}`);
+    }
+    assert.deepEqual([...kinds].sort(), ['bigExponent', 'euler', 'fermatTest', 'inverse', 'oneRule', 'pRule']);
+  });
+
+  QUnit.test('powers modulo pq match direct computation', (assert) => {
+    const gen = getById('discrete.numberTheory.crtPower');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 150; seed++) {
+      const { meta, answerDisplay, promptText } = produce(gen, difficulty, seed);
+      const { a, k, p, q } = meta;
+      assert.ok(isPrimeNum(p) && isPrimeNum(q) && p < q);
+      assert.equal(gcdOf(a, p * q), 1);
+      assert.equal(answerDisplay, String(powBig(a, k, p * q)), promptText);
+      const r1 = powBig(a, k % (p - 1), p);
+      const r2 = powBig(a, k % (q - 1), q);
+      assert.equal(r1, powBig(a, k, p), 'exponent reduction mod p − 1');
+      assert.equal(r2, powBig(a, k, q), 'exponent reduction mod q − 1');
+      assert.equal(residue(Number(answerDisplay), p), r1);
+      assert.equal(residue(Number(answerDisplay), q), r2);
+    }
+  });
+
+  QUnit.test('the CRT and Fermat lessons have hand-worked answers that are right', (assert) => {
+    assert.deepEqual(crtPair(2, 3, 3, 5), [8, 15]);
+    assert.equal(powBig(3, 100, 7), 4);
+    assert.equal(81 % 7, 4);
+    assert.equal(powBig(2, 50, 21), 4);
+    assert.deepEqual(crtPair(1, 3, 4, 7), [4, 21]);
   });
 });
