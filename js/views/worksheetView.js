@@ -1,6 +1,6 @@
 import '../app/init.js';
 import { renderNav } from '../app/nav.js';
-import { topicLabel } from '../app/topicLabels.js';
+import { topicLabel, gradeLabel } from '../app/topicLabels.js';
 import { populateGradeSelect, populateTopicCheckboxes, getSelectedTopics, syncSelectAllCheckbox, wireSelectAllToggle } from '../app/topicPicker.js';
 import { buildProblemSet } from '../core/problemSet.js';
 import { randomSeed } from '../core/rng.ts';
@@ -76,7 +76,7 @@ function generateWorksheet() {
 
 function renderWorksheet({ grade, topics, difficulty, problems }) {
   const topicNames = topics.map(topicLabel).join(', ');
-  els.worksheetMeta.textContent = `Grade ${grade} · ${topicNames} · ${difficultyLabel(difficulty)} · Worksheet #${currentSeed}`;
+  els.worksheetMeta.textContent = `${gradeLabel(grade)} · ${topicNames} · ${difficultyLabel(difficulty)} · Worksheet #${currentSeed}`;
   els.answerKeyTitle.textContent = `Answer Key — Worksheet #${currentSeed}`;
 
   els.worksheetProblems.innerHTML = problems

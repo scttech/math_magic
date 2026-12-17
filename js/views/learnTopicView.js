@@ -1,7 +1,7 @@
 import '../app/init.js';
 import { renderNav } from '../app/nav.js';
 import { getLessonsForTopic } from '../core/lessons.js';
-import { topicLabel } from '../app/topicLabels.js';
+import { topicLabel, gradeLabel } from '../app/topicLabels.js';
 import { getActiveProfileId } from '../core/profileStore.js';
 import { getLessonStatus } from '../core/lessonProgress.js';
 import { renderRoadmap } from '../app/lessonRoadmap.js';
@@ -24,7 +24,7 @@ export function init() {
     return;
   }
 
-  const title = `Grade ${grade} — ${topicLabel(topic)}`;
+  const title = `${gradeLabel(grade)} — ${topicLabel(topic)}`;
   document.title = `Math Magic — ${topicLabel(topic)}`;
   document.getElementById('topic-title').innerHTML = escapeHtml(title);
 

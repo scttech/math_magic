@@ -3,6 +3,7 @@
 // side effects) before using the registry or the active profile.
 import '../generators/grade5/index.js';
 import '../generators/grade6/index.js';
+import '../generators/discrete/index.ts';
 import { listProfiles, createProfile, getActiveProfile, setActiveProfileId } from '../core/profileStore.js';
 import { recordLogin } from '../core/loginHistory.js';
 

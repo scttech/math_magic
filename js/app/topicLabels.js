@@ -25,7 +25,22 @@ export const TOPIC_LABELS = {
   divisionFacts: 'Division Facts',
   fractionSimplification: 'Fraction Simplification',
   mixedNumbers: 'Mixed Numbers & Improper Fractions',
+  propositionalLogic: 'Propositional Logic',
+  quantifiers: 'Predicates & Quantifiers',
+  inference: 'Rules of Inference',
+  sets: 'Sets',
+  functions: 'Functions',
 };
+
+// The registry's "grade" key is either a grade number or a college-level course.
+export const COURSE_LABELS = {
+  discrete: 'Discrete Mathematics',
+};
+
+/** Display name for a registry grade key: "Grade 6", or the course name such as "Discrete Mathematics". */
+export function gradeLabel(gradeKey) {
+  return COURSE_LABELS[gradeKey] || `Grade ${gradeKey}`;
+}
 
 export function topicLabel(topicKey) {
   return TOPIC_LABELS[topicKey] || topicKey;

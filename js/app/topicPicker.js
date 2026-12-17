@@ -1,10 +1,10 @@
 // Shared grade/topic picker UI, used by both the Quiz and Worksheet Builder setup forms.
 import { listGrades, listTopics } from '../core/registry.ts';
-import { topicLabel } from './topicLabels.js';
+import { topicLabel, gradeLabel } from './topicLabels.js';
 
 export function populateGradeSelect(selectEl) {
   const grades = listGrades();
-  selectEl.innerHTML = grades.map((g) => `<option value="${g}">Grade ${g}</option>`).join('');
+  selectEl.innerHTML = grades.map((g) => `<option value="${g}">${gradeLabel(g)}</option>`).join('');
 }
 
 export function populateTopicCheckboxes(containerEl, grade) {

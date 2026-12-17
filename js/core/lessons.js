@@ -1,3 +1,5 @@
+import { DISCRETE_LESSONS } from './discreteLessons.ts';
+
 // Tutorial-style lesson content: an ordered list of "blocks" (explanatory
 // text, a hand-worked example, or an interactive checkpoint) that lessonView.js
 // renders in sequence. A checkpoint block doesn't carry its own problem logic
@@ -5,7 +7,7 @@
 // generate()/checkAnswer()/explain(), the same machinery the Quiz and Help
 // pages use, so a lesson can never drift from how its topic is actually
 // scored or explained elsewhere. Only the narrative text here is new content.
-export const LESSONS = [
+const GRADE_LESSONS = [
   {
     id: 'grade6-addSubtractFractions',
     grade: '6',
@@ -2888,6 +2890,9 @@ export const LESSONS = [
     ],
   },
 ];
+
+// The grade 5 and 6 lessons come first, then the Discrete Mathematics course.
+export const LESSONS = [...GRADE_LESSONS, ...DISCRETE_LESSONS];
 
 export function listLessons() {
   return LESSONS;

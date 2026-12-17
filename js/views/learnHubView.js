@@ -1,7 +1,7 @@
 import '../app/init.js';
 import { renderNav } from '../app/nav.js';
 import { listGradesWithLessons, listTopicsForGrade, getLessonsForTopic } from '../core/lessons.js';
-import { topicLabel } from '../app/topicLabels.js';
+import { topicLabel, gradeLabel } from '../app/topicLabels.js';
 import { getActiveProfileId } from '../core/profileStore.js';
 import { getTopicStatus } from '../core/lessonProgress.js';
 import { renderRoadmap } from '../app/lessonRoadmap.js';
@@ -15,7 +15,7 @@ function cacheElements() {
 
 function populateGradeSelect() {
   const grades = listGradesWithLessons();
-  els.gradeSelect.innerHTML = grades.map((g) => `<option value="${g}">Grade ${g}</option>`).join('');
+  els.gradeSelect.innerHTML = grades.map((g) => `<option value="${g}">${gradeLabel(g)}</option>`).join('');
 }
 
 function renderTopicRoadmap() {
@@ -23,7 +23,7 @@ function renderTopicRoadmap() {
   const topics = listTopicsForGrade(grade);
 
   if (topics.length === 0) {
-    els.container.innerHTML = `<p class="progress-text">No lessons yet for Grade ${grade} — check back soon.</p>`;
+    els.container.innerHTML = `<p class="progress-text">No lessons yet for ${gradeLabel(grade)} — check back soon.</p>`;
     return;
   }
 

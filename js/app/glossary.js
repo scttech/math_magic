@@ -49,6 +49,23 @@ export const GLOSSARY_TERMS = [
   { key: 'equilateralTriangle', match: ['equilateral triangle', 'equilateral'], term: 'Equilateral Triangle', definition: 'A triangle with all three sides the same length (and all three angles equal, too).' },
   { key: 'unitFraction', match: ['unit fraction', 'unit fractions'], term: 'Unit Fraction', definition: 'A fraction with 1 as the numerator, like 1/4 or 1/8 — it represents a single equal part of a whole.' },
   { key: 'numericalExpression', match: ['numerical expression', 'numerical expressions'], term: 'Numerical Expression', definition: 'A combination of numbers and operation symbols (like +, −, ×, ÷, and parentheses) with no equals sign and no variable — it represents a calculation to do.' },
+  { key: 'proposition', match: ['proposition', 'propositions'], term: 'Proposition', definition: 'A declarative sentence that is either true or false, but not both. "7 is prime" is a proposition; "x + 1 = 4" is not, until x has a value.' },
+  { key: 'tautology', match: ['tautology', 'tautologies'], term: 'Tautology', definition: 'A statement that is true in every row of its truth table, such as p ∨ ¬p.' },
+  { key: 'contradiction', match: ['contradiction', 'contradictions'], term: 'Contradiction', definition: 'A statement that is false in every row of its truth table, such as p ∧ ¬p.' },
+  { key: 'contingency', match: ['contingency', 'contingencies'], term: 'Contingency', definition: 'A statement that is true in some rows of its truth table and false in others.' },
+  { key: 'logicallyEquivalent', match: ['logically equivalent', 'logical equivalence'], term: 'Logically Equivalent', definition: 'Two statements that have the same truth value in every row of the truth table. Written p ≡ q.' },
+  { key: 'predicate', match: ['predicate', 'predicates'], term: 'Predicate', definition: 'A statement containing a variable, like P(x): "x > 3". It becomes true or false once x has a value or a quantifier.' },
+  { key: 'quantifier', match: ['quantifier', 'quantifiers'], term: 'Quantifier', definition: 'The symbols ∀ ("for all") and ∃ ("there exists"), which say how many values of a variable a statement is about.' },
+  { key: 'converse', match: ['converse'], term: 'Converse', definition: 'The converse of p → q is q → p. It does not always have the same truth value as the original.' },
+  { key: 'contrapositive', match: ['contrapositive'], term: 'Contrapositive', definition: 'The contrapositive of p → q is ¬q → ¬p. It is always equivalent to the original statement.' },
+  { key: 'modusPonens', match: ['modus ponens'], term: 'Modus Ponens', definition: 'The rule of inference: from p → q and p, conclude q.' },
+  { key: 'modusTollens', match: ['modus tollens'], term: 'Modus Tollens', definition: 'The rule of inference: from p → q and ¬q, conclude ¬p.' },
+  { key: 'powerSet', match: ['power set', 'power sets'], term: 'Power Set', definition: 'The set of all subsets of a set A, written P(A). A set with n elements has 2ⁿ subsets.' },
+  { key: 'cardinality', match: ['cardinality'], term: 'Cardinality', definition: 'The number of elements in a finite set A, written |A|.' },
+  { key: 'cartesianProduct', match: ['cartesian product', 'cartesian products'], term: 'Cartesian Product', definition: 'A × B is the set of all ordered pairs (a, b) with a in A and b in B. It has |A| × |B| elements.' },
+  { key: 'injective', match: ['one-to-one', 'injective', 'injection'], term: 'One-to-One', definition: 'A function where different inputs always give different outputs. Also called injective.' },
+  { key: 'surjective', match: ['surjective', 'surjection'], term: 'Surjective (Onto)', definition: 'A function where every element of the codomain is the output for at least one input. Also called onto.' },
+  { key: 'bijection', match: ['bijection', 'bijective'], term: 'Bijection', definition: 'A function that is both one-to-one and onto, matching each element of one set with exactly one element of the other.' },
 ];
 
 const GLOSSARY_BY_KEY = new Map(GLOSSARY_TERMS.map((entry) => [entry.key, entry]));

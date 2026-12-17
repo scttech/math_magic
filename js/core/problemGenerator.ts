@@ -56,6 +56,14 @@ export interface GenerateParams {
   wordCycle?: unknown;
 }
 
+/** The Help page's content for one problem. */
+export interface Explanation {
+  strategy: string[];
+  workedSteps: string[];
+  /** Must equal the problem's answerDisplay. */
+  finalAnswerDisplay: string;
+}
+
 export interface ProblemGeneratorModule {
   id: string;
   grade: string;
@@ -63,8 +71,9 @@ export interface ProblemGeneratorModule {
   label: string;
   difficulties: string[];
   generate(params: GenerateParams): Problem;
-  /** Drives the Help page. Its shape is described in helpRegistry.js. */
-  explain?(meta: ProblemMeta): unknown;
+  description?: string;
+  /** Drives the Help page and lesson checkpoints. */
+  explain?(meta: ProblemMeta): Explanation;
 }
 
 export function gcd(a: number, b: number): number {

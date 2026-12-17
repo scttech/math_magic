@@ -1,0 +1,58 @@
+# Discrete Mathematics course
+
+A college-level course, written as a refresher for an adult learner. It lives next to the grade 5 and 6 material but is a separate course: its registry key is `discrete`, and it shows up as "Discrete Mathematics" in the Learn, Quiz and Worksheet pickers.
+
+All lesson text, examples and practice problems are original. The books and course below are used for topic selection and ordering, not copied.
+
+## Sources
+
+| Role | Source | What it adds |
+|---|---|---|
+| Spine | Rosen, *Discrete Mathematics and Its Applications*, 8th ed. | The chapter order and the topic list below. |
+| Supplement | Levin, *Discrete Mathematics: An Open Introduction*, 4th ed. (CC BY-NC-SA 4.0) | A gentler proof-writing introduction, proofs about discrete structures, counting and graph theory with many worked examples. |
+| Supplement | Gallier and Quaintance, *Mathematical Foundations and Aspects of Discrete Mathematics* (2025) | Proof templates and deduction trees, relations and functions in depth, equivalence relations and partitions, partial orders and lattices, Möbius inversion. |
+| Supplement | `DiscMaths4CompSc.pdf` (a scanned text, so its extracted text is unreliable) | Sets, proof templates and induction, formal logic, relations, functions, analysis of algorithms, graph theory, counting and recurrences, from a computer-science angle. |
+| Supplement | MIT OpenCourseWare 6.042J, *Mathematics for Computer Science*, Fall 2010 (CC BY-NC-SA 4.0, per the site's license link) | Lecture videos, 12 problem sets with solutions, exams and course notes. Adds stable matching and Hall's theorem, communication networks, scheduling with partial orders, sums and asymptotics, linear and divide-and-conquer recurrences, and probability through large deviations and random walks. |
+
+MIT course page: https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-fall-2010/
+
+## Course map
+
+"Built" means the topic has generators (practice problems with worked help) and lessons.
+
+| Rosen chapter | Topic key | Status | Notes and supplements |
+|---|---|---|---|
+| 1.1–1.3 Propositional logic, equivalences | `propositionalLogic` | Built | Truth values, truth tables, tautologies, converse/inverse/contrapositive, rewriting with equivalences. Levin ch. 1; Gallier ch. 1. |
+| 1.4–1.5 Predicates and quantifiers | `quantifiers` | Built | Truth over a finite domain, nested quantifiers, negation. |
+| 1.6 Rules of inference | `inference` | Built | Naming rules, valid and invalid arguments. Fallacies included. |
+| 1.7–1.8 Proofs and proof strategy | `proofs` | Planned | Direct, contrapositive and contradiction proofs; proof by cases. Practice will be choosing the right method or ordering proof steps, since free-form proofs cannot be graded automatically. Levin ch. 1.4–1.5; Gallier ch. 1. |
+| 2.1–2.2 Sets and set operations | `sets` | Built | Operations, counting, power sets, Cartesian products, ∈ versus ⊆. Still to add: set identities. |
+| 2.3 Functions | `functions` | Built | One-to-one and onto, composition, floor and ceiling. Still to add: inverses. |
+| 2.4 Sequences and summations | `sequences` | Planned | Arithmetic and geometric sums, closed forms. MIT 6.042J sums lectures. |
+| 2.5 Cardinality of sets | `cardinality` | Planned | Countable and uncountable sets, Cantor's diagonal argument. Gallier ch. 3. |
+| 2.6 Matrices | `matrices` | Planned | Boolean matrix products; feeds relations and graphs. |
+| 3 Algorithms and growth | `algorithms` | Planned | Big-O, comparing growth rates, counting operations. MIT sums and asymptotics. |
+| 4 Number theory and cryptography | `numberTheory` | Planned | Modular arithmetic, gcd and the Euclidean algorithm, congruences, RSA by hand. |
+| 5 Induction and recursion | `induction` | Planned | Induction, strong induction, recursive definitions, structural induction. MIT lectures 2–3. |
+| 6 Counting | `counting` | Planned | Product and sum rules, permutations, combinations, pigeonhole, binomial identities. Levin counting chapter. |
+| 7 Discrete probability | `probability` | Planned | Probability, Bayes' theorem, expected value, variance. MIT probability lectures. |
+| 8 Advanced counting | `recurrences` | Planned | Recurrence relations, divide and conquer, generating functions, inclusion–exclusion. |
+| 9 Relations | `relations` | Planned | Properties, closures, equivalence relations, partial orders. Gallier ch. 4–5; MIT lecture 11. |
+| 10 Graphs | `graphs` | Planned | Degrees, isomorphism, connectivity, Euler and Hamilton paths, shortest paths, planarity, coloring. MIT graph theory and matching lectures. |
+| 11 Trees | `trees` | Planned | Traversal, spanning trees, minimum spanning trees. |
+| 12 Boolean algebra | `booleanAlgebra` | Planned | Boolean functions, logic gates, minimization. Builds on the logic engine already in place. |
+| 13 Computation models | `automata` | Planned | Grammars, finite-state machines, Turing machines. |
+
+## How the practice works
+
+- **Typed answers.** Quizzes take typed text, so `js/core/answerCheckers.ts` parses it: sets compare in any order (including sets of sets and ordered pairs), truth-table columns accept `TFFT`, `T F F T` or `1001`, formulas are compared by truth table, and named answers accept common spellings.
+- **Formulas.** `js/core/propositionalLogic.ts` parses `p & ~q -> r` as well as `p ∧ ¬q → r`, evaluates formulas, builds truth tables and tests equivalence. Expect later topics, such as Boolean algebra, to reuse it.
+- **Help.** Every generator has an `explain()`, so every question has a worked solution on its Help page and in lessons.
+
+## Adding a topic
+
+1. Write the generators in `js/generators/discrete/<topic>.ts`. Each one needs `generate()`, a `checkAnswer`, and an `explain()` whose final answer matches the problem's `answerDisplay`. Keep `meta` plain data, because it is stored in a URL.
+2. Import and spread it in `js/generators/discrete/index.ts`.
+3. Add the topic's display name to `TOPIC_LABELS` in `js/app/topicLabels.js`.
+4. Write lessons in `js/core/discreteLessons.ts`. Each lesson names one generator for its checkpoints.
+5. Add the topic to the expected list in `tests/generators/discrete/discrete.test.js`. The uniform checks there cover every new generator automatically.
