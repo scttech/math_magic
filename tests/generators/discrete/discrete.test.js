@@ -15,6 +15,7 @@ import { _internal as _probability, add, sub, mul, showFrac } from '../../../js/
 import { rationalCheckAnswer } from '../../../js/core/answerCheckers.ts';
 import { _internal as _recurrences } from '../../../js/generators/discrete/recurrences.ts';
 import { _internal as _relations, holds as holdsProperty, compose, relationCount, bell, maximalElements, minimalElements, coverCount, longestChainLength, largestAntichainSize } from '../../../js/generators/discrete/relations.ts';
+import { _internal as _graphs, degrees, havelHakimi, components, bridges, distance, chromaticNumber, dijkstra, findIsomorphism } from '../../../js/generators/discrete/graphs.ts';
 import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
@@ -23,16 +24,16 @@ const SEEDS = 120;
 const produce = (generatorModule, difficulty, seed) => generatorModule.generate({ difficulty, rng: createRng(seed * 7919 + difficulty.length) });
 
 QUnit.module('generators/discrete (every generator)', () => {
-  QUnit.test('the course is registered with the topics from chapters 1, 2, 4, 5, 6, 7, 8 and 9', (assert) => {
+  QUnit.test('the course is registered with the topics from chapters 1, 2, 4, 5, 6, 7, 8, 9 and 10', (assert) => {
     assert.ok(listGrades().includes('discrete'));
-    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations']);
+    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations', 'graphs']);
     assert.equal(gradeLabel('discrete'), 'Discrete Mathematics');
     assert.equal(gradeLabel('6'), 'Grade 6');
     for (const topic of listTopics('discrete')) assert.notEqual(topicLabel(topic), topic, `${topic} has a display label`);
   });
 
   QUnit.test('generator ids are unique, namespaced and well formed', (assert) => {
-    assert.ok(generators.length >= 53, `found ${generators.length}`);
+    assert.ok(generators.length >= 60, `found ${generators.length}`);
     assert.equal(new Set(generators.map((g) => g.id)).size, generators.length);
     for (const g of generators) {
       assert.ok(g.id.startsWith(`discrete.${g.topic}.`), g.id);
@@ -961,5 +962,225 @@ QUnit.module('generators/discrete (relations)', () => {
     assert.equal(largestAntichainSize(12), 2);
     assert.equal((4 * 6) / gcdOf(4, 6), 12);
     assert.equal(gcdOf(4, 6), 2);
+  });
+});
+
+QUnit.module('generators/discrete (graphs)', () => {
+  const allEdges = (n) => {
+    const edges = [];
+    for (let a = 1; a <= n; a++) for (let b = a + 1; b <= n; b++) edges.push([a, b]);
+    return edges;
+  };
+  const graphFromMask = (n, mask) => allEdges(n).filter((_, i) => mask & (1 << i));
+  const adjacent = (edges, a, b) => edges.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  const allGraphs = function* (n) {
+    for (let mask = 0; mask < 2 ** ((n * (n - 1)) / 2); mask++) yield graphFromMask(n, mask);
+  };
+  // Independent connectivity by repeated merging of vertex labels.
+  const labelsOf = (n, edges) => {
+    const label = Array.from({ length: n + 1 }, (_, i) => i);
+    for (let pass = 0; pass < n; pass++) for (const [a, b] of edges) label[a] = label[b] = Math.min(label[a], label[b]);
+    for (let pass = 0; pass < n; pass++) for (let v = 1; v <= n; v++) label[v] = label[label[v]];
+    return label;
+  };
+  const countComponents = (n, edges) => new Set(labelsOf(n, edges).slice(1)).size;
+
+  QUnit.test('Havel–Hakimi agrees with the degree sequences of every graph on up to 5 vertices', (assert) => {
+    for (const n of [1, 2, 3, 4, 5]) {
+      const realized = new Set();
+      for (const edges of allGraphs(n)) realized.add(degrees(n, edges).sort((x, y) => y - x).join());
+      const limit = n - 1;
+      const walk = (prefix, max) => {
+        if (prefix.length === n) {
+          assert.equal(havelHakimi(prefix).graphic, realized.has(prefix.join()), `(${prefix.join(', ')})`);
+          return;
+        }
+        for (let d = 0; d <= max; d++) walk([...prefix, d], d);
+      };
+      walk([], limit);
+    }
+  });
+
+  QUnit.test('components, bridges and distances agree with independent searches', (assert) => {
+    for (const n of [4, 5]) {
+      for (const edges of allGraphs(n)) {
+        assert.equal(components(n, edges).length, countComponents(n, edges));
+        const expectedBridges = edges.filter((e) => countComponents(n, edges.filter((f) => f !== e)) > countComponents(n, edges));
+        assert.equal(bridges(n, edges).length, expectedBridges.length);
+      }
+    }
+    // Floyd–Warshall for distances.
+    for (const edges of allGraphs(5)) {
+      const d = Array.from({ length: 6 }, (_, i) => Array.from({ length: 6 }, (_, j) => (i === j ? 0 : adjacent(edges, i, j) ? 1 : Infinity)));
+      for (let k = 1; k <= 5; k++) for (let i = 1; i <= 5; i++) for (let j = 1; j <= 5; j++) d[i][j] = Math.min(d[i][j], d[i][k] + d[k][j]);
+      assert.equal(distance(5, edges, 1, 5), d[1][5] === Infinity ? null : d[1][5]);
+    }
+  });
+
+  QUnit.test('Euler and Hamilton tests agree with exhaustive search on every connected graph up to 5 vertices', (assert) => {
+    const trail = (edges, closed) => {
+      const used = new Array(edges.length).fill(false);
+      const go = (vertex, count, start) => {
+        if (count === edges.length) return !closed || vertex === start;
+        for (let i = 0; i < edges.length; i++) {
+          if (used[i]) continue;
+          const [a, b] = edges[i];
+          if (a !== vertex && b !== vertex) continue;
+          used[i] = true;
+          const found = go(a === vertex ? b : a, count + 1, start);
+          used[i] = false;
+          if (found) return true;
+        }
+        return false;
+      };
+      return Array.from({ length: 5 }, (_, i) => i + 1).some((start) => go(start, 0, start));
+    };
+    const permutations = (items) => (items.length <= 1 ? [items] : items.flatMap((x, i) => permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [x, ...rest])));
+    for (const n of [3, 4, 5]) {
+      for (const edges of allGraphs(n)) {
+        if (countComponents(n, edges) !== 1 || edges.length === 0) continue;
+        assert.equal(_graphs.hasEulerCircuit(n, edges), trail(edges, true), `circuit ${JSON.stringify(edges)}`);
+        assert.equal(_graphs.hasEulerPath(n, edges), trail(edges, false), `path ${JSON.stringify(edges)}`);
+        const hamilton = permutations(Array.from({ length: n - 1 }, (_, i) => i + 2)).some((order) => [1, ...order, 1].every((v, i, all) => i === 0 || adjacent(edges, all[i - 1], v)));
+        assert.equal(_graphs.hasHamiltonCircuit(n, edges), hamilton, `hamilton ${JSON.stringify(edges)}`);
+      }
+    }
+  });
+
+  QUnit.test('chromatic number matches brute-force coloring on every graph up to 5 vertices', (assert) => {
+    for (const n of [2, 3, 4, 5]) {
+      for (const edges of allGraphs(n)) {
+        let best = n;
+        for (let k = 1; k <= n && best === n; k++) {
+          for (let code = 0; code < k ** n; code++) {
+            const colors = Array.from({ length: n }, (_, i) => Math.floor(code / k ** i) % k);
+            if (edges.every(([a, b]) => colors[a - 1] !== colors[b - 1])) {
+              best = k;
+              break;
+            }
+          }
+        }
+        assert.equal(chromaticNumber(n, edges), edges.length === 0 ? 1 : best);
+      }
+    }
+  });
+
+  QUnit.test('named graph formulas match explicitly built graphs', (assert) => {
+    const complete = (n) => allEdges(n);
+    const cycle = (n) => Array.from({ length: n }, (_, i) => [i + 1, ((i + 1) % n) + 1].sort((x, y) => x - y));
+    const wheel = (n) => [...cycle(n), ...Array.from({ length: n }, (_, i) => [i + 1, n + 1])];
+    const bipartite = (m, n) => Array.from({ length: m * n }, (_, i) => [Math.floor(i / n) + 1, m + (i % n) + 1]);
+    const cube = (n) => {
+      const edges = [];
+      for (let v = 0; v < 2 ** n; v++) for (let bit = 0; bit < n; bit++) if (!(v & (1 << bit))) edges.push([v + 1, (v | (1 << bit)) + 1]);
+      return edges;
+    };
+    for (let n = 3; n <= 8; n++) {
+      assert.equal(_graphs.namedEdges('K', n, 0).edges, complete(n).length);
+      assert.equal(_graphs.namedEdges('C', n, 0).edges, cycle(n).length);
+      assert.equal(_graphs.namedEdges('W', n, 0).edges, wheel(n).length);
+      assert.equal(_graphs.namedChromatic('complete', n, 0).chi, chromaticNumber(n, complete(n)));
+      assert.equal(_graphs.namedChromatic('cycle', n, 0).chi, chromaticNumber(n, cycle(n)));
+      assert.equal(_graphs.namedChromatic('wheel', n, 0).chi, chromaticNumber(n + 1, wheel(n)));
+      assert.equal(_graphs.namedChromatic('minusEdge', n, 0).chi, chromaticNumber(n, complete(n).slice(1)));
+    }
+    for (let m = 3; m <= 6; m++) for (let n = 3; n <= 6; n++) {
+      assert.equal(_graphs.namedEdges('Kmn', m, n).edges, bipartite(m, n).length);
+      assert.equal(_graphs.namedChromatic('bipartite', m, n).chi, chromaticNumber(m + n, bipartite(m, n)));
+    }
+    for (let n = 3; n <= 5; n++) assert.equal(_graphs.namedEdges('Q', n, 0).edges, cube(n).length);
+  });
+
+  QUnit.test("Dijkstra's algorithm agrees with Floyd–Warshall", (assert) => {
+    const g = getById('discrete.graphs.shortestPath');
+    for (const difficulty of ['easy', 'medium', 'hard']) {
+      for (let seed = 0; seed < 60; seed++) {
+        const { meta, answerDisplay } = produce(g, difficulty, seed);
+        const { n, edges } = meta;
+        const d = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, j) => (i === j ? 0 : Infinity)));
+        for (const [a, b, w] of edges) d[a][b] = d[b][a] = Math.min(d[a][b], w);
+        for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i][j], d[i][k] + d[k][j]);
+        assert.equal(Number(answerDisplay), d[1][n], `${difficulty} #${seed}`);
+      }
+    }
+  });
+
+  QUnit.test('isomorphism answers match a brute-force search over all relabelings, and both answers occur', (assert) => {
+    const permutations = (items) => (items.length <= 1 ? [items] : items.flatMap((x, i) => permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [x, ...rest])));
+    const g = getById('discrete.graphs.isomorphism');
+    for (const difficulty of ['easy', 'medium', 'hard']) {
+      const answers = new Set();
+      for (let seed = 0; seed < 60; seed++) {
+        const { meta, answerDisplay } = produce(g, difficulty, seed);
+        const { n, g: first, h: second } = meta;
+        const iso = permutations(Array.from({ length: n }, (_, i) => i + 1)).some((perm) => first.length === second.length && first.every(([a, b]) => adjacent(second, perm[a - 1], perm[b - 1])));
+        answers.add(answerDisplay);
+        assert.equal(answerDisplay === 'Yes', iso, `${difficulty} #${seed}`);
+      }
+      assert.deepEqual([...answers].sort(), ['No', 'Yes'], difficulty);
+    }
+  });
+
+  QUnit.test('degree and handshake answers are consistent with the graphs they describe', (assert) => {
+    const g = getById('discrete.graphs.degreesAndHandshake');
+    for (let seed = 0; seed < 100; seed++) {
+      const p = produce(g, 'easy', seed);
+      const { kind, n, edges, v, seq } = p.meta;
+      if (kind === 'degreeOf') assert.equal(Number(p.answerDisplay), edges.filter(([a, b]) => a === v || b === v).length);
+      else assert.equal(Number(p.answerDisplay), edges.length, `${seq}`);
+    }
+    const answers = new Set(Array.from({ length: 80 }, (_, seed) => produce(g, 'hard', seed).answerDisplay));
+    assert.deepEqual([...answers].sort(), ['No', 'Yes']);
+  });
+
+  QUnit.test('planarity facts satisfy the edge bounds, and the nonplanar ones violate them or contain K5 or K3,3', (assert) => {
+    const facts = {
+      'the complete graph K4': [4, 6, false],
+      'the complete graph K5': [5, 10, false],
+      'the complete bipartite graph K2,5': [7, 10, true],
+      'the complete bipartite graph K3,3': [6, 9, true],
+      'the star K1,6': [7, 6, true],
+      'the wheel W6 (a 6-cycle plus a hub)': [7, 12, false],
+      'the cube Q3': [8, 12, true],
+      'the complete graph K5 with one edge removed': [5, 9, false],
+      'the cycle C9': [9, 9, false],
+    };
+    for (const example of _graphs.PLANAR_EXAMPLES) {
+      const fact = facts[example.text];
+      if (!fact) continue;
+      const [v, e, triangleFree] = fact;
+      const bound = triangleFree ? 2 * v - 4 : 3 * v - 6;
+      assert.equal(e <= bound, example.planar, example.text);
+    }
+    assert.ok(_graphs.PLANAR_EXAMPLES.some((e) => e.planar) && _graphs.PLANAR_EXAMPLES.some((e) => !e.planar));
+    // K6 and K3,4 contain K5 and K3,3 respectively.
+    for (const text of ['the complete graph K6', 'the complete bipartite graph K3,4']) assert.equal(_graphs.PLANAR_EXAMPLES.find((e) => e.text === text).planar, false);
+  });
+
+  QUnit.test('the graph lessons have hand-worked answers that are right', (assert) => {
+    assert.equal((3 + 3 + 2 + 2 + 2) / 2, 6);
+    assert.equal(havelHakimi([3, 3, 2, 2, 2]).graphic, true);
+    assert.equal(havelHakimi([4, 4, 4, 1, 1]).graphic, false);
+    assert.equal(components(6, [[1, 2], [2, 3], [4, 5]]).length, 3);
+    assert.equal(distance(5, [[1, 2], [1, 3], [2, 4], [3, 4], [4, 5]], 1, 5), 3);
+    assert.deepEqual(bridges(5, [[1, 2], [1, 3], [2, 4], [3, 4], [4, 5]]), [[4, 5]]);
+    assert.deepEqual(degrees(4, [[1, 2], [2, 3], [3, 4]]), [1, 2, 2, 1]);
+    assert.equal(_graphs.hasEulerCircuit(4, [[1, 2], [2, 3], [3, 4]]), false);
+    assert.equal(_graphs.hasEulerPath(4, [[1, 2], [2, 3], [3, 4]]), true);
+    assert.equal(_graphs.hasHamiltonCircuit(4, [[1, 2], [2, 3], [3, 4], [1, 4]]), true);
+    assert.equal(_graphs.hasHamiltonCircuit(4, [[1, 2], [1, 3], [1, 4]]), false);
+    assert.equal(chromaticNumber(4, [[1, 2], [2, 3], [3, 4], [1, 4]]), 2);
+    assert.equal(chromaticNumber(5, [[1, 2], [2, 3], [3, 4], [4, 5], [1, 5]]), 3);
+    const weighted = [{ a: 1, b: 2, w: 2 }, { a: 2, b: 3, w: 2 }, { a: 1, b: 3, w: 5 }, { a: 3, b: 4, w: 1 }];
+    assert.equal(dijkstra(4, weighted, 1).dist[4], 5);
+    assert.notEqual(findIsomorphism(4, [[1, 2], [2, 3], [3, 4]], [[1, 3], [2, 3], [2, 4]]), null);
+    const sixCycle = [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [1, 6]];
+    const twoTriangles = [[1, 2], [2, 3], [1, 3], [4, 5], [5, 6], [4, 6]];
+    assert.deepEqual(degrees(6, sixCycle), degrees(6, twoTriangles));
+    assert.equal(findIsomorphism(6, sixCycle, twoTriangles), null);
+    assert.equal(_graphs.triangles(6, twoTriangles), 2);
+    assert.equal(2 - 6 + 9, 5);
+    assert.equal(3 * 5 - 6, 9);
+    assert.equal(2 * 6 - 4, 8);
   });
 });

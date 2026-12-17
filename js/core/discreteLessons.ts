@@ -1,7 +1,7 @@
 // Tutorial lessons for the Discrete Mathematics course, in the same shape as the
 // grade lessons in lessons.js: text, worked examples and checkpoints. Each
 // checkpoint reuses its lesson's generator, so practice is scored exactly as it is in the Quiz.
-// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 4, 5, 6, 7, 8 and 9.
+// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 4, 5, 6, 7, 8, 9 and 10.
 
 export type LessonBlock =
   | { type: 'text'; heading: string; body: string[] }
@@ -1862,6 +1862,238 @@ export const DISCRETE_LESSONS: Lesson[] = [
         answerDisplay: 'Chain 4, antichain 2',
       },
       { type: 'checkpoint', difficulty: 'hard', intro: 'Longest chain or largest antichain.' },
+    ],
+  },
+  {
+    id: 'discrete-graphDegrees',
+    grade: GRADE,
+    topic: 'graphs',
+    generatorId: 'discrete.graphs.degreesAndHandshake',
+    title: 'Graphs and Degrees',
+    summary: 'The vocabulary of graphs, the handshake theorem, and when a list of degrees can come from a real graph.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Vertices, Edges and Degree',
+        body: [
+          'A simple graph has a set of vertices and a set of edges, each edge joining two different vertices, with at most one edge between any pair. The degree of a vertex is the number of edges at it.',
+          'Handshake theorem: the degrees add up to twice the number of edges, since each edge is counted once at each end. So the sum of degrees is always even, and the number of odd-degree vertices is even.',
+          'Common graphs: the complete graph K_n has n(n − 1)/2 edges; the complete bipartite graph K_{m,n} has mn; the cycle C_n has n; the wheel W_n has 2n; the cube Q_n has n·2^(n−1).',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'From Degrees to Edges',
+        prompt: 'A graph has 5 vertices with degrees 3, 3, 2, 2, 2. How many edges does it have?',
+        steps: ['3 + 3 + 2 + 2 + 2 = 12.', 'By the handshake theorem 2e = 12, so e = 6.'],
+        answerDisplay: '6',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Degrees and edge counts.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Regular graphs and named graphs.' },
+      {
+        type: 'example',
+        heading: 'Can These Be Degrees?',
+        prompt: 'Is there a simple graph with degrees 4, 4, 4, 1, 1?',
+        steps: ['Havel–Hakimi: remove the 4 and subtract 1 from the next four largest: (3, 3, 0, 1), sorted (3, 3, 1, 0).', 'Remove a 3 and subtract 1 from the next three: (2, 0, −1). A degree has gone negative.', 'So no simple graph has these degrees.'],
+        answerDisplay: 'No',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Use Havel–Hakimi.' },
+    ],
+  },
+  {
+    id: 'discrete-connectivity',
+    grade: GRADE,
+    topic: 'graphs',
+    generatorId: 'discrete.graphs.connectivity',
+    title: 'Connectivity and Paths',
+    summary: 'Components, shortest paths measured in edges, and the edges that hold a graph together.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Paths and Components',
+        body: [
+          'A path is a sequence of edges leading from one vertex to another. A graph is connected if there is a path between every pair of vertices; otherwise it splits into connected components, and an isolated vertex is a component of its own.',
+          'Breadth-first search finds shortest paths in edges: list the start vertex (distance 0), then its neighbors (distance 1), then their unvisited neighbors (distance 2), and so on.',
+          'A bridge is an edge whose removal disconnects the graph (or, in a disconnected graph, splits a component). An edge on a cycle is never a bridge.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Counting Components',
+        prompt: 'A graph has vertices 1 to 6 and edges 1–2, 2–3, 4–5. How many components?',
+        steps: ['1, 2 and 3 are joined: {1, 2, 3}.', '4 and 5 are joined: {4, 5}.', '6 has no edges: {6}.', 'Three components.'],
+        answerDisplay: '3',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Count the pieces, including isolated vertices.' },
+      {
+        type: 'example',
+        heading: 'Fewest Edges',
+        prompt: 'Edges 1–2, 1–3, 2–4, 3–4, 4–5. What is the fewest number of edges on a path from 1 to 5?',
+        steps: ['Distance 0: 1. Distance 1: 2, 3. Distance 2: 4. Distance 3: 5.', 'The path 1–2–4–5 has 3 edges.'],
+        answerDisplay: '3',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Search outward from vertex 1.' },
+      {
+        type: 'text',
+        heading: 'Finding Bridges',
+        body: ['In the graph with edges 1–2, 1–3, 2–4, 3–4, 4–5, the edges 1–2, 1–3, 2–4 and 3–4 form the cycle 1–2–4–3–1, so none of them is a bridge. The edge 4–5 is the only way to reach vertex 5, so it is the only bridge.'],
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Count the bridges.' },
+    ],
+  },
+  {
+    id: 'discrete-eulerHamilton',
+    grade: GRADE,
+    topic: 'graphs',
+    generatorId: 'discrete.graphs.eulerHamilton',
+    title: 'Euler and Hamilton Circuits',
+    summary: 'Tracing every edge once, versus visiting every vertex once.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Two Kinds of Tour',
+        body: [
+          'An Euler circuit is a closed walk that uses every edge exactly once. A connected graph has one exactly when every vertex has even degree: each time the walk enters a vertex it must leave again. An Euler path (which need not return to its start) exists exactly when there are 0 or 2 vertices of odd degree, and it starts and ends at the two odd ones.',
+          'A Hamilton circuit is a cycle that visits every vertex exactly once. Unlike the Euler case there is no simple test, so you search for one, or find a reason none exists, such as a vertex of degree 1.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Path but No Circuit',
+        prompt: 'The path graph with edges 1–2, 2–3, 3–4. Does it have an Euler circuit? An Euler path?',
+        steps: ['Degrees: 1, 2, 2, 1. Vertices 1 and 4 have odd degree.', 'Two odd vertices means no Euler circuit but an Euler path exists, from 1 to 4.'],
+        answerDisplay: 'No circuit; yes, a path',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Count odd vertices, then decide.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Euler circuits and paths.' },
+      {
+        type: 'text',
+        heading: 'Hamilton Circuits',
+        body: ['A 4-cycle clearly has a Hamilton circuit, and so does K₅ (every ordering of the vertices works). The star K₁,₃ does not: its three leaves have degree 1, and a vertex on a cycle needs two edges.'],
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Look for a cycle through all six vertices.' },
+    ],
+  },
+  {
+    id: 'discrete-coloring',
+    grade: GRADE,
+    topic: 'graphs',
+    generatorId: 'discrete.graphs.coloring',
+    title: 'Bipartite Graphs and Coloring',
+    summary: 'Assigning colors so that neighbors differ, and the fewest colors that can do it.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Proper Colorings',
+        body: [
+          'A coloring assigns a color to each vertex so that adjacent vertices differ. The chromatic number χ(G) is the fewest colors that work. It is useful for scheduling: color exams so that no two exams sharing a student have the same time slot.',
+          'A graph is bipartite when its vertices split into two groups with every edge going between the groups, which is the same as χ(G) ≤ 2, and the same as having no odd cycle. A clique of k mutually adjacent vertices forces χ ≥ k.',
+          'Known values: χ(K_n) = n; χ(C_n) = 2 for even n and 3 for odd n; χ(W_n) = 3 for even n and 4 for odd n; χ(K_{m,n}) = 2.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Bipartite Test',
+        prompt: 'Is the 4-cycle 1–2, 2–3, 3–4, 4–1 bipartite?',
+        steps: ['Color 1 red, so 2 and 4 are blue, and then 3 must be red.', 'Edges 2–3 and 3–4 join blue to red, and 4–1 joins blue to red: no clash. It is bipartite.'],
+        answerDisplay: 'Yes',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Try two colors.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Find the chromatic number.' },
+      {
+        type: 'example',
+        heading: 'Named Graphs',
+        prompt: 'What is χ(C₅)?',
+        steps: ['Two colors would alternate around the cycle, but 5 is odd, so vertex 5 would clash with vertex 1.', 'Three colors work. So χ = 3.'],
+        answerDisplay: '3',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Cycles, wheels and complete graphs.' },
+    ],
+  },
+  {
+    id: 'discrete-shortestPaths',
+    grade: GRADE,
+    topic: 'graphs',
+    generatorId: 'discrete.graphs.shortestPath',
+    title: "Shortest Paths: Dijkstra's Algorithm",
+    summary: 'Finding the cheapest route through a graph whose edges have weights.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Weighted Graphs',
+        body: [
+          'In a weighted graph each edge has a number (a distance, cost or time), and the length of a path is the sum of its weights. The path with the fewest edges is not necessarily the cheapest.',
+          "Dijkstra's algorithm: give the start vertex distance 0 and every other vertex ∞. Repeatedly pick the unfinalized vertex with the smallest tentative distance, finalize it, and for each neighbor w set dist(w) = min(dist(w), dist(v) + weight(v, w)). With nonnegative weights, a finalized distance is never improved later.",
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Detour Wins',
+        prompt: 'Edges 1–2 (2), 2–3 (2), 1–3 (5), 3–4 (1). What is the shortest distance from 1 to 4?',
+        steps: ['Finalize 1 (0): 2 → 2, 3 → 5.', 'Finalize 2 (2): 3 improves to 2 + 2 = 4.', 'Finalize 3 (4): 4 → 5.', 'The shortest distance to 4 is 5, via 1–2–3–4. The direct edge 1–3 (5) is worse.'],
+        answerDisplay: '5',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'A small weighted graph.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Six vertices.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Seven vertices.' },
+    ],
+  },
+  {
+    id: 'discrete-isomorphism',
+    grade: GRADE,
+    topic: 'graphs',
+    generatorId: 'discrete.graphs.isomorphism',
+    title: 'Graph Isomorphism',
+    summary: 'When two drawings are really the same graph, and the invariants that tell them apart.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Same Graph, Different Names',
+        body: [
+          'Graphs G and H are isomorphic if the vertices of G can be matched one-to-one with those of H so that two vertices are adjacent in G exactly when their partners are adjacent in H.',
+          'To show two graphs are not isomorphic, find an invariant (a property preserved by relabeling) that differs: the number of vertices, the number of edges, the degree sequence, the number of triangles. To show they are isomorphic, give the matching and check every edge.',
+          'Matching invariants do not prove isomorphism. A 6-cycle and two separate triangles both have six vertices, six edges and every degree equal to 2, but the triangles distinguish them.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Finding the Matching',
+        prompt: 'G has edges 1–2, 2–3, 3–4. H has edges a–c, c–b, b–d. Are they isomorphic?',
+        steps: ['Both are paths with 4 vertices. Match the ends by degree 1: 1 → a and 4 → d.', 'Then 2 → c and 3 → b: edges 1–2 → a–c, 2–3 → c–b, 3–4 → b–d. All edges of H appear.', 'Isomorphic.'],
+        answerDisplay: 'Yes',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Small graphs.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Five vertices.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Same degree sequence: look harder.' },
+    ],
+  },
+  {
+    id: 'discrete-planarGraphs',
+    grade: GRADE,
+    topic: 'graphs',
+    generatorId: 'discrete.graphs.planarity',
+    title: 'Planar Graphs',
+    summary: "Graphs that can be drawn with no crossing edges, and Euler's formula.",
+    blocks: [
+      {
+        type: 'text',
+        heading: "Euler's Formula",
+        body: [
+          'A graph is planar if it can be drawn in the plane with no two edges crossing. A planar drawing divides the plane into faces, including the unbounded outer face.',
+          "Euler's formula: for a connected planar graph with v vertices, e edges and f faces, v − e + f = 2. If the graph is simple and v ≥ 3, every face is bounded by at least 3 edges, which gives e ≤ 3v − 6. If it has no triangles, every face has at least 4 edges and e ≤ 2v − 4.",
+          'These bounds show K₅ (10 edges, but 3·5 − 6 = 9) and K₃,₃ (9 edges, but 2·6 − 4 = 8) are not planar. By Kuratowski\'s theorem, a graph is nonplanar exactly when it contains a subdivision of K₅ or K₃,₃.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Counting Faces',
+        prompt: 'A connected planar graph has 6 vertices and 9 edges. How many faces does a planar drawing have?',
+        steps: ['v − e + f = 2, so f = 2 − 6 + 9 = 5.'],
+        answerDisplay: '5',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Use Euler\'s formula.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'The largest possible number of edges.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Is it planar? Check the edge bounds and look for K₅ or K₃,₃.' },
     ],
   },
 ];

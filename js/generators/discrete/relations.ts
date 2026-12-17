@@ -22,7 +22,7 @@ const unique = (relation: readonly Pair[]): Pair[] => sortPairs(relation).filter
 const yesNo = (value: boolean): string => (value ? 'Yes' : 'No');
 const asPairs = (value: unknown): Pair[] => value as Pair[];
 
-interface Built {
+export interface Built {
   prompt: string;
   answerDisplay: string;
   check: CheckAnswer;
@@ -30,7 +30,9 @@ interface Built {
   steps: string[];
 }
 
-function makeGenerator<Meta extends Record<string, unknown>>(options: {
+export function makeGenerator<Meta extends Record<string, unknown>>(options: {
+  /** The registry topic; defaults to relations. */
+  topic?: string;
   id: string;
   label: string;
   description: string;
@@ -38,9 +40,9 @@ function makeGenerator<Meta extends Record<string, unknown>>(options: {
   build: (meta: Meta) => Built;
 }): ProblemGeneratorModule {
   const module: ProblemGeneratorModule = {
-    id: `discrete.${TOPIC}.${options.id}`,
+    id: `discrete.${options.topic ?? TOPIC}.${options.id}`,
     grade: COURSE,
-    topic: TOPIC,
+    topic: options.topic ?? TOPIC,
     label: options.label,
     description: options.description,
     difficulties: DIFFICULTIES,
