@@ -1,7 +1,7 @@
 // Tutorial lessons for the Discrete Mathematics course, in the same shape as the
 // grade lessons in lessons.js: text, worked examples and checkpoints. Each
 // checkpoint reuses its lesson's generator, so practice is scored exactly as it is in the Quiz.
-// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 11.
+// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 and 12.
 
 export type LessonBlock =
   | { type: 'text'; heading: string; body: string[] }
@@ -2415,6 +2415,175 @@ export const DISCRETE_LESSONS: Lesson[] = [
       { type: 'checkpoint', difficulty: 'easy', intro: 'Multiply the input size.' },
       { type: 'checkpoint', difficulty: 'medium', intro: 'Exponential and factorial growth, or a step budget.' },
       { type: 'checkpoint', difficulty: 'hard', intro: 'How big an input fits an exponential or factorial budget?' },
+    ],
+  },
+  {
+    id: 'discrete-booleanExpressions',
+    grade: GRADE,
+    topic: 'booleanAlgebra',
+    generatorId: 'discrete.booleanAlgebra.evaluateExpression',
+    title: 'Boolean Expressions and Truth Tables',
+    summary: 'Evaluating expressions built from OR, AND and complement, and counting the rows where they are 1.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'The Algebra of 0 and 1',
+        body: [
+          'Boolean algebra works with just two values, 0 and 1, and three basic operations: the sum x + y (OR), the product x·y (AND, often written xy) and the complement x′ (NOT). The rules: 1 + 1 = 1, 1·1 = 1, 0′ = 1 and 1′ = 0. Complement binds tightest, then product, then sum, so xy′ + z means (x·(y′)) + z. The exclusive-or x ⊕ y is 1 exactly when x and y differ.',
+          'This is the same structure as the propositional logic in chapter 1, with + for ∨, · for ∧, ′ for ¬, 1 for true and 0 for false. A Boolean function of n variables is a table with 2ⁿ rows, one value 0 or 1 for each assignment.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Evaluating by Substitution',
+        prompt: 'Find x·y′ + z when x = 1, y = 1, z = 0.',
+        steps: ['y′ = 0, so x·y′ = 1·0 = 0.', '0 + z = 0 + 0 = 0.'],
+        answerDisplay: '0',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Substitute and work from the inside out.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Count the rows where the expression is 1.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Four variables means 16 rows. Be systematic.' },
+    ],
+  },
+  {
+    id: 'discrete-normalForms',
+    grade: GRADE,
+    topic: 'booleanAlgebra',
+    generatorId: 'discrete.booleanAlgebra.sumOfProducts',
+    title: 'Sum-of-Products and Product-of-Sums',
+    summary: 'Writing any Boolean function from its truth table, and simplifying the result.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Minterms and Maxterms',
+        body: [
+          'Every Boolean function has a formula. A minterm is a product containing every variable exactly once, plain or complemented, chosen so it equals 1 on exactly one row: for the row 101 the minterm is x·y′·z. Adding the minterms of every row where F = 1 gives the sum-of-products (disjunctive normal form) of F.',
+          'Dually, a maxterm is a sum that equals 0 on exactly one row: for the row 010 it is x + y′ + z, because a 0 in the row gives the plain variable and a 1 gives the complemented one. Multiplying the maxterms of every row where F = 0 gives the product-of-sums (conjunctive normal form).',
+          'These forms are correct but often wasteful. Two minterms that differ in one variable merge: xyz + xyz′ = xy(z + z′) = xy. A minimal sum of products uses as few literals as possible, and the answer is usually far shorter than the canonical form.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Reading Off a Sum of Products',
+        prompt: 'F(x, y, z) is 1 only on rows 011 and 110. Write F as a sum of products.',
+        steps: ['Row 011 gives x′yz and row 110 gives xyz′.', 'F = x′yz + xyz′.'],
+        answerDisplay: "x'yz + xyz'",
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'One minterm per row where F = 1.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'A product of sums, or a list of the rows where an expression is 1.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Find a short expression: merge minterms that differ in one variable.' },
+    ],
+  },
+  {
+    id: 'discrete-dualsComplements',
+    grade: GRADE,
+    topic: 'booleanAlgebra',
+    generatorId: 'discrete.booleanAlgebra.dualAndComplement',
+    title: 'Duality and De Morgan',
+    summary: 'Swapping + and ·, and pushing complements down onto single variables.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Duals and De Morgan',
+        body: [
+          'The dual of a Boolean expression is found by swapping + with · and 0 with 1, leaving variables and complements alone. The dual of x(y + 0) is x + (y·1). The principle of duality says that the dual of any Boolean identity is also an identity, which halves the number of laws to learn: x + 0 = x and x·1 = x are duals.',
+          "De Morgan's laws describe the complement of a sum or product: (x + y)′ = x′y′ and (xy)′ = x′ + y′. To complement a whole expression, swap + and ·, and complement each variable (a complemented variable becomes plain again). Complementing is not the same as taking the dual: the complement also complements the variables.",
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Complement',
+        prompt: "Use De Morgan's laws to write (xy′ + z)′ with complements only on single variables.",
+        steps: ['Swap the sum for a product and complement each piece: (xy′)′·z′.', '(xy′)′ = x′ + y, so the complement is (x′ + y)·z′.'],
+        answerDisplay: "(x' + y)z'",
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Swap + and ·, and 0 and 1.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'A dual, or a complement by De Morgan.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Complement a larger expression piece by piece.' },
+    ],
+  },
+  {
+    id: 'discrete-booleanCounting',
+    grade: GRADE,
+    topic: 'booleanAlgebra',
+    generatorId: 'discrete.booleanAlgebra.booleanCounts',
+    title: 'Counting Boolean Functions',
+    summary: 'How many functions of n variables there are, and how fast that number grows.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'A Doubly Exponential Count',
+        body: [
+          'A function of n variables has a truth table with 2ⁿ rows, and each row can independently be 0 or 1. So there are 2^(2ⁿ) functions of n variables: 4 of one variable, 16 of two, 256 of three, 65,536 of four, and over four billion of five.',
+          'Restricting the rows restricts the count. Functions that equal 1 on exactly k of the 2ⁿ rows number C(2ⁿ, k). A function is self-dual when complementing every input complements the output; the value on one row determines the opposite row, so half the rows are free and there are 2^(2^(n−1)) self-dual functions.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Functions of Three Variables',
+        prompt: 'How many Boolean functions of 3 variables are there?',
+        steps: ['The table has 2³ = 8 rows, each 0 or 1.', '2⁸ = 256.'],
+        answerDisplay: '256',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Rows and small cases.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Four or five variables, or exactly k ones.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Self-dual functions, or choosing the rows that are 1.' },
+    ],
+  },
+  {
+    id: 'discrete-logicCircuits',
+    grade: GRADE,
+    topic: 'booleanAlgebra',
+    generatorId: 'discrete.booleanAlgebra.logicCircuits',
+    title: 'Logic Gates and Circuits',
+    summary: 'Tracing signals through AND, OR, NAND, NOR, XOR and NOT gates.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Circuits as Expressions',
+        body: [
+          'A logic circuit is a Boolean expression drawn as wiring. An AND gate outputs 1 only when both inputs are 1; an OR gate when at least one is; an XOR gate when exactly one is; a NOT gate (inverter) flips its single input. NAND and NOR are AND and OR followed by NOT. NAND alone (or NOR alone) is functionally complete: every Boolean function can be built from NAND gates only.',
+          'To find a circuit’s output, follow the signals gate by gate in order, writing the value at each one. Each gate corresponds to a subexpression, so the whole circuit is just the expression read from the inputs outward.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Following the Signals',
+        prompt: 'Inputs x = 1, y = 0. G1 = NAND(x, y) and G2 = XOR(G1, x). What is G2?',
+        steps: ['G1 = NAND(1, 0) = NOT(0) = 1.', 'G2 = XOR(1, 1) = 0.'],
+        answerDisplay: '0',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'A circuit with two or three gates.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Four gates. Write each gate’s value as you go.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Trace all eight input combinations and count the ones.' },
+    ],
+  },
+  {
+    id: 'discrete-karnaughMinimization',
+    grade: GRADE,
+    topic: 'booleanAlgebra',
+    generatorId: 'discrete.booleanAlgebra.minimization',
+    title: 'Minimization and Karnaugh Maps',
+    summary: 'Prime implicants, essential ones, and the cheapest sum of products.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Finding the Cheapest Expression',
+        body: [
+          'A Karnaugh map lays the truth table out in a grid in which neighbouring cells (including across the edges) differ in exactly one variable. A rectangle of 1s whose sides are powers of two (1, 2, 4, 8 cells) is a single product term with the variables that change inside it left out. A block of 2^k cells in n variables has n − k literals.',
+          'A prime implicant is a block that cannot be enlarged. It is essential if it is the only block covering some 1-cell, and every essential block must appear in the answer. After taking the essential blocks, cover the remaining 1s with as few extra blocks as possible; when there is a choice, pick the cheaper ones. The Quine–McCluskey method does the same thing by tables instead of a picture, and works for any number of variables.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Merging Two Cells',
+        prompt: 'F(x, y, z) is 1 on rows 011, 111 and 110. How many prime implicants does F have?',
+        steps: ['Rows 011 and 111 merge into yz. Rows 110 and 111 merge into xy.', 'Neither block can grow, so there are 2 prime implicants: yz and xy.'],
+        answerDisplay: '2',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Find the largest blocks of 1s.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Which blocks are essential, and how many terms are needed?' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Four variables: count the prime implicants or the literals in a cheapest cover.' },
     ],
   },
 ];

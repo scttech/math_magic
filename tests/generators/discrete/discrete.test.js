@@ -18,6 +18,7 @@ import { _internal as _relations, holds as holdsProperty, compose, relationCount
 import { _internal as _graphs, degrees, havelHakimi, components, bridges, distance, chromaticNumber, dijkstra, findIsomorphism } from '../../../js/generators/discrete/graphs.ts';
 import { _internal as _trees, isTree, sortingBound, minHeight, bstFrom, preorder, inorder, postorder, treeHeight, leafCount, rebuild, evalExpr, prefixTokens, postfixTokens, infixText, evaluateTokens, spanningTreeCount, kruskal, huffman, isPrefixCode } from '../../../js/generators/discrete/trees.ts';
 import { _internal as _algorithms, linearBelowSquare, polyBelowExponential, loopCount, binarySearchProbes, bubbleSwaps, euclidDivisions, largestInput } from '../../../js/generators/discrete/algorithms.ts';
+import { _internal as _bool, parseBool, printNode, evalNode, truthTable, analyze, cubeCovers, dualNode, complementNode, runCircuit, functionCheck } from '../../../js/generators/discrete/booleanAlgebra.ts';
 import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
@@ -26,9 +27,9 @@ const SEEDS = 120;
 const produce = (generatorModule, difficulty, seed) => generatorModule.generate({ difficulty, rng: createRng(seed * 7919 + difficulty.length) });
 
 QUnit.module('generators/discrete (every generator)', () => {
-  QUnit.test('the course is registered with the topics from chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 11', (assert) => {
+  QUnit.test('the course is registered with the topics from chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 and 12', (assert) => {
     assert.ok(listGrades().includes('discrete'));
-    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations', 'graphs', 'trees', 'algorithms']);
+    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations', 'graphs', 'trees', 'algorithms', 'booleanAlgebra']);
     assert.equal(gradeLabel('discrete'), 'Discrete Mathematics');
     assert.equal(gradeLabel('6'), 'Grade 6');
     for (const topic of listTopics('discrete')) assert.notEqual(topicLabel(topic), topic, `${topic} has a display label`);
@@ -1507,5 +1508,186 @@ QUnit.module('generators/discrete (algorithms)', () => {
     assert.equal(binarySearchProbes([1, 3, 5, 7, 9, 11, 13], 7).probes.length, 1);
     assert.equal(polyBelowExponential(3), 10);
     assert.equal(loopCount('triangular', 10, 0), 55);
+  });
+});
+
+QUnit.module('generators/discrete (Boolean algebra)', () => {
+  const V3 = ['x', 'y', 'z'];
+  const V4 = ['w', 'x', 'y', 'z'];
+  const tableOf = (text, vars) => truthTable(parseBool(text, vars), vars).join('');
+
+  QUnit.test('the expression parser handles precedence, implicit products and other notations', (assert) => {
+    assert.equal(tableOf("xy'", ['x', 'y']), '0010');
+    assert.equal(tableOf("x + yz", V3), tableOf('x ∨ (y ∧ z)', V3));
+    assert.equal(tableOf("x'y'z' + xyz", V3), tableOf('¬x∧¬y∧¬z ∨ x∧y∧z', V3));
+    assert.equal(tableOf("(x + y)'", ['x', 'y']), '1000');
+    assert.equal(tableOf("x ⊕ y", ['x', 'y']), '0110');
+    assert.equal(tableOf("x + y ⊕ z", V3), tableOf("x + (y ⊕ z)", V3));
+    assert.equal(tableOf("x y' z", V3), tableOf('x·y′·z', V3));
+    assert.equal(tableOf("x''", ['x']), '01');
+    assert.equal(tableOf("1", ['x']), '11');
+    for (const bad of ['', 'x +', '(x', 'x)', 'q', '+x', "x'''' y q", '2x', 'x ? y']) assert.equal(parseBool(bad, V3), null, bad);
+    assert.equal(parseBool('w', V3), null);
+  });
+
+  QUnit.test('printing and parsing round-trip on random expressions', (assert) => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const vars = seed % 2 ? V3 : V4;
+      const node = _bool.interestingNode(createRng(seed), vars, 2 + (seed % 5), true);
+      const reparsed = parseBool(printNode(node), vars);
+      assert.ok(reparsed !== null, printNode(node));
+      assert.deepEqual(truthTable(reparsed, vars), truthTable(node, vars), printNode(node));
+    }
+  });
+
+  QUnit.test('minterm and maxterm forms reproduce the function, and the checker rejects other functions', (assert) => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const rng = createRng(seed);
+      const rows = Array.from({ length: 8 }, (_, i) => i).filter(() => rng() < 0.45);
+      if (rows.length === 0 || rows.length === 8) continue;
+      const table = Array.from({ length: 8 }, (_, i) => (rows.includes(i) ? 1 : 0));
+      const sop = rows.map((r) => _bool.mintermText(r, V3)).join(' + ');
+      const zeros = [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => !rows.includes(i));
+      const pos = zeros.map((r) => _bool.maxtermText(r, V3)).join('');
+      assert.deepEqual(truthTable(parseBool(sop, V3), V3), table, sop);
+      assert.deepEqual(truthTable(parseBool(pos, V3), V3), table, pos);
+      assert.ok(functionCheck(V3, table)(sop));
+      assert.ok(functionCheck(V3, table)(pos));
+      const flipped = table.map((t, i) => (i === seed % 8 ? 1 - t : t));
+      assert.notOk(functionCheck(V3, flipped)(sop));
+    }
+    assert.notOk(functionCheck(V3, [0, 0, 0, 1, 0, 0, 0, 1], 1)('yz'), 'yz needs 2 literals');
+    assert.ok(functionCheck(V3, [0, 0, 0, 1, 0, 0, 0, 1], 2)('yz'));
+    assert.notOk(functionCheck(V3, [0, 0, 0, 1, 0, 0, 0, 1])('zzz not an answer'));
+  });
+
+  // A genuine Quine–McCluskey merge, to compare against the block-based analysis.
+  const quineMcCluskey = (n, onset) => {
+    let current = new Set(onset.map((m) => m.toString(2).padStart(n, '0')));
+    const primes = new Set();
+    while (current.size > 0) {
+      const used = new Set();
+      const next = new Set();
+      const list = [...current];
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        const diff = [];
+        for (let k = 0; k < n; k++) if (list[i][k] !== list[j][k]) diff.push(k);
+        if (diff.length === 1 && list[i][diff[0]] !== '-' && list[j][diff[0]] !== '-') {
+          used.add(list[i]);
+          used.add(list[j]);
+          next.add(list[i].slice(0, diff[0]) + '-' + list[i].slice(diff[0] + 1));
+        }
+      }
+      for (const c of list) if (!used.has(c)) primes.add(c);
+      current = next;
+    }
+    return [...primes].sort();
+  };
+
+  QUnit.test('prime implicants match Quine–McCluskey on every 3-variable function and many 4-variable ones', (assert) => {
+    for (let mask = 1; mask < 256; mask++) {
+      const onset = [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => mask & (1 << i));
+      assert.deepEqual(analyze(3, onset).primes, quineMcCluskey(3, onset), `mask ${mask}`);
+    }
+    for (let seed = 1; seed <= 500; seed++) {
+      const rng = createRng(seed);
+      const onset = Array.from({ length: 16 }, (_, i) => i).filter(() => rng() < 0.2 + (seed % 5) * 0.12);
+      if (onset.length === 0) continue;
+      assert.deepEqual(analyze(4, onset).primes, quineMcCluskey(4, onset), onset.join());
+    }
+  });
+
+  QUnit.test('minimal covers match an exhaustive search over every 3-variable function', (assert) => {
+    const cubes = _bool.allCubes(3);
+    for (let mask = 1; mask < 255; mask++) {
+      const onset = [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => mask & (1 << i));
+      const inside = cubes.filter((c) => [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => cubeCovers(c, i, 3)).every((i) => onset.includes(i)));
+      let bestTerms = Infinity;
+      let bestLiterals = Infinity;
+      const search = (start, chosen) => {
+        if (onset.every((m) => chosen.some((c) => cubeCovers(c, m, 3)))) {
+          bestTerms = Math.min(bestTerms, chosen.length);
+          bestLiterals = Math.min(bestLiterals, chosen.reduce((s, c) => s + c.split('').filter((ch) => ch !== '-').length, 0));
+        }
+        if (chosen.length === 5) return;
+        for (let i = start; i < inside.length; i++) search(i + 1, [...chosen, inside[i]]);
+      };
+      search(0, []);
+      const a = analyze(3, onset);
+      assert.equal(a.minTerms, bestTerms, `terms ${mask}`);
+      assert.equal(a.minLiterals, bestLiterals, `literals ${mask}`);
+      // Essential means: removing it leaves some 1-row uncovered by the other primes.
+      for (const p of a.primes) {
+        const others = a.primes.filter((q) => q !== p);
+        const uncovered = onset.some((m) => cubeCovers(p, m, 3) && !others.some((q) => cubeCovers(q, m, 3)));
+        assert.equal(a.essentials.includes(p), uncovered);
+      }
+      // The reported cheapest cover really computes F.
+      for (let i = 0; i < 8; i++) assert.equal(a.bestCover.some((c) => cubeCovers(c, i, 3)), onset.includes(i));
+    }
+  });
+
+  QUnit.test('duals and complements satisfy their defining identities', (assert) => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const vars = V3;
+      const node = _bool.interestingNode(createRng(seed), vars, 2 + (seed % 4), false);
+      const table = truthTable(node, vars);
+      const dual = truthTable(dualNode(node), vars);
+      const comp = truthTable(complementNode(node), vars);
+      for (let i = 0; i < 8; i++) {
+        assert.equal(dual[i], 1 - table[7 - i], `dual ${printNode(node)} row ${i}`);
+        assert.equal(comp[i], 1 - table[i], `complement ${printNode(node)} row ${i}`);
+      }
+      assert.deepEqual(truthTable(dualNode(dualNode(node)), vars), table);
+      assert.notOk(/\)'/.test(printNode(complementNode(node))), printNode(complementNode(node)));
+    }
+    assert.equal(printNode(dualNode(parseBool('x(y + 0)', V3))), 'x + y·1');
+  });
+
+  QUnit.test('counts of Boolean functions match enumeration', (assert) => {
+    const tables = (n) => Array.from({ length: 2 ** 2 ** n }, (_, m) => Array.from({ length: 2 ** n }, (_, i) => (m >> i) & 1));
+    for (const n of [1, 2, 3]) assert.equal(tables(n).length, 2 ** 2 ** n);
+    for (const n of [2, 3, 4]) {
+      const rows = 2 ** n;
+      let selfDual = 0;
+      for (const t of tables(n)) if (t.every((v, i) => t[rows - 1 - i] === 1 - v)) selfDual++;
+      assert.equal(selfDual, 2 ** 2 ** (n - 1), `self-dual n=${n}`);
+    }
+    for (let k = 0; k <= 8; k++) assert.equal(tables(3).filter((t) => t.reduce((s, x) => s + x, 0) === k).length, _bool.choose(8, k), `k=${k}`);
+    assert.equal(_bool.choose(16, 3), 560);
+  });
+
+  QUnit.test('circuits agree with the expression they describe', (assert) => {
+    const build = (gates) => {
+      const text = ['x', 'y', 'z'];
+      for (const [kind, a, b] of gates) {
+        const [p, q] = [text[a], text[b]];
+        text.push(kind === 'AND' ? `(${p}·${q})` : kind === 'OR' ? `(${p} + ${q})` : kind === 'NAND' ? `(${p}·${q})'` : kind === 'NOR' ? `(${p} + ${q})'` : kind === 'XOR' ? `(${p} ⊕ ${q})` : `(${p})'`);
+      }
+      return text[text.length - 1];
+    };
+    const gen = getById('discrete.booleanAlgebra.logicCircuits');
+    for (const difficulty of ['easy', 'medium', 'hard']) {
+      for (let seed = 1; seed <= 80; seed++) {
+        const { meta, answerDisplay } = produce(gen, difficulty, seed);
+        const expression = parseBool(build(meta.gates), V3);
+        const table = truthTable(expression, V3);
+        const signals = (row) => runCircuit([(row >> 2) & 1, (row >> 1) & 1, row & 1], meta.gates);
+        for (let row = 0; row < 8; row++) assert.equal(signals(row)[3 + meta.gates.length - 1], table[row]);
+        if (meta.kind === 'output') assert.equal(answerDisplay, String(table[meta.row]));
+        else assert.equal(answerDisplay, String(table.reduce((s, x) => s + x, 0)));
+      }
+    }
+  });
+
+  QUnit.test('the Boolean algebra lessons have hand-worked answers that are right', (assert) => {
+    assert.equal(truthTable(parseBool("xy' + z", V3), V3)[0b110], 0);
+    assert.equal(evalNode(parseBool("xy' + z", V3), { x: 1, y: 1, z: 0 }), 0);
+    assert.equal(_bool.mintermText(0b011, V3), "x'yz");
+    assert.equal(_bool.maxtermText(0b010, V3), "(x + y' + z)");
+    assert.equal(2 ** 2 ** 3, 256);
+    assert.deepEqual(analyze(3, [3, 7, 6]).primes, ['-11', '11-']);
+    assert.equal(tableOf("(x' + y)z'", V3), tableOf("((xy' + z))'", V3));
+    assert.equal(runCircuit([1, 0], [['NAND', 0, 1], ['XOR', 2, 0]])[3], 0);
   });
 });
