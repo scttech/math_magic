@@ -16,6 +16,7 @@ import { rationalCheckAnswer } from '../../../js/core/answerCheckers.ts';
 import { _internal as _recurrences } from '../../../js/generators/discrete/recurrences.ts';
 import { _internal as _relations, holds as holdsProperty, compose, relationCount, bell, maximalElements, minimalElements, coverCount, longestChainLength, largestAntichainSize } from '../../../js/generators/discrete/relations.ts';
 import { _internal as _graphs, degrees, havelHakimi, components, bridges, distance, chromaticNumber, dijkstra, findIsomorphism } from '../../../js/generators/discrete/graphs.ts';
+import { _internal as _trees, isTree, sortingBound, minHeight, bstFrom, preorder, inorder, postorder, treeHeight, leafCount, rebuild, evalExpr, prefixTokens, postfixTokens, infixText, evaluateTokens, spanningTreeCount, kruskal, huffman, isPrefixCode } from '../../../js/generators/discrete/trees.ts';
 import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
@@ -24,9 +25,9 @@ const SEEDS = 120;
 const produce = (generatorModule, difficulty, seed) => generatorModule.generate({ difficulty, rng: createRng(seed * 7919 + difficulty.length) });
 
 QUnit.module('generators/discrete (every generator)', () => {
-  QUnit.test('the course is registered with the topics from chapters 1, 2, 4, 5, 6, 7, 8, 9 and 10', (assert) => {
+  QUnit.test('the course is registered with the topics from chapters 1, 2, 4, 5, 6, 7, 8, 9, 10 and 11', (assert) => {
     assert.ok(listGrades().includes('discrete'));
-    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations', 'graphs']);
+    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations', 'graphs', 'trees']);
     assert.equal(gradeLabel('discrete'), 'Discrete Mathematics');
     assert.equal(gradeLabel('6'), 'Grade 6');
     for (const topic of listTopics('discrete')) assert.notEqual(topicLabel(topic), topic, `${topic} has a display label`);
@@ -1182,5 +1183,185 @@ QUnit.module('generators/discrete (graphs)', () => {
     assert.equal(2 - 6 + 9, 5);
     assert.equal(3 * 5 - 6, 9);
     assert.equal(2 * 6 - 4, 8);
+  });
+});
+
+QUnit.module('generators/discrete (trees)', () => {
+  const allEdges = (n) => {
+    const edges = [];
+    for (let a = 1; a <= n; a++) for (let b = a + 1; b <= n; b++) edges.push([a, b]);
+    return edges;
+  };
+  const subsets = (list, size) => {
+    const out = [];
+    const walk = (start, chosen) => {
+      if (chosen.length === size) return out.push([...chosen]);
+      for (let i = start; i < list.length; i++) walk(i + 1, [...chosen, list[i]]);
+    };
+    walk(0, []);
+    return out;
+  };
+  const labelsOf = (n, edges) => {
+    const label = Array.from({ length: n + 1 }, (_, i) => i);
+    for (let pass = 0; pass < n; pass++) for (const [a, b] of edges) label[a] = label[b] = Math.min(label[a], label[b]);
+    for (let pass = 0; pass < n; pass++) for (let v = 1; v <= n; v++) label[v] = label[label[v]];
+    return label;
+  };
+  const countComponents = (n, edges) => new Set(labelsOf(n, edges).slice(1)).size;
+  // A simple graph has a cycle exactly when it has more edges than a forest could: e > n − components.
+  const hasCycle = (n, edges) => edges.length > n - countComponents(n, edges);
+  // Independent tree test: repeatedly strip leaves; a tree strips down to nothing.
+  const stripsToNothing = (n, edges) => {
+    let left = edges.map((e) => [...e]);
+    let vertices = n;
+    while (vertices > 1) {
+      const deg = new Array(n + 1).fill(0);
+      for (const [a, b] of left) { deg[a]++; deg[b]++; }
+      const leaf = [...Array(n).keys()].map((i) => i + 1).find((v) => deg[v] === 1 && left.some((e) => e.includes(v)));
+      if (leaf === undefined) return false;
+      left = left.filter((e) => !e.includes(leaf));
+      vertices--;
+    }
+    return left.length === 0;
+  };
+
+  QUnit.test('isTree agrees with leaf stripping on every graph with 4 or 5 vertices', (assert) => {
+    for (const n of [4, 5]) {
+      const all = allEdges(n);
+      for (let mask = 0; mask < 2 ** all.length; mask++) {
+        const edges = all.filter((_, i) => mask & (1 << i));
+        // Stripping leaves also needs a connected graph; compare against the definition directly.
+        const tree = countComponents(n, edges) === 1 && !hasCycle(n, edges);
+        assert.equal(isTree(n, edges), tree, JSON.stringify(edges));
+        if (tree) assert.ok(stripsToNothing(n, edges));
+      }
+    }
+  });
+
+  QUnit.test('spanning tree counts match the formulas and the matrix-tree theorem', (assert) => {
+    for (const n of [3, 4, 5, 6]) assert.equal(spanningTreeCount(n, allEdges(n)), n ** (n - 2), `K${n}`);
+    for (const n of [3, 4, 5, 6, 7]) {
+      const cycle = Array.from({ length: n }, (_, i) => [Math.min(i + 1, ((i + 1) % n) + 1), Math.max(i + 1, ((i + 1) % n) + 1)]);
+      assert.equal(spanningTreeCount(n, cycle), n, `C${n}`);
+    }
+    for (const [a, b] of [[2, 2], [2, 3], [3, 3], [2, 4], [3, 4]]) {
+      const edges = [];
+      for (let i = 1; i <= a; i++) for (let j = 1; j <= b; j++) edges.push([i, a + j]);
+      assert.equal(spanningTreeCount(a + b, edges), b ** (a - 1) * a ** (b - 1), `K${a},${b}`);
+    }
+    // Kirchhoff: any cofactor of the Laplacian, with an exact fraction-free determinant.
+    const det = (m) => {
+      const size = m.length;
+      if (size === 0) return 1;
+      if (size === 1) return m[0][0];
+      let total = 0;
+      for (let c = 0; c < size; c++) total += (c % 2 === 0 ? 1 : -1) * m[0][c] * det(m.slice(1).map((row) => row.filter((_, j) => j !== c)));
+      return total;
+    };
+    for (let seed = 1; seed <= 60; seed++) {
+      const n = 5;
+      const edges = _trees.connectedGraph(createRng(seed), n, 5 + (seed % 4));
+      const laplacian = Array.from({ length: n }, () => new Array(n).fill(0));
+      for (const [a, b] of edges) {
+        laplacian[a - 1][a - 1]++;
+        laplacian[b - 1][b - 1]++;
+        laplacian[a - 1][b - 1]--;
+        laplacian[b - 1][a - 1]--;
+      }
+      const minor = laplacian.slice(1).map((row) => row.slice(1));
+      assert.equal(spanningTreeCount(n, edges), det(minor), JSON.stringify(edges));
+    }
+  });
+
+  QUnit.test('binary tree traversals rebuild and agree on small cases', (assert) => {
+    const keys = [8, 3, 10, 1, 6, 14, 4, 7, 13];
+    const { root } = bstFrom(keys);
+    assert.deepEqual(preorder(root), [8, 3, 1, 6, 4, 7, 10, 14, 13]);
+    assert.deepEqual(inorder(root), [1, 3, 4, 6, 7, 8, 10, 13, 14]);
+    assert.deepEqual(postorder(root), [1, 4, 7, 6, 3, 13, 14, 10, 8]);
+    assert.equal(treeHeight(root), 3);
+    assert.equal(leafCount(root), 4);
+    for (let seed = 1; seed <= 200; seed++) {
+      const rng = createRng(seed);
+      const list = Array.from({ length: 12 }, (_, i) => i + 1).sort(() => rng() - 0.5).slice(0, 4 + (seed % 7));
+      const tree = bstFrom(list).root;
+      assert.deepEqual(inorder(tree), [...list].sort((a, b) => a - b));
+      assert.deepEqual(postorder(rebuild(preorder(tree), inorder(tree))), postorder(tree));
+      assert.equal(preorder(tree).length, list.length);
+    }
+  });
+
+  QUnit.test('prefix and postfix expressions agree with the tree and with each other', (assert) => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const e = _trees.exprFor(seed, 1 + (seed % 5));
+      const value = evalExpr(e);
+      assert.equal(evaluateTokens(prefixTokens(e), true).value, value, infixText(e));
+      assert.equal(evaluateTokens(postfixTokens(e), false).value, value, infixText(e));
+      // Python-free independent check: let JavaScript evaluate the infix text.
+      assert.equal(Function(`return ${infixText(e)}`)(), value, infixText(e));
+    }
+    assert.equal(evaluateTokens(['3', '4', '+', '2', '*'], false).value, 14);
+    assert.equal(evaluateTokens(['-', '*', '2', '3', '4'], true).value, 2);
+    assert.equal(evaluateTokens(['7', '2', '3', '*', '-'], false).value, 1);
+  });
+
+  QUnit.test('Kruskal gives the true minimum and maximum spanning tree weight', (assert) => {
+    for (let seed = 1; seed <= 150; seed++) {
+      const rng = createRng(seed);
+      const n = 4 + (seed % 3);
+      const edges = _trees.connectedGraph(rng, n, n + 1 + (seed % 3)).map(([a, b]) => ({ a, b, w: 1 + Math.floor(rng() * 9) }));
+      let best = Infinity;
+      let worst = -Infinity;
+      for (const pick of subsets(edges, n - 1)) {
+        if (components(n, pick.map((e) => [e.a, e.b])).length !== 1) continue;
+        const total = pick.reduce((s, e) => s + e.w, 0);
+        best = Math.min(best, total);
+        worst = Math.max(worst, total);
+      }
+      assert.equal(kruskal(n, edges).total, best, `min ${JSON.stringify(edges)}`);
+      assert.equal(kruskal(n, edges, true).total, worst, `max ${JSON.stringify(edges)}`);
+    }
+  });
+
+  QUnit.test("Huffman's cost equals the best of all binary trees, and prefix codes are tested properly", (assert) => {
+    const best = (weights) => {
+      if (weights.length === 1) return 0;
+      const total = weights.reduce((s, w) => s + w, 0);
+      let least = Infinity;
+      for (let mask = 1; mask < 2 ** weights.length - 1; mask++) {
+        if (mask & 1) continue; // fix the first weight on one side to avoid mirrored splits
+        const a = weights.filter((_, i) => mask & (1 << i));
+        const b = weights.filter((_, i) => !(mask & (1 << i)));
+        least = Math.min(least, best(a) + best(b));
+      }
+      return total + least;
+    };
+    for (let seed = 1; seed <= 120; seed++) {
+      const rng = createRng(seed);
+      const weights = Array.from({ length: 2 + (seed % 5) }, () => 1 + Math.floor(rng() * 20));
+      assert.equal(huffman(weights, weights.map((_, i) => String(i))).cost, best(weights), weights.join());
+      const words = _trees.codewords(weights);
+      assert.ok(isPrefixCode(words), words.join());
+      assert.equal(words.reduce((s, w, i) => s + w.length * weights[i], 0), best(weights), `codeword lengths ${words.join()}`);
+    }
+    assert.equal(isPrefixCode(['0', '10', '110', '111']), true);
+    assert.equal(isPrefixCode(['0', '01', '11']), false);
+    assert.equal(isPrefixCode(['1', '00', '01']), true);
+  });
+
+  QUnit.test('tree-fact formulas hold on explicitly built trees', (assert) => {
+    for (const m of [2, 3, 4]) {
+      for (let h = 1; h <= 4; h++) assert.equal(minHeight(m, m ** h), h);
+      assert.equal(minHeight(m, m ** 2 + 1), 3);
+    }
+    // Build a full m-ary tree level by level and compare to n = m·i + 1.
+    for (const m of [2, 3, 5]) for (let internal = 1; internal <= 10; internal++) {
+      let vertices = 1;
+      for (let k = 0; k < internal; k++) vertices += m; // each internal vertex adds m children
+      assert.equal(vertices, m * internal + 1);
+      assert.equal(vertices - internal, (m - 1) * internal + 1);
+    }
+    for (const [n, expected] of [[3, 3], [4, 5], [5, 7], [6, 10], [7, 13], [8, 16]]) assert.equal(sortingBound(n), expected, `n=${n}`);
+    for (let n = 1; n <= 7; n++) assert.equal(sortingBound(n) >= Math.log2([1, 1, 2, 6, 24, 120, 720, 5040][n]), true);
   });
 });

@@ -1,7 +1,7 @@
 // Tutorial lessons for the Discrete Mathematics course, in the same shape as the
 // grade lessons in lessons.js: text, worked examples and checkpoints. Each
 // checkpoint reuses its lesson's generator, so practice is scored exactly as it is in the Quiz.
-// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 4, 5, 6, 7, 8, 9 and 10.
+// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 4, 5, 6, 7, 8, 9, 10 and 11.
 
 export type LessonBlock =
   | { type: 'text'; heading: string; body: string[] }
@@ -2094,6 +2094,183 @@ export const DISCRETE_LESSONS: Lesson[] = [
       { type: 'checkpoint', difficulty: 'easy', intro: 'Use Euler\'s formula.' },
       { type: 'checkpoint', difficulty: 'medium', intro: 'The largest possible number of edges.' },
       { type: 'checkpoint', difficulty: 'hard', intro: 'Is it planar? Check the edge bounds and look for K₅ or K₃,₃.' },
+    ],
+  },
+  {
+    id: 'discrete-treeBasics',
+    grade: GRADE,
+    topic: 'trees',
+    generatorId: 'discrete.trees.treeFacts',
+    title: 'Trees and Their Properties',
+    summary: 'Connected graphs with no cycles, and counting edges, vertices, leaves and height.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'What a Tree Is',
+        body: [
+          'A tree is a connected graph with no cycles. Between any two vertices of a tree there is exactly one simple path. Remove any edge and it falls into two pieces; add any edge and it forms a cycle.',
+          'A tree with n vertices has exactly n − 1 edges. A forest (a graph whose pieces are trees) with n vertices and c pieces has n − c edges. A graph with n vertices is a tree exactly when it is connected and has n − 1 edges.',
+          'A rooted tree is an m-ary tree if every vertex has at most m children, and full if every internal vertex has exactly m. A full m-ary tree with i internal vertices has n = m·i + 1 vertices and (m − 1)·i + 1 leaves. An m-ary tree of height h has at most m^h leaves.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Full Ternary Tree',
+        prompt: 'A full 3-ary tree has 4 internal vertices. How many leaves does it have?',
+        steps: ['Total vertices n = 3·4 + 1 = 13.', 'Leaves = 13 − 4 = 9.'],
+        answerDisplay: '9',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Count edges using n − 1.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Full m-ary trees and the largest number of leaves.' },
+      {
+        type: 'example',
+        heading: 'Sorting Needs Comparisons',
+        prompt: 'At least how many comparisons does a comparison sort of 4 items need in the worst case?',
+        steps: ['A decision tree needs one leaf per ordering: 4! = 24 leaves.', 'A binary tree of height h has at most 2^h leaves, and 2^4 = 16 < 24 ≤ 32 = 2^5, so h = 5.'],
+        answerDisplay: '5',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Decide whether a graph is a tree, or bound a height.' },
+    ],
+  },
+  {
+    id: 'discrete-binaryTreeTraversal',
+    grade: GRADE,
+    topic: 'trees',
+    generatorId: 'discrete.trees.binaryTrees',
+    title: 'Binary Search Trees and Traversals',
+    summary: 'Building a search tree by insertion and visiting its vertices in preorder, inorder and postorder.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Search Trees',
+        body: [
+          'A binary search tree stores keys so that everything in the left subtree of a vertex is smaller and everything in the right subtree is larger. To insert a key, start at the root and go left or right by comparing, until you reach an empty spot.',
+          'A traversal visits every vertex once. Preorder: root, then the left subtree, then the right subtree. Inorder: left subtree, root, right subtree. Postorder: left subtree, right subtree, root. Each rule is applied again inside every subtree.',
+          'The inorder traversal of a search tree lists the keys in increasing order. Preorder together with inorder (or postorder together with inorder) pins down the tree, because the first preorder key (or the last postorder key) is the root, and its position in the inorder list separates the left and right subtrees.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Traversing a Small Tree',
+        prompt: 'Insert 5, 2, 8, 1, 3 into an empty binary search tree. List the preorder traversal.',
+        steps: ['5 is the root; 2 goes left of 5; 8 goes right of 5; 1 goes left of 2; 3 goes right of 2.', 'Preorder: 5, then the left subtree (2, 1, 3), then the right subtree (8): 5, 2, 1, 3, 8.'],
+        answerDisplay: '5, 2, 1, 3, 8',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Insert the keys, then traverse.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Larger trees, plus height and leaves.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Rebuild the tree from its preorder and inorder lists.' },
+    ],
+  },
+  {
+    id: 'discrete-expressionTrees',
+    grade: GRADE,
+    topic: 'trees',
+    generatorId: 'discrete.trees.expressionNotation',
+    title: 'Prefix, Postfix and Infix Notation',
+    summary: 'Writing expressions without parentheses, and evaluating them with a stack.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Expressions as Trees',
+        body: [
+          'An arithmetic expression is a tree: numbers are leaves and each operator is an internal vertex whose children are its operands. The three traversals give three notations. Preorder gives prefix (operator first), inorder gives the usual infix form (which needs parentheses), and postorder gives postfix (operator last).',
+          'Prefix and postfix need no parentheses, because the position of each operator already says which operands it takes. To evaluate postfix, scan left to right, pushing numbers; at an operator pop two numbers and push the result (the first number popped is the right operand). To evaluate prefix, scan right to left the same way (the first number popped is the left operand).',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Evaluating Postfix',
+        prompt: 'Evaluate the postfix expression: 3 4 + 2 *',
+        steps: ['Push 3 and 4. At +, pop 4 and 3 and push 3 + 4 = 7.', 'Push 2. At *, pop 2 and 7 and push 7 * 2 = 14.'],
+        answerDisplay: '14',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Evaluate with a stack.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Longer expressions, which may go negative.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Convert a fully parenthesized infix expression. Work from the innermost parentheses outward.' },
+    ],
+  },
+  {
+    id: 'discrete-spanningTrees',
+    grade: GRADE,
+    topic: 'trees',
+    generatorId: 'discrete.trees.spanningTrees',
+    title: 'Spanning Trees',
+    summary: 'Trees that reach every vertex of a connected graph, and how many there are.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Subgraphs That Are Trees',
+        body: [
+          'A spanning tree of a connected graph G is a subgraph that contains every vertex of G and is a tree. Every connected graph has one: keep deleting an edge from a cycle until none remain. A spanning tree always has n − 1 edges.',
+          "Some counts: K_n has n^(n−2) spanning trees (Cayley's formula); the cycle C_n has n; K_{m,n} has m^(n−1)·n^(m−1). For a small graph, you can count directly: each spanning tree uses n − 1 of the edges, so test each choice of n − 1 edges and keep those that connect everything.",
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Edges to Delete',
+        prompt: 'A connected graph has 6 vertices and 9 edges. How many edges must be removed to leave a spanning tree?',
+        steps: ['A spanning tree has 6 − 1 = 5 edges.', 'Remove 9 − 5 = 4 edges.'],
+        answerDisplay: '4',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Use e − (n − 1).' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Use the formulas for complete graphs, cycles and complete bipartite graphs.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Count the spanning trees of a small graph.' },
+    ],
+  },
+  {
+    id: 'discrete-minimumSpanningTrees',
+    grade: GRADE,
+    topic: 'trees',
+    generatorId: 'discrete.trees.minimumSpanningTree',
+    title: 'Minimum Spanning Trees',
+    summary: "Joining every vertex as cheaply as possible with Kruskal's and Prim's algorithms.",
+    blocks: [
+      {
+        type: 'text',
+        heading: 'The Cheapest Connection',
+        body: [
+          'In a weighted connected graph, a minimum spanning tree is a spanning tree whose edge weights add up to the least possible total. Think of laying cable to connect every building at minimum cost.',
+          "Kruskal's algorithm: sort the edges by weight and go through them in order, taking an edge unless it would close a cycle (its endpoints are already connected). Stop after n − 1 edges. Prim's algorithm grows one tree: from a start vertex, repeatedly add the cheapest edge that leaves the tree. Both give a spanning tree of the same minimum total weight. Preferring heavy edges instead gives a maximum spanning tree.",
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Kruskal by Hand',
+        prompt: 'A graph on vertices 1, 2, 3, 4 has edges 1–2 (1), 2–3 (2), 1–3 (3), 3–4 (4), 2–4 (5). What is the weight of a minimum spanning tree?',
+        steps: ['Take 1–2 (1) and 2–3 (2). Skip 1–3 (3): 1 and 3 are already connected.', 'Take 3–4 (4). That is 3 edges for 4 vertices, so stop: 1 + 2 + 4 = 7.'],
+        answerDisplay: '7',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Small graphs.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Watch for edges that close a cycle.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Larger graphs, and sometimes a maximum spanning tree.' },
+    ],
+  },
+  {
+    id: 'discrete-huffman',
+    grade: GRADE,
+    topic: 'trees',
+    generatorId: 'discrete.trees.huffman',
+    title: 'Prefix Codes and Huffman Coding',
+    summary: 'Variable-length codes that need no separators, and the optimal one.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Prefix Codes',
+        body: [
+          'A prefix code assigns each symbol a bit string so that no codeword is the beginning of another. A message can then be decoded left to right with no separators. Prefix codes correspond to binary trees whose leaves are the symbols: 0 means go left and 1 means go right.',
+          "Huffman's algorithm builds a prefix code with the smallest total length for given symbol frequencies. Repeatedly take the two least frequent items and merge them into one whose frequency is their sum. Each merge pushes every symbol beneath it one level deeper, adding one bit per occurrence, so the total number of bits equals the sum of all the merged frequencies. A fixed-length code for k symbols uses ⌈log₂ k⌉ bits each, which Huffman never beats the wrong way.",
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Total Bits',
+        prompt: 'Symbols A, B, C have frequencies 1, 2, 4. How many bits does the whole message take with a Huffman code?',
+        steps: ['Merge A (1) and B (2) into 3.', 'Merge 3 and C (4) into 7.', 'Total bits = 3 + 7 = 10 (A and B take 2 bits each, C takes 1: 1·2 + 2·2 + 4·1 = 10).'],
+        answerDisplay: '10',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Add up the merged frequencies.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Sometimes: is this set of codewords a prefix code?' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'How much does Huffman save over a fixed-length code?' },
     ],
   },
 ];
