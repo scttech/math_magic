@@ -38,6 +38,7 @@ export const TOPIC_LABELS = {
   relations: 'Relations',
   graphs: 'Graphs',
   trees: 'Trees',
+  algorithms: 'Algorithms & Growth',
 };
 
 // The registry's "grade" key is either a grade number or a college-level course.

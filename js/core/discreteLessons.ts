@@ -1,7 +1,7 @@
 // Tutorial lessons for the Discrete Mathematics course, in the same shape as the
 // grade lessons in lessons.js: text, worked examples and checkpoints. Each
 // checkpoint reuses its lesson's generator, so practice is scored exactly as it is in the Quiz.
-// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 4, 5, 6, 7, 8, 9, 10 and 11.
+// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 11.
 
 export type LessonBlock =
   | { type: 'text'; heading: string; body: string[] }
@@ -2271,6 +2271,150 @@ export const DISCRETE_LESSONS: Lesson[] = [
       { type: 'checkpoint', difficulty: 'easy', intro: 'Add up the merged frequencies.' },
       { type: 'checkpoint', difficulty: 'medium', intro: 'Sometimes: is this set of codewords a prefix code?' },
       { type: 'checkpoint', difficulty: 'hard', intro: 'How much does Huffman save over a fixed-length code?' },
+    ],
+  },
+  {
+    id: 'discrete-bigOClaims',
+    grade: GRADE,
+    topic: 'algorithms',
+    generatorId: 'discrete.algorithms.growthComparison',
+    title: 'Big-O and Growth Rates',
+    summary: 'Comparing how fast functions grow, ignoring constants and lower-order terms.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'What Big-O Says',
+        body: [
+          'f(n) = O(g(n)) means there are constants C and k such that |f(n)| ≤ C·|g(n)| for all n > k. In words, past some point f is never more than a constant multiple of g. It is an upper bound on growth, so n is O(n²) even though n² is much bigger.',
+          'Two rules do most of the work. Constants do not matter: 100n is O(n). In a sum, only the fastest-growing term matters: n³ + 50n² + 9 is O(n³).',
+          'The ladder of common growth rates, slowest to fastest: 1, log n, √n, n, n log n, n², n² log n, n³, 2ⁿ, n!. f = O(g) exactly when f sits on the same rung as g or a lower one. Big-Θ means the same rung exactly.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Reading Off the Rung',
+        prompt: 'For f(n) = 5n² + 40n log n + 7, is f(n) = O(n³)?',
+        steps: ['The fastest-growing term is n², so f sits on the n² rung.', 'n² is below n³ on the ladder, so f = O(n³): Yes.'],
+        answerDisplay: 'Yes',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Find the fastest-growing term.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Sums of several terms.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Neighboring rungs, and constants on both sides.' },
+    ],
+  },
+  {
+    id: 'discrete-bigOWitness',
+    grade: GRADE,
+    topic: 'algorithms',
+    generatorId: 'discrete.algorithms.bigOWitness',
+    title: 'Big-O Witnesses and Crossovers',
+    summary: 'Degrees of polynomials, explicit constants, and the point where one function overtakes another.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Finding the Witnesses',
+        body: [
+          'To prove f(n) = O(g(n)) you exhibit witnesses C and k. For a polynomial with positive coefficients, take C to be the sum of the coefficients and k = 1: for n ≥ 1, every n^j with j ≤ d is at most n^d, so f(n) ≤ (a_d + … + a_0)·n^d.',
+          'A polynomial of degree d is O(n^d) and no smaller power, and a product of polynomials has degree equal to the sum of the degrees.',
+          'Sometimes you want the crossover point: the smallest n₀ after which one function stays below another. Compute both for small n, find the last place the inequality fails, and take the next integer. Exponentials win eventually, but only after a delay: 2ⁿ stays above n³ only from n = 10.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'An Explicit Constant',
+        prompt: 'What is the smallest whole number C with 2n² + 3n + 4 ≤ C·n² for all n ≥ 1?',
+        steps: ['For n ≥ 1, n ≤ n² and 1 ≤ n², so f(n) ≤ (2 + 3 + 4)n² = 9n².', 'At n = 1, f(1) = 9, so C cannot be smaller. C = 9.'],
+        answerDisplay: '9',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'The degree of a polynomial.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Add the coefficients.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Degrees of products and crossover points.' },
+    ],
+  },
+  {
+    id: 'discrete-loopCounts',
+    grade: GRADE,
+    topic: 'algorithms',
+    generatorId: 'discrete.algorithms.loopCounts',
+    title: 'Counting Loop Iterations',
+    summary: 'How many times the innermost statement runs, for stepping, nested, triangular and doubling loops.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Operation Counts',
+        body: [
+          'The running time of an algorithm is measured by counting basic operations as a function of the input size n. For loops, count how often the innermost statement runs.',
+          'A loop from 1 to n runs n times; with step k it runs ⌊(n − 1)/k⌋ + 1 times. Nested loops multiply when the inner limit does not change. When the inner limit is the outer variable, add: for j from 1 to i gives 1 + 2 + … + n = n(n + 1)/2, which is O(n²). Three such loops give n(n + 1)(n + 2)/6, which is O(n³).',
+          'When the variable doubles each pass (1, 2, 4, 8, …), the loop runs ⌊log₂ n⌋ + 1 times, which is O(log n). Put that inside a loop of n passes and you get n log n.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Triangular Loop',
+        prompt: 'How many times does x = x + 1 run in: for i from 1 to 10: for j from 1 to i: x = x + 1?',
+        steps: ['The inner loop runs i times for each i, so the total is 1 + 2 + … + 10.', '10·11/2 = 55.'],
+        answerDisplay: '55',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Stepping and nested loops.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Triangular and doubling loops.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Triple nesting and n log n loops.' },
+    ],
+  },
+  {
+    id: 'discrete-algorithmTraces',
+    grade: GRADE,
+    topic: 'algorithms',
+    generatorId: 'discrete.algorithms.algorithmTrace',
+    title: 'Tracing Searches and Sorts',
+    summary: 'Linear and binary search, bubble sort, and the Euclidean algorithm, step by step.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Following an Algorithm by Hand',
+        body: [
+          'Linear search compares the target with each entry in turn, so it needs up to n comparisons. Binary search needs a sorted list: probe the middle position ⌊(low + high)/2⌋, then discard the half that cannot hold the target. It makes at most ⌊log₂ n⌋ + 1 probes, which is why sorted data is so valuable.',
+          'Bubble sort sweeps through the list swapping neighbors that are out of order, and repeats until a sweep makes no swap. Each swap fixes exactly one inversion (a pair in the wrong order), so the total number of swaps equals the number of inversions. The worst case is n(n − 1)/2, making it O(n²).',
+          'The Euclidean algorithm computes gcd(a, b) by replacing (a, b) with (b, a mod b) until the remainder is 0. The number of divisions is O(log b); the worst case is consecutive Fibonacci numbers.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Binary Search',
+        prompt: 'A binary search for 7 runs on the sorted list 1, 3, 5, 7, 9, 11, 13 (positions 1 to 7). How many entries does it probe?',
+        steps: ['Probe position ⌊(1 + 7)/2⌋ = 4, which holds 7: found.'],
+        answerDisplay: '1',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Linear search, or a short bubble sort.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Binary search, or the Euclidean algorithm.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Longer bubble sorts and binary searches. Track the swaps or the shrinking range.' },
+    ],
+  },
+  {
+    id: 'discrete-runningTime',
+    grade: GRADE,
+    topic: 'algorithms',
+    generatorId: 'discrete.algorithms.runningTime',
+    title: 'Running-Time Estimates',
+    summary: 'What happens to the running time when the input grows, and how large an input a budget allows.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Scaling Up',
+        body: [
+          'If an algorithm takes c·n^k steps, multiplying the input size by r multiplies the time by r^k: doubling the input of an n² algorithm quadruples the time. For an exponential algorithm, merely adding 1 to n doubles 2ⁿ, and adding 10 multiplies it by 1024. For n!, going from n to n + 1 multiplies the time by n + 1.',
+          'To find the largest input that fits a budget of B steps, find the largest n with f(n) ≤ B. For n^k, take a k-th root and round down. For 2ⁿ use a base-2 logarithm. Exponential and factorial algorithms are feasible only for tiny inputs, whatever the speed of the computer.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Doubling the Input',
+        prompt: 'An algorithm takes n³ steps. By what factor does the running time grow when the input size is multiplied by 2?',
+        steps: ['(2n)³ = 8n³.', 'The factor is 8.'],
+        answerDisplay: '8',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Multiply the input size.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Exponential and factorial growth, or a step budget.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'How big an input fits an exponential or factorial budget?' },
     ],
   },
 ];

@@ -17,6 +17,7 @@ import { _internal as _recurrences } from '../../../js/generators/discrete/recur
 import { _internal as _relations, holds as holdsProperty, compose, relationCount, bell, maximalElements, minimalElements, coverCount, longestChainLength, largestAntichainSize } from '../../../js/generators/discrete/relations.ts';
 import { _internal as _graphs, degrees, havelHakimi, components, bridges, distance, chromaticNumber, dijkstra, findIsomorphism } from '../../../js/generators/discrete/graphs.ts';
 import { _internal as _trees, isTree, sortingBound, minHeight, bstFrom, preorder, inorder, postorder, treeHeight, leafCount, rebuild, evalExpr, prefixTokens, postfixTokens, infixText, evaluateTokens, spanningTreeCount, kruskal, huffman, isPrefixCode } from '../../../js/generators/discrete/trees.ts';
+import { _internal as _algorithms, linearBelowSquare, polyBelowExponential, loopCount, binarySearchProbes, bubbleSwaps, euclidDivisions, largestInput } from '../../../js/generators/discrete/algorithms.ts';
 import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
@@ -25,9 +26,9 @@ const SEEDS = 120;
 const produce = (generatorModule, difficulty, seed) => generatorModule.generate({ difficulty, rng: createRng(seed * 7919 + difficulty.length) });
 
 QUnit.module('generators/discrete (every generator)', () => {
-  QUnit.test('the course is registered with the topics from chapters 1, 2, 4, 5, 6, 7, 8, 9, 10 and 11', (assert) => {
+  QUnit.test('the course is registered with the topics from chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 11', (assert) => {
     assert.ok(listGrades().includes('discrete'));
-    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations', 'graphs', 'trees']);
+    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations', 'graphs', 'trees', 'algorithms']);
     assert.equal(gradeLabel('discrete'), 'Discrete Mathematics');
     assert.equal(gradeLabel('6'), 'Grade 6');
     for (const topic of listTopics('discrete')) assert.notEqual(topicLabel(topic), topic, `${topic} has a display label`);
@@ -1363,5 +1364,148 @@ QUnit.module('generators/discrete (trees)', () => {
     }
     for (const [n, expected] of [[3, 3], [4, 5], [5, 7], [6, 10], [7, 13], [8, 16]]) assert.equal(sortingBound(n), expected, `n=${n}`);
     for (let n = 1; n <= 7; n++) assert.equal(sortingBound(n) >= Math.log2([1, 1, 2, 6, 24, 120, 720, 5040][n]), true);
+  });
+});
+
+QUnit.module('generators/discrete (algorithms)', () => {
+  // Natural logs of the standard rungs at n, with the constant factor left out.
+  const lnFor = [
+    () => 0,
+    (n) => Math.log(Math.log2(n)),
+    (n) => 0.5 * Math.log(n),
+    (n) => Math.log(n),
+    (n) => Math.log(n) + Math.log(Math.log2(n)),
+    (n) => 2 * Math.log(n),
+    (n) => 2 * Math.log(n) + Math.log(Math.log2(n)),
+    (n) => 3 * Math.log(n),
+    (n) => n * Math.LN2,
+    (n) => { let s = 0; for (let i = 2; i <= n; i++) s += Math.log(i); return s; },
+  ];
+
+  QUnit.test('the growth ladder is in the right order, and f = O(g) means the ratio does not grow', (assert) => {
+    assert.equal(_algorithms.BASES.length, lnFor.length);
+    for (let i = 1; i < lnFor.length; i++) for (const n of [100, 1000, 5000]) assert.ok(lnFor[i](n) > lnFor[i - 1](n), `${_algorithms.BASES[i]} above ${_algorithms.BASES[i - 1]} at ${n}`);
+    for (let f = 0; f < lnFor.length; f++) {
+      for (let g = 0; g < lnFor.length; g++) {
+        // ln(f/g) at a large n versus a much larger n: not increasing means f = O(g).
+        const drift = lnFor[f](2e4) - lnFor[g](2e4) - (lnFor[f](1e4) - lnFor[g](1e4));
+        if (f <= g) assert.ok(drift < 1e-9, `${f} <= ${g}`);
+        else assert.ok(drift > 1e-9, `${f} > ${g}`);
+      }
+    }
+  });
+
+  QUnit.test('the generator answers every growth claim by the fastest term', (assert) => {
+    const gen = getById('discrete.algorithms.growthComparison');
+    for (const difficulty of ['easy', 'medium', 'hard']) {
+      for (let seed = 1; seed <= 100; seed++) {
+        const p = produce(gen, difficulty, seed);
+        const rank = Math.max(...p.meta.terms.map(([, b]) => b));
+        assert.equal(p.answerDisplay, rank <= p.meta.target ? 'Yes' : 'No');
+      }
+    }
+  });
+
+  QUnit.test('explicit constants and crossover points match a brute-force search', (assert) => {
+    for (let seed = 1; seed <= 80; seed++) {
+      const d = 2 + (seed % 3);
+      const coefs = Array.from({ length: d + 1 }, (_, i) => 1 + ((seed * (i + 3)) % 9));
+      const f = (n) => coefs.reduce((s, c, i) => s + c * n ** (d - i), 0);
+      let need = 0;
+      for (let n = 1; n <= 300; n++) need = Math.max(need, Math.ceil(f(n) / n ** d));
+      assert.equal(need, coefs.reduce((s, c) => s + c, 0), coefs.join());
+    }
+    for (const a of [2, 5, 9, 12]) for (const b of [1, 17, 40]) {
+      const n0 = linearBelowSquare(a, b);
+      for (let n = n0; n <= n0 + 300; n++) assert.ok(a * n + b <= n * n);
+      if (n0 > 1) assert.ok(a * (n0 - 1) + b > (n0 - 1) ** 2);
+    }
+    assert.deepEqual([2, 3, 4].map(polyBelowExponential), [4, 10, 16]);
+    for (const k of [2, 3, 4]) {
+      const n0 = polyBelowExponential(k);
+      for (let n = n0; n <= 100; n++) assert.ok(BigInt(n) ** BigInt(k) <= 2n ** BigInt(n));
+      assert.ok(BigInt(n0 - 1) ** BigInt(k) > 2n ** BigInt(n0 - 1));
+    }
+    assert.equal(_algorithms.polyText([3, -1, 5]), '3n² − n + 5');
+    assert.equal(_algorithms.polyText([1, 0, 0, -4]), 'n³ − 4');
+  });
+
+  QUnit.test('loop counts agree with running the loops', (assert) => {
+    const simulate = (kind, n, k) => {
+      let x = 0;
+      if (kind === 'step') for (let i = 1; i <= n; i += k) x++;
+      else if (kind === 'nested') for (let i = 1; i <= n; i++) for (let j = 1; j <= k; j++) x++;
+      else if (kind === 'triangular') for (let i = 1; i <= n; i++) for (let j = 1; j <= (k === 0 ? i : i - 1); j++) x++;
+      else if (kind === 'doubling') for (let i = 1; i <= n; i *= 2) x++;
+      else if (kind === 'triple') for (let i = 1; i <= n; i++) for (let j = 1; j <= i; j++) for (let m = 1; m <= j; m++) x++;
+      else for (let i = 1; i <= n; i++) for (let j = 1; j < n; j *= 2) x++;
+      return x;
+    };
+    for (const kind of ['step', 'nested', 'triangular', 'doubling', 'triple', 'logNested']) {
+      for (let n = 2; n <= 70; n++) for (const k of kind === 'step' ? [1, 2, 3, 7] : kind === 'nested' ? [1, 4, 9] : kind === 'triangular' ? [0, 1] : [0]) {
+        assert.equal(loopCount(kind, n, k), simulate(kind, n, k), `${kind} n=${n} k=${k}`);
+      }
+    }
+    for (const n of [1000, 1023, 1024, 4999]) assert.equal(loopCount('doubling', n, 0), simulate('doubling', n, 0));
+  });
+
+  QUnit.test('searches, bubble sort and Euclid agree with independent counts', (assert) => {
+    for (let seed = 1; seed <= 150; seed++) {
+      const size = 1 + (seed % 31);
+      const list = Array.from({ length: size }, (_, i) => 2 * i + 1);
+      const target = seed % 3 === 0 ? 2 * (seed % size) : list[seed % size];
+      const { probes, found } = binarySearchProbes(list, target);
+      assert.equal(found, list.includes(target));
+      assert.ok(probes.length <= Math.floor(Math.log2(size)) + 1, `bound n=${size}`);
+      // Independent recursive binary search over slices.
+      const recurse = (lo, hi) => (lo > hi ? 0 : 1 + (() => { const m = Math.floor((lo + hi) / 2); return list[m - 1] === target ? 0 : target < list[m - 1] ? recurse(lo, m - 1) : recurse(m + 1, hi); })());
+      assert.equal(probes.length, recurse(1, size));
+    }
+    for (let seed = 1; seed <= 150; seed++) {
+      const rng = createRng(seed);
+      const list = Array.from({ length: 2 + (seed % 8) }, (_, i) => i + 1).sort(() => rng() - 0.5);
+      let inversions = 0;
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) if (list[i] > list[j]) inversions++;
+      assert.equal(bubbleSwaps(list).swaps, inversions, list.join());
+    }
+    assert.equal(bubbleSwaps([5, 4, 3, 2, 1]).swaps, 10);
+    assert.equal(bubbleSwaps([1, 2, 3]).swaps, 0);
+    assert.equal(euclidDivisions(34, 21).count, 7);
+    assert.equal(euclidDivisions(48, 18).count, 3);
+    for (const [a, b] of [[100, 7], [91, 35], [270, 192], [89, 55]]) {
+      let x = a, y = b, steps = 0;
+      while (y) { [x, y] = [y, x % y]; steps++; }
+      assert.equal(euclidDivisions(a, b).count, steps);
+      assert.equal(x, gcdOf(a, b));
+    }
+  });
+
+  QUnit.test('running-time answers: the largest input fits the budget and one more does not', (assert) => {
+    for (const kind of [0, 1, 2, 3, 4]) {
+      for (const exp of [3, 4, 5, 6]) {
+        const budget = 10n ** BigInt(exp);
+        const best = largestInput(kind, budget);
+        assert.ok(_algorithms.cost(kind, best) <= budget, `fits ${kind} ${exp}`);
+        assert.ok(_algorithms.cost(kind, best + 1) > budget, `next does not ${kind} ${exp}`);
+        // Linear scan agrees for small budgets.
+        let n = 0;
+        while (_algorithms.cost(kind, n + 1) <= budget) n++;
+        if (kind >= 3 || exp <= 4) assert.equal(best, n, `scan ${kind} ${exp}`);
+      }
+    }
+    assert.equal(largestInput(3, 64n), 6);
+    assert.equal(largestInput(4, 5040n), 7);
+    assert.equal(largestInput(1, 10n ** 6n), 1000);
+    assert.equal(_algorithms.cost(4, 5), 120n);
+  });
+
+  QUnit.test('the running-time and growth lessons have hand-worked answers that are right', (assert) => {
+    assert.equal(2 ** 3, 8);
+    assert.equal((10 * 11) / 2, 55);
+    assert.equal(2 + 3 + 4, 9);
+    assert.equal(sortingBound(4), 5);
+    assert.equal(binarySearchProbes([1, 3, 5, 7, 9, 11, 13], 7).probes.length, 1);
+    assert.equal(polyBelowExponential(3), 10);
+    assert.equal(loopCount('triangular', 10, 0), 55);
   });
 });
