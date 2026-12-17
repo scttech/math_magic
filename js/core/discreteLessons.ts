@@ -1,7 +1,7 @@
 // Tutorial lessons for the Discrete Mathematics course, in the same shape as the
 // grade lessons in lessons.js: text, worked examples and checkpoints. Each
 // checkpoint reuses its lesson's generator, so practice is scored exactly as it is in the Quiz.
-// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 4 and 5.
+// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 4, 5 and 6.
 
 export type LessonBlock =
   | { type: 'text'; heading: string; body: string[] }
@@ -935,6 +935,276 @@ export const DISCRETE_LESSONS: Lesson[] = [
       { type: 'checkpoint', difficulty: 'easy', intro: 'Build up the set from its basis.' },
       { type: 'checkpoint', difficulty: 'medium', intro: 'A larger range.' },
       { type: 'checkpoint', difficulty: 'hard', intro: 'Bigger basis elements.' },
+    ],
+  },
+  {
+    id: 'discrete-productSum',
+    grade: GRADE,
+    topic: 'counting',
+    generatorId: 'discrete.counting.productSumRule',
+    title: 'The Product and Sum Rules',
+    summary: 'The two basic counting principles: multiply for stages, add for alternatives.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Two Rules',
+        body: [
+          'Product rule: if a task has stages with n₁ ways for the first, n₂ for the second and so on, then the whole task can be done in n₁·n₂⋯ ways.',
+          'Sum rule: if you pick one item from one group or another group, and the groups do not overlap, the number of choices is the sum of the group sizes.',
+          'The question to ask is "am I doing this AND that (multiply) or this OR that (add)?"',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Multiply and Add',
+        prompt: 'A student picks one project from 5 math projects or 7 computer science projects. How many choices?',
+        steps: ['One project from either group: add. 5 + 7 = 12.'],
+        answerDisplay: '12',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Meals and project choices.' },
+      {
+        type: 'example',
+        heading: 'License Plates',
+        prompt: 'A plate has 2 letters followed by 3 digits, with repeats allowed. How many plates?',
+        steps: ['Five stages: 26, 26, 10, 10, 10 choices.', '26² · 10³ = 676 · 1000 = 676,000.'],
+        answerDisplay: '676000',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Plates with and without repeats.' },
+      {
+        type: 'example',
+        heading: 'Overlapping Cases',
+        prompt: 'How many bit strings of length 6 begin with 1 or end with 00?',
+        steps: [
+          'Begin with 1: 2^5 = 32. End with 00: 2^4 = 16.',
+          'Both: first bit 1 and last two bits 00 leaves 3 free bits, 2^3 = 8. These were counted in both groups.',
+          '32 + 16 − 8 = 40.',
+        ],
+        answerDisplay: '40',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Overlaps, and restrictions between neighbors.' },
+    ],
+  },
+  {
+    id: 'discrete-permutations',
+    grade: GRADE,
+    topic: 'counting',
+    generatorId: 'discrete.counting.permutations',
+    title: 'Permutations',
+    summary: 'Counting ordered arrangements, with restrictions, around a table, and with repeated letters.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Ordered Arrangements',
+        body: [
+          'n different objects can be put in a row in n! = n(n − 1)⋯1 ways: n choices for the first spot, n − 1 for the next, and so on.',
+          'Choosing and ordering just r of them gives P(n, r) = n(n − 1)⋯(n − r + 1) = n!/(n − r)!.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Offices',
+        prompt: 'From 8 students, how many ways to choose a president, vice president and treasurer?',
+        steps: ['The offices are different, so order matters: P(8, 3).', '8 · 7 · 6 = 336.'],
+        answerDisplay: '336',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Arrangements and offices.' },
+      {
+        type: 'text',
+        heading: 'Restrictions',
+        body: [
+          'To keep two people together, glue them into one block. For 6 people with Ann and Ben adjacent, there are 5 objects to arrange (5! = 120) and 2 orders inside the block: 2 · 120 = 240.',
+          'To keep them apart, subtract: 6! − 240 = 720 − 240 = 480. Around a round table, rotations count as the same seating, so n people can be seated in (n − 1)! ways.',
+        ],
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Together, apart and around a table.' },
+      {
+        type: 'example',
+        heading: 'Repeated Letters',
+        prompt: 'How many distinct arrangements are there of the letters of BANANA?',
+        steps: ['6 letters: 6! = 720 if all were different.', 'A appears 3 times and N twice, and swapping equal letters changes nothing: divide by 3! · 2! = 12.', '720 ÷ 12 = 60.'],
+        answerDisplay: '60',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Words with repeated letters.' },
+    ],
+  },
+  {
+    id: 'discrete-combinations',
+    grade: GRADE,
+    topic: 'counting',
+    generatorId: 'discrete.counting.combinations',
+    title: 'Combinations',
+    summary: 'Counting selections where order does not matter.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Unordered Selections',
+        body: [
+          'The number of ways to choose r objects from n when order does not matter is C(n, r) = n!/(r!(n − r)!). It equals P(n, r)/r!, because each group of r objects was counted r! times as different orders.',
+          'C(10, 3) = 10·9·8/6 = 120.',
+        ],
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Pick a team.' },
+      {
+        type: 'example',
+        heading: 'Parts of a Selection',
+        prompt: 'A committee has 2 men from 5 and 2 women from 4. How many committees?',
+        steps: ['Men: C(5, 2) = 10. Women: C(4, 2) = 6.', 'The choices are independent, so multiply: 10 · 6 = 60.'],
+        answerDisplay: '60',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Choose from two groups.' },
+      {
+        type: 'example',
+        heading: 'At Least One',
+        prompt: 'A committee of 3 is chosen from 10 people, 4 of whom are managers. How many include at least one manager?',
+        steps: ['All committees: C(10, 3) = 120.', 'None with a manager: choose from the other 6, C(6, 3) = 20.', '120 − 20 = 100.'],
+        answerDisplay: '100',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Use "total minus none", and card hands.' },
+    ],
+  },
+  {
+    id: 'discrete-pigeonhole',
+    grade: GRADE,
+    topic: 'counting',
+    generatorId: 'discrete.counting.pigeonhole',
+    title: 'The Pigeonhole Principle',
+    summary: 'When enough objects go into few enough boxes, some box must hold several.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'The Principle',
+        body: [
+          'If N objects are put into k boxes, some box holds at least ⌈N/k⌉ objects. With 30 people and 12 birth months, some month has at least ⌈30/12⌉ = 3 of them.',
+          'To guarantee r objects in some box you need k(r − 1) + 1 objects: the worst case puts r − 1 in every box, and one more forces a box to reach r.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Socks',
+        prompt: 'A drawer has socks in 3 colors. How many must you take to be sure of 4 of the same color?',
+        steps: ['Worst case: 3 of each color, 3 · 3 = 9 socks with no color reaching 4.', 'One more sock: 9 + 1 = 10.'],
+        answerDisplay: '10',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'How many must share?' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Guaranteeing a match.' },
+      {
+        type: 'text',
+        heading: 'Finding the Boxes',
+        body: ['The hard part is choosing the boxes. To make two numbers from 1 to 2n add to 2n + 1, pair up the numbers (1, 2n), (2, 2n − 1), …: there are n pairs. You can pick one from each pair with no sum of 2n + 1, so n + 1 numbers are needed.'],
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Decide what the boxes are.' },
+    ],
+  },
+  {
+    id: 'discrete-binomial',
+    grade: GRADE,
+    topic: 'counting',
+    generatorId: 'discrete.counting.binomial',
+    title: 'Binomial Coefficients',
+    summary: "Pascal's triangle, the binomial theorem, and identities that come from it.",
+    blocks: [
+      {
+        type: 'text',
+        heading: 'The Binomial Theorem',
+        body: [
+          '(x + y)ⁿ = Σ C(n, k) xᵏ yⁿ⁻ᵏ. Multiplying out n copies of (x + y), a term xᵏyⁿ⁻ᵏ arises by choosing x from k of the n factors, which can be done in C(n, k) ways.',
+          "Pascal's rule C(n, k) = C(n − 1, k − 1) + C(n − 1, k) builds each entry of Pascal's triangle from the two above it.",
+          'C(7, 3) = 35, and C(8, 3) + C(8, 4) = 56 + 70 = 126 = C(9, 4).',
+        ],
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: "Entries of Pascal's triangle." },
+      {
+        type: 'example',
+        heading: 'A Coefficient',
+        prompt: 'Find the coefficient of x²y³ in (2x + y)⁵.',
+        steps: ['The term is C(5, 2)·(2x)²·y³.', 'C(5, 2) = 10 and 2² = 4, so the coefficient is 40.'],
+        answerDisplay: '40',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Coefficients with a constant.' },
+      {
+        type: 'text',
+        heading: 'Sums',
+        body: ['Putting numbers in for x and y gives identities. With x = y = 1: Σ C(n, k) = 2ⁿ, the number of subsets of an n-element set. With x = 2, y = 1: Σ C(n, k)·2ᵏ = 3ⁿ. For n = 6 the first sum is 64.'],
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: "Pascal's rule and sums." },
+    ],
+  },
+  {
+    id: 'discrete-inclusionExclusion',
+    grade: GRADE,
+    topic: 'counting',
+    generatorId: 'discrete.counting.inclusionExclusion',
+    title: 'Inclusion–Exclusion',
+    summary: 'Counting a union of overlapping sets without counting the overlap twice.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Avoiding Double Counts',
+        body: [
+          '|A ∪ B| = |A| + |B| − |A ∩ B|: adding the two sizes counts everything in both sets twice, so subtract the overlap once.',
+          'For three sets, add the singles, subtract the pairs, and add back the triple overlap.',
+          'The integers from 1 to N divisible by d number ⌊N/d⌋, and those divisible by both a and b are the multiples of lcm(a, b).',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Two Sports',
+        prompt: '20 students play soccer, 15 play basketball and 6 play both. How many play at least one?',
+        steps: ['20 + 15 − 6 = 29.'],
+        answerDisplay: '29',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Two overlapping groups.' },
+      {
+        type: 'example',
+        heading: 'Divisibility',
+        prompt: 'How many integers from 1 to 100 are divisible by 2 or 3?',
+        steps: ['Multiples of 2: 50. Multiples of 3: ⌊100/3⌋ = 33.', 'Multiples of 6 (both): ⌊100/6⌋ = 16.', '50 + 33 − 16 = 67.'],
+        answerDisplay: '67',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Divisible by one of two numbers.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Three numbers, or none of them.' },
+    ],
+  },
+  {
+    id: 'discrete-starsAndBars',
+    grade: GRADE,
+    topic: 'counting',
+    generatorId: 'discrete.counting.starsAndBars',
+    title: 'Stars and Bars',
+    summary: 'Distributing identical items among distinguishable recipients.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Stars and Bars',
+        body: [
+          'To split n identical items among k people, line up n stars and k − 1 bars. The bars divide the stars into k groups, and each arrangement is a different way to distribute. Choosing where the bars go gives C(n + k − 1, k − 1) ways.',
+          'This is also the number of nonnegative integer solutions to x₁ + … + x_k = n.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Nonnegative Solutions',
+        prompt: 'How many nonnegative integer solutions does x₁ + x₂ + x₃ = 7 have?',
+        steps: ['7 stars and 2 bars: 9 positions, choose 2 for the bars.', 'C(9, 2) = 36.'],
+        answerDisplay: '36',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Nonnegative solutions.' },
+      {
+        type: 'example',
+        heading: 'At Least One Each',
+        prompt: '10 identical cookies go to 4 children, each getting at least one. How many ways?',
+        steps: ['Give each child one cookie first. That leaves 6 to hand out freely.', 'C(6 + 4 − 1, 3) = C(9, 3) = 84.'],
+        answerDisplay: '84',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Everyone gets at least one.' },
+      {
+        type: 'example',
+        heading: 'Lower Bounds',
+        prompt: 'How many solutions does x₁ + x₂ + x₃ = 12 have with x₁ ≥ 2, x₂ ≥ 3 and x₃ ≥ 0?',
+        steps: ['Subtract the minimums: 12 − 2 − 3 = 7 left to distribute freely.', 'C(7 + 3 − 1, 2) = C(9, 2) = 36.'],
+        answerDisplay: '36',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Subtract the minimums first.' },
     ],
   },
 ];

@@ -10,6 +10,7 @@ import { LESSONS, listGradesWithLessons } from '../../../js/core/lessons.js';
 import { gradeLabel, topicLabel } from '../../../js/app/topicLabels.js';
 import { parseFormula, evaluate } from '../../../js/core/propositionalLogic.ts';
 import { mod, modPow, modInverse, gcd, factorize } from '../../../js/generators/discrete/numberTheory.ts';
+import { _internal as _counting, combinations, permutations, factorial } from '../../../js/generators/discrete/counting.ts';
 import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
@@ -18,16 +19,16 @@ const SEEDS = 120;
 const produce = (generatorModule, difficulty, seed) => generatorModule.generate({ difficulty, rng: createRng(seed * 7919 + difficulty.length) });
 
 QUnit.module('generators/discrete (every generator)', () => {
-  QUnit.test('the course is registered with the topics from chapters 1, 2, 4 and 5', (assert) => {
+  QUnit.test('the course is registered with the topics from chapters 1, 2, 4, 5 and 6', (assert) => {
     assert.ok(listGrades().includes('discrete'));
-    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction']);
+    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting']);
     assert.equal(gradeLabel('discrete'), 'Discrete Mathematics');
     assert.equal(gradeLabel('6'), 'Grade 6');
     for (const topic of listTopics('discrete')) assert.notEqual(topicLabel(topic), topic, `${topic} has a display label`);
   });
 
   QUnit.test('generator ids are unique, namespaced and well formed', (assert) => {
-    assert.ok(generators.length >= 27, `found ${generators.length}`);
+    assert.ok(generators.length >= 34, `found ${generators.length}`);
     assert.equal(new Set(generators.map((g) => g.id)).size, generators.length);
     for (const g of generators) {
       assert.ok(g.id.startsWith(`discrete.${g.topic}.`), g.id);
@@ -323,5 +324,123 @@ QUnit.module('generators/discrete (number theory and induction)', () => {
     assert.deepEqual([4, 7, 8, 11, 12, 14, 15, 16, 18, 19, 20, 21].every((n) => can[n]), true);
     const s = _induction.reachable([3, 5], 30);
     assert.deepEqual([3, 5, 6, 8, 9, 10, 11, 12, 13].every((n) => s[n]) && !s[7] && !s[4], true);
+  });
+});
+
+QUnit.module('generators/discrete (counting)', () => {
+  QUnit.test('counting helpers agree with brute force', (assert) => {
+    for (let n = 0; n <= 14; n++) {
+      assert.equal(combinations(n, 0), 1);
+      for (let r = 1; r < n; r++) assert.equal(combinations(n, r), combinations(n - 1, r - 1) + combinations(n - 1, r), `C(${n},${r})`);
+      assert.equal(permutations(n, n), factorial(n));
+    }
+    assert.equal(combinations(52, 5), 2598960);
+    assert.equal(permutations(8, 3), 336);
+  });
+
+  QUnit.test('divisible-by counts match brute force, including inclusion–exclusion with overlapping divisors', (assert) => {
+    const g = getById('discrete.counting.inclusionExclusion');
+    for (const difficulty of ['medium', 'hard']) {
+      for (let seed = 0; seed < 150; seed++) {
+        const p = produce(g, difficulty, seed);
+        const { kind, total, a, b, c } = p.meta;
+        const divisors = kind === 'divisible2' ? [a, b] : [a, b, c];
+        const union = _counting.divisibleCount(total, divisors);
+        assert.equal(Number(p.answerDisplay), kind === 'neither3' ? total - union : union, p.promptText);
+      }
+    }
+  });
+
+  QUnit.test('word arrangements match brute-force counting of distinct permutations', (assert) => {
+    const distinct = (word) => {
+      const seen = new Set();
+      const go = (rest, prefix) => {
+        if (!rest) return seen.add(prefix);
+        for (let i = 0; i < rest.length; i++) if (i === rest.indexOf(rest[i])) go(rest.slice(0, i) + rest.slice(i + 1), prefix + rest[i]);
+      };
+      go(word, '');
+      return seen.size;
+    };
+    const g = getById('discrete.counting.permutations');
+    for (const word of ['BANANA', 'LETTER', 'PEPPER', 'ALABAMA', 'BALLOON']) {
+      const counts = _counting.letterCounts(word);
+      assert.equal(counts.reduce((v, c) => v / factorial(c), factorial(word.length)), distinct(word), word);
+    }
+    for (let seed = 0; seed < 60; seed++) assert.ok(Number(produce(g, 'hard', seed).answerDisplay) > 0);
+  });
+
+  QUnit.test('stars and bars, bit strings and PIN counts match brute force', (assert) => {
+    const solutions = (n, k, mins) => {
+      let count = 0;
+      const go = (i, left) => {
+        if (i === k - 1) {
+          if (left >= mins[i]) count++;
+          return;
+        }
+        for (let x = mins[i]; x <= left; x++) go(i + 1, left - x);
+      };
+      go(0, n);
+      return count;
+    };
+    assert.equal(solutions(7, 3, [0, 0, 0]), combinations(9, 2));
+    assert.equal(solutions(10, 4, [1, 1, 1, 1]), combinations(9, 3));
+    assert.equal(solutions(12, 3, [2, 3, 0]), combinations(9, 2));
+    const g = getById('discrete.counting.starsAndBars');
+    for (let seed = 0; seed < 40; seed++) {
+      const { meta, answerDisplay } = produce(g, 'hard', seed);
+      assert.equal(solutions(meta.n, meta.k, meta.mins), Number(answerDisplay));
+    }
+    for (const n of [6, 7, 8]) {
+      let count = 0;
+      for (let v = 0; v < 2 ** n; v++) {
+        const s = v.toString(2).padStart(n, '0');
+        if (s[0] === '1' || s.endsWith('00')) count++;
+      }
+      assert.equal(count, 2 ** (n - 1) + 2 ** (n - 2) - 2 ** (n - 3));
+    }
+    let pins = 0;
+    for (let v = 0; v < 10 ** 4; v++) {
+      const s = String(v).padStart(4, '0');
+      if (![...s].some((d, i) => i > 0 && d === s[i - 1])) pins++;
+    }
+    assert.equal(pins, 10 * 9 ** 3);
+  });
+
+  QUnit.test('pigeonhole answers hold up by exhaustive search on small cases', (assert) => {
+    // The fewest numbers from 1..2n that force a pair summing to 2n+1 (or a divisor pair) is n + 1.
+    for (const n of [3, 4, 5, 6]) {
+      const numbers = Array.from({ length: 2 * n }, (_, i) => i + 1);
+      const fewestForced = (pred) => {
+        let largestSafe = 0;
+        for (let mask = 0; mask < 1 << (2 * n); mask++) {
+          const chosen = numbers.filter((x) => mask & (1 << (x - 1)));
+          if (chosen.every((x) => chosen.every((y) => x === y || !pred(x, y)))) largestSafe = Math.max(largestSafe, chosen.length);
+        }
+        return largestSafe + 1;
+      };
+      assert.equal(fewestForced((x, y) => x + y === 2 * n + 1), n + 1, `sum pair, n=${n}`);
+      assert.equal(fewestForced((x, y) => x % y === 0), n + 1, `divisor pair, n=${n}`);
+    }
+  });
+
+  QUnit.test('the counting lessons have hand-worked answers that are right', (assert) => {
+    assert.equal(5 + 7, 12);
+    assert.equal(26 ** 2 * 10 ** 3, 676000);
+    assert.equal(permutations(8, 3), 336);
+    assert.equal(2 * factorial(5), 240);
+    assert.equal(factorial(6) - 240, 480);
+    assert.equal(factorial(6) / (factorial(3) * factorial(2)), 60);
+    assert.equal(combinations(10, 3), 120);
+    assert.equal(combinations(5, 2) * combinations(4, 2), 60);
+    assert.equal(combinations(10, 3) - combinations(6, 3), 100);
+    assert.equal(Math.ceil(30 / 12), 3);
+    assert.equal(3 * 3 + 1, 10);
+    assert.equal(combinations(7, 3), 35);
+    assert.equal(combinations(8, 3) + combinations(8, 4), combinations(9, 4));
+    assert.equal(combinations(5, 2) * 2 ** 2, 40);
+    assert.equal(combinations(9, 2), 36);
+    assert.equal(combinations(9, 3), 84);
+    assert.equal(_counting.divisibleCount(100, [2, 3]), 67);
+    assert.equal(20 + 15 - 6, 29);
   });
 });

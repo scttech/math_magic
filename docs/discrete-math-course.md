@@ -34,7 +34,7 @@ MIT course page: https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-sci
 | 3 Algorithms and growth | `algorithms` | Planned | Big-O, comparing growth rates, counting operations. MIT sums and asymptotics. |
 | 4 Number theory and cryptography | `numberTheory` | Built | Remainders and repeated squaring, congruences, gcd/lcm, modular inverses and linear congruences, prime factorization (divisors, φ), binary and hex, RSA by hand. Still to add: the Chinese remainder theorem, Fermat's little theorem. |
 | 5 Induction and recursion | `induction` | Built | Summation formulas, where an inequality starts to hold, recursive sequences, strong induction (postage), recursively defined sets. MIT lectures 2–3. Proofs themselves are not graded: practice is the computation around a proof. Still to add: program correctness. |
-| 6 Counting | `counting` | Planned | Product and sum rules, permutations, combinations, pigeonhole, binomial identities. Levin counting chapter. |
+| 6 Counting | `counting` | Built | Product and sum rules, permutations (with restrictions, circular, repeated letters), combinations, pigeonhole, binomial coefficients, inclusion–exclusion, stars and bars. Levin counting chapter. Still to add: permutations and combinations with repetition, the derangement count. |
 | 7 Discrete probability | `probability` | Planned | Probability, Bayes' theorem, expected value, variance. MIT probability lectures. |
 | 8 Advanced counting | `recurrences` | Planned | Recurrence relations, divide and conquer, generating functions, inclusion–exclusion. |
 | 9 Relations | `relations` | Planned | Properties, closures, equivalence relations, partial orders. Gallier ch. 4–5; MIT lecture 11. |
