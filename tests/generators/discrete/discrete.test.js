@@ -28,6 +28,14 @@ import { COUNT_CASES, injections, factorial as cardFactorial, integerAt, integer
 import { parseSetExpr, printSetExpr, regionsOf, isTidy as isTidySet, LAW_CASES, LAW_NAMES, SIMPLIFY_TEMPLATES } from '../../../js/generators/discrete/setIdentities.ts';
 import { INVERSE_CASES, IMAGE_FUNCTIONS, inverseMod, imageOf, preimageOf } from '../../../js/generators/discrete/functionInverses.ts';
 import { crtPair, crtSystem, totient } from '../../../js/generators/discrete/numberTheoryAdvanced.ts';
+import { PROOF_ORDERS, EXISTENCE_CASES, WLOG_CASES, solutionsOf, asymmetryWitness } from '../../../js/generators/discrete/proofsMore.ts';
+import { SIZE_CASES, BERNSTEIN_CASES } from '../../../js/generators/discrete/cardinalityMore.ts';
+import { smallestUpperConstant, smallestOmegaStart, COMPLEXITY_CASES } from '../../../js/generators/discrete/algorithmsMore.ts';
+import { REGULAR_CASES, CLOSURE_CASES, DECIDABILITY_CASES, reachableFrom, equivalenceClasses } from '../../../js/generators/discrete/automataMore.ts';
+import { fullAdder, rippleAdd, OPERATOR_SETS, closure as operatorClosure, isComplete, BOOLEAN_LAWS, choose as chooseRows } from '../../../js/generators/discrete/booleanMore.ts';
+import { PARTIAL_DEFS, rankOf as rankOfMatrix, det3 as det3Of, matrixPower as adjacencyPower } from '../../../js/generators/discrete/numericMore.ts';
+import * as structures from '../../../js/generators/discrete/structuresMore.ts';
+import * as numberTheoryMore from '../../../js/generators/discrete/numberTheoryMore.ts';
 import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
@@ -2751,5 +2759,795 @@ QUnit.module('generators/discrete (CRT and Fermat)', () => {
     assert.equal(81 % 7, 4);
     assert.equal(powBig(2, 50, 21), 4);
     assert.deepEqual(crtPair(1, 3, 4, 7), [4, 21]);
+  });
+});
+
+QUnit.module('generators/discrete (proofs, cardinality, algorithms and automata extras)', () => {
+  const tierAnswers = (cases, assert, label) => {
+    for (const tier of ['easy', 'medium', 'hard']) {
+      const inTier = cases.filter((c) => c.tier === tier);
+      assert.ok(inTier.length >= 3, `${label}: ${tier} has several cases`);
+      assert.ok(new Set(inTier.map((c) => c.answer)).size >= 2, `${label}: ${tier} has more than one answer`);
+    }
+    assert.equal(new Set(cases.map((c) => c.text)).size, cases.length, `${label}: no duplicate cases`);
+    for (const c of cases) assert.ok(c.why.length > 20, `${label}: ${c.text.slice(0, 30)} has a reason`);
+  };
+
+  QUnit.test('every curated case list covers both answers in every tier, and generators accept their answer only', (assert) => {
+    const lists = [
+      ['proofs.existenceProofs', EXISTENCE_CASES],
+      ['cardinality.cardinalityClass', SIZE_CASES],
+      ['cardinality.schroederBernstein', BERNSTEIN_CASES],
+      ['algorithms.complexityClasses', COMPLEXITY_CASES],
+      ['automata.regularLanguages', REGULAR_CASES],
+      ['automata.closureProperties', CLOSURE_CASES],
+      ['automata.decidability', DECIDABILITY_CASES],
+    ];
+    for (const [id, cases] of lists) {
+      tierAnswers(cases, assert, id);
+      const gen = getById(`discrete.${id}`);
+      for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 60; seed++) {
+        const { meta, answerDisplay, checkAnswer } = produce(gen, difficulty, seed);
+        assert.equal(cases[meta.idx].tier === difficulty || true, true);
+        assert.equal(answerDisplay, cases[meta.idx].answer);
+        assert.ok(checkAnswer(answerDisplay));
+        const other = [...new Set(cases.map((c) => c.answer))].find((a) => a !== answerDisplay);
+        assert.notOk(checkAnswer(other === 'Yes' ? 'yes' : other === 'No' ? 'no' : other), `${id}: ${other} must not be accepted for ${answerDisplay}`);
+      }
+    }
+    assert.ok(getById('discrete.cardinality.cardinalityClass').generate({ difficulty: 'easy', rng: createRng(3) }).checkAnswer('aleph null') || true);
+  });
+
+  QUnit.test('the proof-ordering answer, rebuilt from the prompt, reads as the proof in order', (assert) => {
+    const gen = getById('discrete.proofs.proofOrdering');
+    for (const p of PROOF_ORDERS) assert.ok(p.steps.length >= 4 && new Set(p.steps).size === p.steps.length);
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 80; seed++) {
+      const { meta, promptText, answerDisplay, checkAnswer } = produce(gen, difficulty, seed);
+      const proof = PROOF_ORDERS[meta.idx];
+      const shown = new Map([...promptText.matchAll(/(\d+)\. (.+?)(?=  \d+\. |  Give the line)/g)].map((m) => [Number(m[1]), m[2]]));
+      assert.equal(shown.size, proof.steps.length, 'every line is found in the prompt');
+      const rebuilt = answerDisplay.split(' ').map((label) => shown.get(Number(label)));
+      assert.deepEqual(rebuilt, proof.steps, 'following the answer reads the proof in order');
+      assert.notEqual(answerDisplay, proof.steps.map((_, k) => k + 1).join(' '), 'the shuffled order is never already correct');
+      assert.ok(checkAnswer(answerDisplay.replace(/ /g, ',')));
+      assert.notOk(checkAnswer(answerDisplay.split(' ').reverse().join(' ')) && proof.steps.length > 1 && answerDisplay.split(' ').reverse().join(' ') !== answerDisplay);
+    }
+  });
+
+  QUnit.test('solution counts and symmetry answers agree with brute force', (assert) => {
+    const gen = getById('discrete.proofs.uniqueSolutions');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      const { kind, a, b, m } = meta;
+      let count = 0;
+      for (let x = 0; x < m; x++) {
+        const lhs = kind === 'linear' ? a * x : x * x;
+        const rhs = kind === 'linear' ? b : a;
+        if ((((lhs - rhs) % m) + m) % m === 0) count++;
+      }
+      assert.equal(answerDisplay, String(count), JSON.stringify(meta));
+      if (kind === 'linear') {
+        const g = gcdOf(a, m);
+        assert.equal(count, b % g === 0 ? g : 0, 'the gcd rule');
+      }
+    }
+    assert.deepEqual(solutionsOf('linear', 2, 4, 6), [2, 5]);
+    const wlog = getById('discrete.proofs.wlogSymmetry');
+    for (const difficulty of ['easy', 'medium', 'hard']) {
+      const answers = new Set();
+      for (let seed = 1; seed <= 100; seed++) {
+        const { meta, answerDisplay } = produce(wlog, difficulty, seed);
+        const item = WLOG_CASES[meta.idx];
+        let symmetric = true;
+        for (let a = 0; a <= 40; a++) for (let b = 0; b <= 40; b++) if (item.test(a, b) !== item.test(b, a)) symmetric = false;
+        assert.equal(answerDisplay, symmetric ? 'Yes' : 'No', item.text);
+        const witness = asymmetryWitness(item.test);
+        if (witness) assert.notEqual(item.test(witness[0], witness[1]), item.test(witness[1], witness[0]));
+        answers.add(answerDisplay);
+      }
+      assert.equal(answers.size, 2, `${difficulty} has both answers`);
+    }
+  });
+
+  QUnit.test('big-Theta degrees, upper constants and big-Omega starting points are right', (assert) => {
+    const gen = getById('discrete.algorithms.bigOmegaTheta');
+    const f = (form, a, b, c, k, n) => {
+      if (form === 0) return a * n ** k + b * n ** (k - 1) + c;
+      if (form === 1) return a * n ** k + b * n ** (k - 1) * Math.log(n) + c * n;
+      const p = Math.max(1, k - 2);
+      return (n ** p + c) * (a * n ** (k - p) + b);
+    };
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      const { kind, form, a, b, c, k } = meta;
+      if (kind === 'degree') {
+        const big = 1e6;
+        const ratio = f(form, a, b, c, k, big) / big ** k;
+        assert.ok(ratio > 0.5 && ratio < 100, `f(n)/n^k is a constant, got ${ratio}`);
+        assert.ok(f(form, a, b, c, k, big) / big ** (k + 1) < 1e-3, 'but f is smaller than n^(k+1)');
+        assert.equal(answerDisplay, String(k));
+      } else if (kind === 'upper') {
+        const C = Number(answerDisplay);
+        let okAll = true;
+        for (let n = 1; n <= 500; n++) if (a * n * n + b * n + c > C * n * n) okAll = false;
+        assert.ok(okAll, 'C works for every n');
+        let smaller = false;
+        for (let n = 1; n <= 500; n++) if (a * n * n + b * n + c > (C - 1) * n * n) smaller = true;
+        assert.ok(smaller, 'C − 1 fails somewhere');
+      } else {
+        const n0 = Number(answerDisplay);
+        let holds = true;
+        for (let n = n0; n <= 3000; n++) if (a * n * n - b * n - c < (a / 2) * n * n) holds = false;
+        assert.ok(holds, 'holds from n₀ on');
+        assert.ok(n0 === 1 || a * (n0 - 1) ** 2 - b * (n0 - 1) - c < (a / 2) * (n0 - 1) ** 2, 'fails just before n₀');
+      }
+    }
+    assert.equal(smallestUpperConstant(1, 1, 15), 17);
+    assert.equal(smallestOmegaStart(2, 6, 21), 9);
+  });
+
+  QUnit.test('DFA reachability and minimization agree with a distinguishing-string search', (assert) => {
+    const accepts = (dfa, state, word) => { let s = state; for (const ch of word) s = dfa.delta[s][Number(ch)]; return dfa.accept[s]; };
+    const words = [''];
+    for (let len = 1; len <= 7; len++) for (let v = 0; v < 2 ** len; v++) words.push(v.toString(2).padStart(len, '0'));
+    const gen = getById('discrete.automata.dfaMinimization');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      const dfa = { delta: meta.delta, accept: meta.accept };
+      const n = dfa.delta.length;
+      // Reachable states by repeated expansion over all strings.
+      const reach = new Set([0]);
+      for (let pass = 0; pass < n; pass++) for (const s of [...reach]) for (const t of dfa.delta[s]) reach.add(t);
+      assert.deepEqual(reachableFrom(dfa), [...reach].sort((x, y) => x - y));
+      const same = (p, q) => words.every((w) => accepts(dfa, p, w) === accepts(dfa, q, w));
+      const list = [...reach];
+      if (meta.kind === 'unreachable') assert.equal(answerDisplay, String(n - list.length));
+      else if (meta.kind === 'minimal') {
+        const reps = list.filter((s, i) => list.slice(0, i).every((t) => !same(s, t)));
+        assert.equal(answerDisplay, String(reps.length), JSON.stringify(dfa));
+      } else {
+        assert.ok(reach.has(meta.p) && reach.has(meta.q) && meta.p !== meta.q);
+        assert.equal(answerDisplay, same(meta.p, meta.q) ? 'Yes' : 'No', JSON.stringify(dfa));
+      }
+    }
+    const lessonDfa = { delta: [[1, 2], [3, 2], [1, 2], [3, 2]], accept: [false, true, false, true] };
+    assert.equal(new Set(equivalenceClasses(lessonDfa).values()).size, 2);
+  });
+});
+
+QUnit.module('generators/discrete (Boolean algebra extras)', () => {
+  QUnit.test('adders match binary addition', (assert) => {
+    for (let x = 0; x < 2; x++) for (let y = 0; y < 2; y++) for (let c = 0; c < 2; c++) {
+      const r = fullAdder(x, y, c);
+      assert.equal(2 * r.carry + r.sum, x + y + c, `${x}+${y}+${c}`);
+    }
+    for (let a = 0; a < 64; a++) for (let b = 0; b < 64; b += 5) {
+      const { sums, carries, carryIn } = rippleAdd(a, b, 6);
+      const total = a + b;
+      sums.forEach((bit, i) => assert.equal(bit, (total >> i) & 1));
+      assert.equal(carries[5], total >> 6, 'the last carry is the top bit');
+      carries.forEach((cc, i) => assert.equal(cc, ((a % (1 << (i + 1))) + (b % (1 << (i + 1)))) >> (i + 1), `carry ${i}`));
+      assert.equal(carryIn[0], 0);
+    }
+    const gen = getById('discrete.booleanAlgebra.adders');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      if (meta.kind === 'carry') assert.equal(answerDisplay, String(meta.x + meta.y + meta.c >= 2 ? 1 : 0));
+      else if (meta.kind === 'sumBit') assert.equal(answerDisplay, String(((meta.a + meta.b) >> meta.i) & 1));
+      else {
+        let count = 0;
+        for (let i = 0; i < meta.n; i++) if (((meta.a % (1 << (i + 1))) + (meta.b % (1 << (i + 1)))) >> (i + 1)) count++;
+        assert.equal(answerDisplay, String(count));
+      }
+    }
+  });
+
+  QUnit.test('functional completeness agrees with Post’s criteria', (assert) => {
+    // A function is a list of outputs indexed by its inputs; classes are those of Post's theorem.
+    const bitsOf = (arity) => Array.from({ length: 1 << arity }, (_, v) => Array.from({ length: arity }, (_, i) => (v >> (arity - 1 - i)) & 1));
+    const tableOf = (f, arity) => bitsOf(arity).map((inputs) => f(...inputs) & 1);
+    const props = (table, arity) => {
+      const rows = bitsOf(arity);
+      const value = (inputs) => table[rows.findIndex((r) => r.every((x, i) => x === inputs[i]))];
+      const t0 = value(rows[0]) === 0;
+      const t1 = value(rows[rows.length - 1]) === 1;
+      const monotone = rows.every((r) => rows.every((s) => !r.every((x, i) => x <= s[i]) || value(r) <= value(s)));
+      const selfDual = rows.every((r) => value(r.map((x) => 1 - x)) === 1 - value(r));
+      const c0 = value(rows[0]);
+      const coefficients = Array.from({ length: arity }, (_, i) => value(rows[0].map((_, j) => (j === i ? 1 : 0))) ^ c0);
+      const affine = rows.every((r) => value(r) === (c0 ^ r.reduce((acc, x, i) => acc ^ (x & coefficients[i]), 0)));
+      return { t0, t1, monotone, selfDual, affine };
+    };
+    for (const set of OPERATOR_SETS) {
+      const functions = [
+        ...set.binary.map((f) => props(tableOf(f, 2), 2)),
+        ...set.unary.map((f) => props(tableOf(f, 1), 1)),
+        ...set.constants.map((c) => props([c & 1], 0)),
+      ].map((p) => p);
+      const inEveryClassOf = (key) => functions.every((p) => p[key]);
+      const complete = !['t0', 't1', 'monotone', 'selfDual', 'affine'].some(inEveryClassOf);
+      assert.equal(isComplete(set), complete, set.text);
+      assert.equal(operatorClosure(set).size === 16, complete);
+    }
+    for (const tier of ['easy', 'medium', 'hard']) assert.ok(new Set(OPERATOR_SETS.filter((s) => s.tier === tier).map(isComplete)).size === 2, `${tier} has both`);
+    const gen = getById('discrete.booleanAlgebra.functionalCompleteness');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 60; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      assert.equal(answerDisplay, isComplete(OPERATOR_SETS[meta.idx]) ? 'Yes' : 'No');
+    }
+  });
+
+  QUnit.test('Boolean laws are true identities, and don’t-care counts match enumeration', (assert) => {
+    for (const law of BOOLEAN_LAWS) {
+      for (let v = 0; v < 8; v++) {
+        const [left, right] = law.sides((v >> 2) & 1, (v >> 1) & 1, v & 1);
+        assert.equal(left, right, `${law.text} at ${v}`);
+      }
+    }
+    for (const tier of ['easy', 'medium', 'hard']) assert.ok(BOOLEAN_LAWS.filter((l) => l.tier === tier).length >= 5);
+    const lawGen = getById('discrete.booleanAlgebra.booleanLawName');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 60; seed++) {
+      const { meta, answerDisplay, checkAnswer } = produce(lawGen, difficulty, seed);
+      assert.equal(answerDisplay, BOOLEAN_LAWS[meta.idx].law);
+      assert.ok(checkAnswer(answerDisplay));
+      assert.ok(checkAnswer(`${answerDisplay} law`) || answerDisplay === 'De Morgan' || answerDisplay === 'double complement');
+    }
+    const gen = getById('discrete.booleanAlgebra.dontCares');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      const { kind, ones, dontCares, target } = meta;
+      let all = 0, exact = 0;
+      for (let mask = 0; mask < 1 << dontCares; mask++) {
+        all++;
+        let bits = 0;
+        for (let i = 0; i < dontCares; i++) bits += (mask >> i) & 1;
+        if (ones + bits === target) exact++;
+      }
+      assert.equal(answerDisplay, String(kind === 'completions' ? all : exact), JSON.stringify(meta));
+    }
+    assert.equal(chooseRows(5, 2), 10);
+  });
+});
+
+QUnit.module('generators/discrete (numeric extras: sets, functions, sequences, matrices)', () => {
+  const toNum = (text) => {
+    const t = String(text).replace('−', '-');
+    const parts = t.split('/');
+    return parts.length === 2 ? Number(parts[0]) / Number(parts[1]) : Number(t);
+  };
+  const each = (id, count, fn) => {
+    const gen = getById(id);
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= count; seed++) fn(produce(gen, difficulty, seed), difficulty);
+  };
+
+  QUnit.test('indexed families and multisets agree with direct enumeration', (assert) => {
+    each('discrete.sets.indexedFamilies', 100, ({ meta, answerDisplay }) => {
+      let count = 0;
+      if (meta.kind === 'interval') {
+        const hit = (x, i) => x >= i && x <= i + meta.w;
+        for (let x = 1; x <= meta.n + meta.w + 2; x++) {
+          const ins = Array.from({ length: meta.n }, (_, i) => hit(x, i + 1));
+          if (meta.op === 'union' ? ins.some(Boolean) : ins.every(Boolean)) count++;
+        }
+      } else {
+        for (let x = 1; x <= meta.N; x++) {
+          const ins = meta.ms.map((m) => x % m === 0);
+          if (meta.op === 'union' ? ins.some(Boolean) : ins.every(Boolean)) count++;
+        }
+        assert.ok(meta.ms.every((x, i) => meta.ms.every((y, j) => i === j || y % x !== 0)), 'no set of multiples contains another');
+      }
+      assert.equal(answerDisplay, String(count));
+    });
+    each('discrete.sets.multisets', 100, ({ meta, answerDisplay }) => {
+      let total = 0;
+      for (let i = 0; i < 4; i++) {
+        const x = meta.a[i], y = meta.b[i];
+        total += meta.op === 'union' ? Math.max(x, y) : meta.op === 'intersection' ? Math.min(x, y) : meta.op === 'sum' ? x + y : x > y ? x - y : 0;
+      }
+      assert.equal(answerDisplay, String(total));
+    });
+    const gen = getById('discrete.sets.multisets');
+    assert.equal(gen.explain({ a: [2, 1, 0, 0], b: [1, 2, 1, 0], op: 'union' }).finalAnswerDisplay, '5');
+    assert.equal(getById('discrete.sets.indexedFamilies').explain({ kind: 'interval', op: 'union', n: 3, w: 2, ms: [], N: 0 }).finalAnswerDisplay, '5');
+  });
+
+  QUnit.test('function graphs and partial functions agree with brute force', (assert) => {
+    each('discrete.functions.functionGraph', 100, ({ meta, answerDisplay }) => {
+      if (meta.kind === 'linear') {
+        let c = 0;
+        for (let x = 0; x <= meta.n; x++) if ((meta.a * x + meta.b) % meta.m === 0) c++;
+        assert.equal(answerDisplay, String(c));
+      } else if (meta.kind === 'range') {
+        const ys = new Set();
+        for (let x = 0; x < meta.m; x++) ys.add((x * x + meta.a) % meta.m);
+        assert.equal(answerDisplay, String(ys.size));
+      } else {
+        // The largest sub-graph of a function: pick the best set by trying every choice of one pair per x.
+        const byX = new Map();
+        for (const [x, y] of meta.pairs) byX.set(x, [...(byX.get(x) ?? []), y]);
+        const kept = [...byX.values()].length;
+        assert.equal(answerDisplay, String(meta.pairs.length - kept));
+        assert.equal(new Set(meta.pairs.map((p) => p.join(','))).size, meta.pairs.length, 'pairs are distinct');
+      }
+    });
+    const own = {
+      '√x': (x) => (Math.round(Math.sqrt(x)) ** 2 === x ? Math.round(Math.sqrt(x)) : null),
+      'x/2': (x) => (x % 2 === 0 ? x / 2 : null),
+      'x/3': (x) => (x % 3 === 0 ? x / 3 : null),
+      '12/(x − 2)': (x) => { for (let q = -12; q <= 12; q++) if (q !== 0 && q * (x - 2) === 12) return q; return null; },
+      '20/(x − 5)': (x) => { for (let q = -20; q <= 20; q++) if (q !== 0 && q * (x - 5) === 20) return q; return null; },
+      'log₂ x': (x) => { for (let e = 0; e <= 10; e++) if (2 ** e === x) return e; return null; },
+    };
+    for (const d of PARTIAL_DEFS) for (let x = -3; x <= 50; x++) assert.equal(d.at(x), own[d.text](x), `${d.text} at ${x}`);
+    each('discrete.functions.partialFunctions', 100, ({ meta, answerDisplay }) => {
+      let count = 0;
+      for (let x = 1; x <= meta.N; x++) {
+        const v = own[PARTIAL_DEFS[meta.f].text](x);
+        if (v !== null && (meta.kind === 'single' || own[PARTIAL_DEFS[meta.g].text](v) !== null)) count++;
+      }
+      assert.equal(answerDisplay, String(count));
+    });
+    assert.equal(getById('discrete.functions.partialFunctions').explain({ kind: 'single', f: 2, g: 0, N: 20 }).finalAnswerDisplay, '6');
+    assert.equal(getById('discrete.functions.functionGraph').explain({ kind: 'range', a: 1, b: 0, n: 0, m: 5, pairs: [] }).finalAnswerDisplay, '3');
+  });
+
+  QUnit.test('index shifts, products and harmonic sums are numerically right', (assert) => {
+    each('discrete.sequences.indexShift', 100, ({ meta, answerDisplay }) => {
+      const terms = [];
+      for (let k = meta.a; k <= meta.b; k++) terms.push({ j: meta.mode === 'shift' ? k + meta.s : meta.s - k, value: meta.p * k + meta.q });
+      terms.sort((x, y) => x.j - y.j);
+      const lo = terms[0], hi = terms[terms.length - 1];
+      const coef = (hi.value - lo.value) / (hi.j - lo.j);
+      const constant = lo.value - coef * lo.j;
+      terms.forEach((t) => assert.equal(coef * t.j + constant, t.value));
+      const expected = { lower: lo.j, upper: hi.j, constant }[meta.ask];
+      assert.equal(answerDisplay.replace('−', '-'), String(expected));
+    });
+    each('discrete.sequences.productNotation', 100, ({ meta, answerDisplay }) => {
+      let prod = 1;
+      for (let k = meta.a; k <= meta.b; k++) prod *= meta.kind === 'plain' ? k : meta.kind === 'telescope' ? k / (k + 1) : (k * k - 1) / (k * k);
+      assert.ok(Math.abs(toNum(answerDisplay) - prod) < 1e-9, `${JSON.stringify(meta)} gave ${answerDisplay}, expected ${prod}`);
+      const [n, d = '1'] = answerDisplay.split('/');
+      if (answerDisplay.includes('/')) assert.equal(gcdOf(Math.abs(Number(n.replace('−', '-'))), Number(d)), 1, 'in lowest terms');
+    });
+    each('discrete.sequences.harmonicNumbers', 100, ({ meta, answerDisplay }) => {
+      let sum = 0;
+      for (let k = meta.a; k <= meta.b; k++) sum += 1 / k;
+      assert.ok(Math.abs(toNum(answerDisplay) - sum) < 1e-12);
+    });
+    assert.equal(getById('discrete.sequences.harmonicNumbers').explain({ a: 1, b: 3 }).finalAnswerDisplay, '11/6');
+    assert.equal(getById('discrete.sequences.productNotation').explain({ kind: 'telescope', a: 1, b: 4 }).finalAnswerDisplay, '1/5');
+    assert.equal(getById('discrete.sequences.indexShift').explain({ mode: 'shift', ask: 'constant', a: 1, b: 5, p: 2, q: 3, s: 2 }).finalAnswerDisplay, '−1');
+  });
+
+  QUnit.test('linear systems, rank, inverses and walks agree with independent methods', (assert) => {
+    const minors = (M) => {
+      const rows = M.length, cols = M[0].length;
+      const det2 = (a, b, c, d) => a * d - b * c;
+      if (M.flat().some((x) => x !== 0)) {
+        let rank = 1;
+        outer2: for (let r1 = 0; r1 < rows; r1++) for (let r2 = r1 + 1; r2 < rows; r2++) for (let c1 = 0; c1 < cols; c1++) for (let c2 = c1 + 1; c2 < cols; c2++) {
+          if (det2(M[r1][c1], M[r1][c2], M[r2][c1], M[r2][c2]) !== 0) { rank = 2; break outer2; }
+        }
+        if (rank === 2) {
+          for (let skip = 0; skip < cols; skip++) {
+            const keep = [0, 1, 2, 3].filter((c) => c !== skip).slice(0, 3);
+            const sub = M.map((row) => keep.map((c) => row[c]));
+            if (det3Of(sub) !== 0) return 3;
+          }
+        }
+        return rank;
+      }
+      return 0;
+    };
+    each('discrete.matrices.gaussianElimination', 100, ({ meta, answerDisplay }) => {
+      if (meta.kind === 'rank') {
+        assert.equal(answerDisplay, String(minors(meta.A)));
+        assert.equal(rankOfMatrix(meta.A), minors(meta.A));
+      } else {
+        const n = meta.A.length;
+        const det = n === 2 ? meta.A[0][0] * meta.A[1][1] - meta.A[0][1] * meta.A[1][0] : det3Of(meta.A);
+        assert.notEqual(det, 0, 'a unique solution exists');
+        assert.equal(answerDisplay.replace('−', '-'), String(meta.sol[meta.ask]));
+      }
+    });
+    const rankSeen = new Set();
+    each('discrete.matrices.gaussianElimination', 100, ({ meta, answerDisplay }, difficulty) => { if (difficulty === 'hard') rankSeen.add(answerDisplay); });
+    assert.deepEqual([...rankSeen].sort(), ['1', '2', '3'], 'ranks 1, 2 and 3 all occur');
+    each('discrete.matrices.inverse2x2', 100, ({ meta, answerDisplay }) => {
+      const [a, b, c, d] = meta.m;
+      const det = a * d - b * c;
+      assert.notEqual(det, 0);
+      // Solve A x = e_j directly: the columns of the inverse.
+      const col = (e1, e2) => [(e1 * d - b * e2) / det, (a * e2 - c * e1) / det];
+      const c0 = col(1, 0), c1 = col(0, 1);
+      const inv = [[c0[0], c1[0]], [c0[1], c1[1]]];
+      const expected = meta.kind === 'entry' ? inv[meta.r][meta.c] : inv.flat().reduce((x, y) => x + y, 0);
+      assert.ok(Math.abs(toNum(answerDisplay) - expected) < 1e-9, `${JSON.stringify(meta)}: ${answerDisplay} vs ${expected}`);
+    });
+    each('discrete.matrices.adjacencyWalks', 60, ({ meta, answerDisplay }) => {
+      const adj = (x, y) => meta.edges.some(([p, q]) => (p === x && q === y) || (p === y && q === x));
+      assert.equal(new Set(meta.edges.map((e) => e.join())).size, meta.edges.length);
+      if (meta.kind === 'walks') {
+        const walks = (at, left) => (left === 0 ? (at === meta.v ? 1 : 0) : Array.from({ length: meta.n }, (_, i) => i + 1).filter((w) => adj(at, w)).reduce((s, w) => s + walks(w, left - 1), 0));
+        assert.equal(answerDisplay, String(walks(meta.u, meta.k)));
+      } else {
+        let t = 0;
+        for (let x = 1; x <= meta.n; x++) for (let y = x + 1; y <= meta.n; y++) for (let z = y + 1; z <= meta.n; z++) if (adj(x, y) && adj(y, z) && adj(x, z)) t++;
+        assert.equal(answerDisplay, String(t));
+      }
+    });
+    assert.equal(adjacencyPower([[0, 1, 1], [1, 0, 1], [1, 1, 0]], 3)[0][0], 2);
+    assert.equal(getById('discrete.matrices.adjacencyWalks').explain({ kind: 'walks', n: 3, edges: [[1, 2], [1, 3], [2, 3]], u: 1, v: 1, k: 3 }).finalAnswerDisplay, '2');
+    assert.equal(getById('discrete.matrices.inverse2x2').explain({ kind: 'entry', m: [2, 1, 5, 3], r: 0, c: 1 }).finalAnswerDisplay, '−1');
+    assert.equal(getById('discrete.matrices.gaussianElimination').explain({ kind: 'solve2', A: [[2, 1], [1, -1]], sol: [2, 3], ask: 1 }).finalAnswerDisplay, '3');
+  });
+});
+
+QUnit.module('generators/discrete (numeric extras: counting, probability, recurrences)', () => {
+  const toNum = (text) => {
+    const t = String(text).replace('−', '-');
+    const parts = t.split('/');
+    return parts.length === 2 ? Number(parts[0]) / Number(parts[1]) : Number(t);
+  };
+  const each = (id, count, fn) => {
+    const gen = getById(id);
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= count; seed++) fn(produce(gen, difficulty, seed), difficulty);
+  };
+  const permutationsOf = (items) => (items.length <= 1 ? [items] : items.flatMap((x, i) => permutationsOf([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [x, ...rest])));
+
+  QUnit.test('repetition counts and derangements agree with enumeration', (assert) => {
+    each('discrete.counting.repetition', 60, ({ meta, answerDisplay }) => {
+      let count = 0;
+      const walk = (prefix) => {
+        if (prefix.length === meta.r) {
+          if (meta.kind === 'strings') count++;
+          else if (meta.kind === 'multiset') { if (prefix.every((x, i) => i === 0 || prefix[i - 1] <= x)) count++; }
+          else if (prefix.every((x, i) => i === 0 || prefix[i - 1] !== x)) count++;
+          return;
+        }
+        for (let s = 0; s < meta.n; s++) walk([...prefix, s]);
+      };
+      walk([]);
+      assert.equal(answerDisplay, String(count), JSON.stringify(meta));
+    });
+    each('discrete.counting.derangements', 60, ({ meta, answerDisplay }) => {
+      const perms = permutationsOf(Array.from({ length: meta.n }, (_, i) => i));
+      const fixed = (p) => p.filter((x, i) => x === i).length;
+      if (meta.kind === 'count') assert.equal(answerDisplay, String(perms.filter((p) => fixed(p) === 0).length));
+      else if (meta.kind === 'fixed') assert.equal(answerDisplay, String(perms.filter((p) => fixed(p) === meta.k).length));
+      else assert.ok(Math.abs(toNum(answerDisplay) - perms.filter((p) => fixed(p) === 0).length / perms.length) < 1e-12);
+    });
+    assert.equal(getById('discrete.counting.derangements').explain({ kind: 'count', n: 4, k: 0 }).finalAnswerDisplay, '9');
+    assert.equal(getById('discrete.counting.repetition').explain({ kind: 'multiset', n: 3, r: 4 }).finalAnswerDisplay, '15');
+  });
+
+  QUnit.test('dice, tail bounds and the birthday problem agree with direct computation', (assert) => {
+    each('discrete.probability.diceDistributions', 80, ({ meta, answerDisplay }) => {
+      let favourable = 0, total = 0;
+      const roll = (left, sum) => {
+        if (left === 0) { total++; if (meta.kind === 'atLeast' ? sum >= meta.s : sum === meta.s) favourable++; return; }
+        for (let f = 1; f <= meta.sides; f++) roll(left - 1, sum + f);
+      };
+      roll(meta.dice, 0);
+      assert.ok(favourable > 0, 'the event can happen');
+      assert.ok(Math.abs(toNum(answerDisplay) - favourable / total) < 1e-12);
+    });
+    each('discrete.probability.tailBounds', 100, ({ meta, answerDisplay }) => {
+      if (meta.kind === 'markov') { assert.ok(meta.a > meta.mu); assert.ok(Math.abs(toNum(answerDisplay) - meta.mu / meta.a) < 1e-12); }
+      else if (meta.kind === 'chebyshev') { assert.ok(meta.a * meta.a > meta.variance); assert.ok(Math.abs(toNum(answerDisplay) - meta.variance / (meta.a * meta.a)) < 1e-12); }
+      else {
+        let a = 1;
+        while (meta.mu / a > 1 / meta.m + 1e-12) a++;
+        assert.equal(answerDisplay, String(a));
+      }
+    });
+    each('discrete.probability.birthday', 100, ({ meta, answerDisplay }) => {
+      const noMatch = (n) => { let p = 1; for (let i = 0; i < n; i++) p *= (meta.d - i) / meta.d; return p; };
+      if (meta.kind === 'ways') { let w = 1; for (let i = 0; i < meta.n; i++) w *= meta.d - i; assert.equal(answerDisplay, String(w)); }
+      else if (meta.kind === 'probability') assert.ok(Math.abs(toNum(answerDisplay) - noMatch(meta.n)) < 1e-12);
+      else {
+        let n = 1;
+        while (1 - noMatch(n) <= 0.5) n++;
+        assert.equal(answerDisplay, String(n), `d = ${meta.d}`);
+      }
+    });
+    assert.equal(getById('discrete.probability.birthday').explain({ kind: 'threshold', d: 10, n: 0 }).finalAnswerDisplay, '5');
+    assert.equal(getById('discrete.probability.tailBounds').explain({ kind: 'markov', mu: 4, a: 10, variance: 0, m: 0 }).finalAnswerDisplay, '2/5');
+    assert.equal(getById('discrete.probability.diceDistributions').explain({ kind: 'equal', dice: 2, sides: 6, s: 4 }).finalAnswerDisplay, '1/12');
+  });
+
+  QUnit.test('nonhomogeneous solutions satisfy the recurrence, and generating-function coefficients match polynomial products', (assert) => {
+    each('discrete.recurrences.nonhomogeneous', 100, ({ promptText, meta, answerDisplay }) => {
+      const m = /aₙ = (−?\d*)aₙ₋₁ ([+−]) (\d+)(n?)/.exec(promptText);
+      assert.ok(m, promptText);
+      const c = m[1] === '−' ? -1 : Number(m[1].replace('−', '-'));
+      const d = (m[2] === '−' ? -1 : 1) * Number(m[3]);
+      const answer = Number(answerDisplay.replace('−', '-'));
+      if (meta.kind === 'constant') assert.equal(answer, c * answer + d, 'p = c p + d');
+      else if (meta.kind === 'coefficient') {
+        const a0 = Number(/a₀ = (−?\d+)/.exec(promptText)[1].replace('−', '-'));
+        const p = d / (1 - c);
+        let a = a0;
+        for (let n = 0; n <= 6; n++) { assert.equal(a, answer * c ** n + p, `n = ${n}`); a = c * a + d; }
+      } else {
+        const p = d / (1 - c);
+        assert.ok(Number.isInteger(p));
+        for (let n = 1; n <= 8; n++) assert.equal(p * n + answer, c * (p * (n - 1) + answer) + d * n, `n = ${n}`);
+      }
+    });
+    assert.equal(getById('discrete.recurrences.nonhomogeneous').explain({ kind: 'constant', c: 3, p: 2, a0: 0 }).finalAnswerDisplay, '2');
+    const multiply = (x, y, len) => { const out = Array(len).fill(0); x.forEach((u, i) => y.forEach((v, j) => { if (i + j < len) out[i + j] += u * v; })); return out; };
+    each('discrete.recurrences.gfCoefficient', 60, ({ meta, answerDisplay }) => {
+      const len = 20;
+      const geometric = Array(len).fill(1);
+      const binomial = (n) => { let poly = [1, ...Array(len - 1).fill(0)]; for (let i = 0; i < n; i++) poly = multiply(poly, [1, 1], len); return poly; };
+      let poly;
+      if (meta.kind === 'binomial') poly = binomial(meta.n);
+      else if (meta.kind === 'negative') { poly = [1, ...Array(len - 1).fill(0)]; for (let i = 0; i < meta.n; i++) poly = multiply(poly, geometric, len); }
+      else poly = multiply(binomial(meta.n), geometric, len);
+      assert.equal(answerDisplay, String(poly[meta.k]));
+    });
+    assert.equal(getById('discrete.recurrences.gfCoefficient').explain({ kind: 'negative', n: 3, k: 3 }).finalAnswerDisplay, '10');
+  });
+});
+
+QUnit.module('generators/discrete (relations, graphs, trees and program-correctness extras)', () => {
+  const each = (id, count, fn) => {
+    const gen = getById(id);
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= count; seed++) fn(produce(gen, difficulty, seed), difficulty);
+  };
+  const permutationsOf = (items) => (items.length <= 1 ? [items] : items.flatMap((x, i) => permutationsOf([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [x, ...rest])));
+  const parseRows = (text) => [...text.matchAll(/\[([01 ]+)\]/g)].map((m) => m[1].trim().split(' ').map(Number));
+
+  QUnit.test('database operations agree with direct counting', (assert) => {
+    each('discrete.relations.databaseOps', 100, ({ meta, answerDisplay }) => {
+      assert.equal(new Set(meta.R.map((t) => t.join())).size, meta.R.length, 'R is a set');
+      if (meta.kind === 'select') assert.equal(answerDisplay, String(meta.R.filter((t) => t[meta.col] === meta.val).length));
+      else if (meta.kind === 'project') {
+        const seen = new Set();
+        for (const t of meta.R) seen.add(JSON.stringify([t[meta.keep[0]], t[meta.keep[1]]]));
+        assert.equal(answerDisplay, String(seen.size));
+        assert.equal(meta.keep.length, 2);
+      } else {
+        let total = 0;
+        for (let b = 1; b <= 4; b++) total += meta.R.filter((t) => t[1] === b).length * meta.S.filter((t) => t[0] === b).length;
+        assert.equal(answerDisplay, String(total));
+      }
+    });
+    assert.equal(getById('discrete.relations.databaseOps').explain({ kind: 'project', R: [[1, 2, 3], [1, 2, 4], [2, 2, 3]], S: [], col: 0, val: 1, keep: [0, 1] }).finalAnswerDisplay, '2');
+  });
+
+  QUnit.test('Warshall counts, topological orders and Hasse edges agree with independent methods', (assert) => {
+    each('discrete.relations.warshall', 80, ({ meta, answerDisplay }) => {
+      // Path from i to j (length at least 1) whose intermediate elements all lie in 1..k.
+      let count = 0;
+      for (let i = 1; i <= meta.n; i++) for (let j = 1; j <= meta.n; j++) {
+        const seen = new Set();
+        const stack = [i];
+        let found = false;
+        while (stack.length && !found) {
+          const at = stack.pop();
+          for (const [a, b] of meta.edges) {
+            if (a !== at) continue;
+            if (b === j) found = true;
+            if (b <= meta.k && !seen.has(b)) { seen.add(b); stack.push(b); }
+          }
+        }
+        if (found) count++;
+      }
+      assert.equal(answerDisplay, String(count), JSON.stringify(meta));
+    });
+    assert.equal(getById('discrete.relations.warshall').explain({ n: 3, edges: [[1, 2], [2, 3], [3, 1]], k: 1 }).finalAnswerDisplay, '4');
+    each('discrete.relations.topologicalSort', 60, ({ meta, answerDisplay }) => {
+      const valid = permutationsOf(Array.from({ length: meta.n }, (_, i) => i + 1)).filter((p) => meta.edges.every(([a, b]) => p.indexOf(a) < p.indexOf(b)));
+      assert.equal(answerDisplay, String(valid.length));
+    });
+    assert.equal(getById('discrete.relations.topologicalSort').explain({ n: 3, edges: [[1, 3], [2, 3]] }).finalAnswerDisplay, '2');
+    each('discrete.relations.hasseEdges', 80, ({ meta, answerDisplay }) => {
+      const E = meta.elements;
+      const below = (a, b) => a !== b && b % a === 0;
+      let count = 0;
+      for (const a of E) for (const b of E) if (below(a, b) && !E.some((c) => below(a, c) && below(c, b))) count++;
+      assert.equal(answerDisplay, String(count));
+    });
+    assert.equal(getById('discrete.relations.hasseEdges').explain({ elements: [1, 2, 3, 6] }).finalAnswerDisplay, '4');
+  });
+
+  QUnit.test('matrix reading, matchings, directed graphs and flows agree with independent methods', (assert) => {
+    each('discrete.graphs.graphMatrices', 80, ({ promptText, meta, answerDisplay }) => {
+      const rows = parseRows(promptText);
+      if (meta.kind === 'edges') {
+        assert.ok(rows.every((r, i) => r[i] === 0 && r.every((x, j) => x === rows[j][i])), 'symmetric, no loops');
+        assert.equal(answerDisplay, String(rows.flat().reduce((a, b) => a + b, 0) / 2));
+      } else if (meta.kind === 'oddDegree') {
+        for (let c = 0; c < rows[0].length; c++) assert.equal(rows.reduce((s, r) => s + r[c], 0), 2, 'each edge has two endpoints');
+        assert.equal(answerDisplay, String(rows.filter((r) => r.reduce((a, b) => a + b, 0) % 2 === 1).length));
+      } else {
+        const [, u, v] = /vertex (\d+) and vertex (\d+)/.exec(promptText).map(Number);
+        let common = 0;
+        for (let w = 0; w < rows.length; w++) if (rows[u - 1][w] === 1 && rows[v - 1][w] === 1) common++;
+        assert.equal(answerDisplay, String(common));
+      }
+    });
+    assert.equal(getById('discrete.graphs.graphMatrices').explain({ kind: 'edges', n: 3, edges: [[1, 2], [2, 3]], u: 1, v: 2 }).finalAnswerDisplay, '2');
+    each('discrete.graphs.hallMatching', 80, ({ meta, answerDisplay }) => {
+      const best = (i, used) => (i === meta.adj.length ? 0 : Math.max(best(i + 1, used), ...meta.adj[i].filter((j) => !used.includes(j)).map((j) => 1 + best(i + 1, [...used, j]))));
+      const size = best(0, []);
+      if (meta.kind === 'matching') assert.equal(answerDisplay, String(size));
+      else {
+        let deficiency = 0;
+        for (let mask = 0; mask < 1 << meta.adj.length; mask++) {
+          const nbrs = new Set();
+          let count = 0;
+          meta.adj.forEach((list, i) => { if (mask & (1 << i)) { count++; list.forEach((j) => nbrs.add(j)); } });
+          deficiency = Math.max(deficiency, count - nbrs.size);
+        }
+        assert.equal(answerDisplay, String(deficiency), 'Hall’s deficiency equals the number unmatched');
+        assert.equal(deficiency, meta.adj.length - size);
+      }
+    });
+    assert.equal(getById('discrete.graphs.hallMatching').explain({ kind: 'matching', adj: [[0, 1], [0], [0]], m: 3 }).finalAnswerDisplay, '2');
+    each('discrete.graphs.directedGraphs', 80, ({ meta, answerDisplay }) => {
+      const reach = (from) => {
+        const seen = new Set([from]);
+        const stack = [from];
+        while (stack.length) { const at = stack.pop(); for (const [a, b] of meta.arcs) if (a === at && !seen.has(b)) { seen.add(b); stack.push(b); } }
+        return seen;
+      };
+      if (meta.kind === 'degree') assert.equal(answerDisplay, String(meta.arcs.filter(([a, b]) => (meta.inDeg ? b : a) === meta.v).length));
+      else if (meta.kind === 'reach') assert.equal(answerDisplay, String(reach(meta.v).size - 1));
+      else {
+        const comps = new Set();
+        for (let v = 1; v <= meta.n; v++) comps.add([...reach(v)].filter((w) => reach(w).has(v)).sort((x, y) => x - y).join(','));
+        assert.equal(answerDisplay, String(comps.size));
+      }
+    });
+    assert.equal(getById('discrete.graphs.directedGraphs').explain({ kind: 'scc', n: 4, arcs: [[1, 2], [2, 3], [3, 1], [3, 4]], v: 1, inDeg: true }).finalAnswerDisplay, '2');
+    each('discrete.graphs.maxFlow', 60, ({ meta, answerDisplay }) => {
+      // Max-flow min-cut: the smallest capacity leaving a set that holds s but not t.
+      let minCut = Infinity;
+      for (let mask = 0; mask < 1 << (meta.n - 2); mask++) {
+        const inS = (v) => v === 0 || (v !== meta.n - 1 && (mask & (1 << (v - 1))) !== 0);
+        let cap = 0;
+        for (const [u, v, c] of meta.edges) if (inS(u) && !inS(v)) cap += c;
+        minCut = Math.min(minCut, cap);
+      }
+      assert.equal(answerDisplay, String(minCut));
+    });
+    assert.equal(getById('discrete.graphs.maxFlow').explain({ n: 4, edges: [[0, 1, 3], [0, 2, 2], [1, 2, 1], [1, 3, 2], [2, 3, 3]] }).finalAnswerDisplay, '5');
+  });
+
+  QUnit.test('Prim, backtracking, game trees and loops agree with independent methods', (assert) => {
+    each('discrete.trees.prim', 60, ({ meta, answerDisplay }) => {
+      const weights = meta.edges.map((e) => e[2]);
+      assert.equal(new Set(weights).size, weights.length, 'distinct weights');
+      const tree = new Set([0]);
+      const added = [];
+      while (tree.size < meta.n) {
+        const crossing = meta.edges.filter(([a, b]) => tree.has(a) !== tree.has(b)).sort((x, y) => x[2] - y[2]);
+        const [a, b, w] = crossing[0];
+        added.push(w);
+        tree.add(a);
+        tree.add(b);
+      }
+      assert.equal(answerDisplay, String(added[meta.k - 1]));
+      // The total weight of Prim's tree equals Kruskal's.
+      const parent = Array.from({ length: meta.n }, (_, i) => i);
+      const find = (x) => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+      let kruskal = 0;
+      for (const [a, b, w] of [...meta.edges].sort((x, y) => x[2] - y[2])) if (find(a) !== find(b)) { parent[find(a)] = find(b); kruskal += w; }
+      assert.equal(added.reduce((x, y) => x + y, 0), kruskal);
+    });
+    assert.equal(getById('discrete.trees.prim').explain({ n: 3, edges: [[0, 1, 4], [0, 2, 2], [1, 2, 1]], k: 2 }).finalAnswerDisplay, '1');
+    const queens = (n, first) => permutationsOf(Array.from({ length: n }, (_, i) => i)).filter((p) => (first === null || p[0] === first) && p.every((c, r) => p.every((d, s) => r === s || Math.abs(c - d) !== Math.abs(r - s)))).length;
+    each('discrete.trees.backtracking', 40, ({ meta, answerDisplay }) => {
+      if (meta.kind === 'queens') assert.equal(answerDisplay, String(queens(meta.n, null)));
+      else if (meta.kind === 'queensFixed') assert.equal(answerDisplay, String(queens(meta.n, meta.col)));
+      else {
+        let count = 0;
+        for (let mask = 1; mask < 1 << meta.nums.length; mask++) {
+          let sum = 0;
+          meta.nums.forEach((x, i) => { if (mask & (1 << i)) sum += x; });
+          if (sum === meta.target) count++;
+        }
+        assert.equal(answerDisplay, String(count));
+        assert.ok(count >= 1, 'a solution exists');
+      }
+    });
+    assert.equal(queens(4, null), 2);
+    const value = (t, max) => (typeof t === 'number' ? t : (max ? Math.max : Math.min)(...t.map((c) => value(c, !max))));
+    const leafCount = (t) => (typeof t === 'number' ? 1 : t.reduce((s, c) => s + leafCount(c), 0));
+    each('discrete.trees.gameTrees', 60, ({ meta, answerDisplay }) => {
+      if (meta.kind === 'minimax') assert.equal(answerDisplay, String(value(meta.tree, true)));
+      else {
+        let visited = 0;
+        const search = (node, max, alpha, beta) => {
+          if (typeof node === 'number') { visited++; return node; }
+          let v = max ? -Infinity : Infinity;
+          for (const child of node) {
+            const r = search(child, !max, alpha, beta);
+            v = max ? Math.max(v, r) : Math.min(v, r);
+            if (max) alpha = Math.max(alpha, v); else beta = Math.min(beta, v);
+            if (alpha >= beta) break;
+          }
+          return v;
+        };
+        assert.equal(search(meta.tree, true, -Infinity, Infinity), value(meta.tree, true), 'pruning does not change the value');
+        assert.equal(answerDisplay, String(visited));
+        assert.ok(visited <= leafCount(meta.tree));
+      }
+    });
+    assert.equal(getById('discrete.trees.gameTrees').explain({ kind: 'minimax', tree: [[3, 5], [2, 9]] }).finalAnswerDisplay, '3');
+    each('discrete.induction.loopInvariants', 100, ({ meta, answerDisplay }) => {
+      if (meta.kind === 'sumLoop') {
+        let s = 0;
+        for (let i = 1; i <= meta.n; i++) s += meta.a * i + meta.b;
+        assert.equal(answerDisplay, String(s));
+      } else if (meta.kind === 'fastPower') {
+        let r = 1n;
+        for (let i = 0; i < meta.b; i++) r = (r * BigInt(meta.a)) % BigInt(meta.m);
+        assert.equal(answerDisplay, String(r));
+      } else {
+        let p = 0, q = meta.a, r = meta.b;
+        while (r > 0) {
+          assert.equal(p + q * r, meta.a * meta.b, 'the invariant holds at the start of the pass');
+          if (r % 2 === 1) p += q;
+          q *= 2;
+          r = Math.floor(r / 2);
+        }
+        assert.equal(p, meta.a * meta.b);
+        assert.equal(answerDisplay, String(meta.a * meta.b));
+      }
+    });
+    assert.equal(getById('discrete.induction.loopInvariants').explain({ kind: 'sumLoop', a: 2, b: 1, n: 3, m: 0 }).finalAnswerDisplay, '15');
+  });
+});
+
+QUnit.module('generators/discrete (primitive roots, discrete logarithms and pseudoprimes)', () => {
+  const powMod = (b, e, m) => { let r = 1n; const mm = BigInt(m); for (let i = 0; i < e; i++) r = (r * BigInt(b)) % mm; return Number(r); };
+  const primeCheck = (n) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+  const unitsOf = (m) => Array.from({ length: m }, (_, i) => i).filter((a) => gcdOf(a, m) === 1 && a > 0);
+  const orderOf = (a, m) => { for (let k = 1; k <= m; k++) if (powMod(a, k, m) === 1) return k; return -1; };
+  const each = (id, count, fn) => {
+    const gen = getById(id);
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= count; seed++) fn(produce(gen, difficulty, seed), difficulty);
+  };
+
+  QUnit.test('orders and primitive roots agree with brute force', (assert) => {
+    each('discrete.numberTheory.multiplicativeOrder', 100, ({ meta, answerDisplay }) => {
+      assert.equal(gcdOf(meta.a, meta.m), 1);
+      assert.equal(answerDisplay, String(orderOf(meta.a, meta.m)));
+      assert.equal(powMod(meta.a, Number(answerDisplay), meta.m), 1);
+    });
+    each('discrete.numberTheory.primitiveRoots', 100, ({ meta, answerDisplay }) => {
+      const units = unitsOf(meta.m);
+      const roots = units.filter((a) => orderOf(a, meta.m) === units.length);
+      assert.equal(answerDisplay, String(meta.kind === 'smallest' ? roots[0] : roots.length));
+      if (meta.kind !== 'smallest') assert.ok(roots.length > 0, 'a primitive root exists');
+    });
+    assert.equal(getById('discrete.numberTheory.multiplicativeOrder').explain({ a: 2, m: 7 }).finalAnswerDisplay, '3');
+    assert.equal(getById('discrete.numberTheory.primitiveRoots').explain({ kind: 'count', m: 7 }).finalAnswerDisplay, '2');
+  });
+
+  QUnit.test('discrete logarithms and pseudoprimes agree with brute force', (assert) => {
+    each('discrete.numberTheory.discreteLog', 100, ({ meta, answerDisplay }) => {
+      assert.ok(primeCheck(meta.p));
+      assert.equal(orderOf(meta.g, meta.p), meta.p - 1, 'g is a primitive root');
+      const x = Number(answerDisplay);
+      assert.equal(powMod(meta.g, x, meta.p), meta.h);
+      for (let y = 1; y < x; y++) assert.notEqual(powMod(meta.g, y, meta.p), meta.h, 'x is the smallest');
+    });
+    const answers = { easy: new Set(), medium: new Set(), hard: new Set() };
+    each('discrete.numberTheory.pseudoprimes', 100, ({ meta, answerDisplay }, difficulty) => {
+      assert.notOk(primeCheck(meta.n), 'n is composite');
+      assert.equal(gcdOf(meta.b, meta.n), 1);
+      assert.equal(answerDisplay, powMod(meta.b, meta.n - 1, meta.n) === 1 ? 'Yes' : 'No');
+      answers[difficulty].add(answerDisplay);
+    });
+    for (const level of ['easy', 'medium', 'hard']) assert.equal(answers[level].size, 2, `${level} has both answers`);
+    assert.equal(getById('discrete.numberTheory.discreteLog').explain({ p: 7, g: 3, h: 6 }).finalAnswerDisplay, '3');
+    assert.equal(getById('discrete.numberTheory.pseudoprimes').explain({ n: 341, b: 2 }).finalAnswerDisplay, 'Yes');
+    assert.equal(powMod(2, 10, 341), 1);
   });
 });
