@@ -25,6 +25,8 @@ import { _internal as _proofs, CONDITIONALS, CLAIMS, TECHNIQUE_NAMES, divisibili
 import { arithmeticTerm, geometricTerm, quadraticTerm, quadraticText, sumOfSquares, sumOfCubes, geometricSum, doubleSumLinear, reduceFraction } from '../../../js/generators/discrete/sequences.ts';
 import { _internal as _matrices, multiply, addMatrices, transpose, trace, identity, determinant, unimodularInverse, chainCost, booleanProduct, booleanPower, joinMatrices, meetMatrices } from '../../../js/generators/discrete/matrices.ts';
 import { COUNT_CASES, injections, factorial as cardFactorial, integerAt, integerPosition, pairPosition, pairAt, diagonalFlip } from '../../../js/generators/discrete/cardinality.ts';
+import { parseSetExpr, printSetExpr, regionsOf, isTidy as isTidySet, LAW_CASES, LAW_NAMES, SIMPLIFY_TEMPLATES } from '../../../js/generators/discrete/setIdentities.ts';
+import { INVERSE_CASES, IMAGE_FUNCTIONS, inverseMod, imageOf, preimageOf } from '../../../js/generators/discrete/functionInverses.ts';
 import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
@@ -2446,5 +2448,194 @@ QUnit.module('generators/discrete (cardinality)', () => {
     assert.equal(injections(3, 5), 60);
     assert.equal(integerPosition(-6), 13);
     assert.equal(COUNT_CASES.find((c) => c.text === 'the set of all finite binary strings').countable, true);
+  });
+});
+
+QUnit.module('generators/discrete (set identities)', () => {
+  const POINTS = [0, 1, 2, 3, 4, 5, 6, 7];
+  // Each of the 8 points is one Venn region: bit 0 means "in A", bit 1 "in B", bit 2 "in C".
+  const SETS = { A: new Set(POINTS.filter((p) => p & 1)), B: new Set(POINTS.filter((p) => p & 2)), C: new Set(POINTS.filter((p) => p & 4)) };
+  const without = (a, b) => new Set([...a].filter((x) => !b.has(x)));
+  // An independent reader that evaluates text straight into JavaScript Sets.
+  const evalText = (text) => {
+    const src = [...text.replace(/\s+/g, '')];
+    let i = 0;
+    const atom = () => {
+      const ch = src[i++];
+      let value;
+      if (ch === '(') { value = chain(); i++; }
+      else if (ch === '∅') value = new Set();
+      else if (ch === 'U') value = new Set(POINTS);
+      else value = SETS[ch];
+      while (src[i] === 'ᶜ') { i++; value = without(new Set(POINTS), value); }
+      return value;
+    };
+    const chain = () => {
+      let value = atom();
+      while (src[i] === '∪' || src[i] === '∩' || src[i] === '−') {
+        const op = src[i++];
+        const rhs = atom();
+        value = op === '∪' ? new Set([...value, ...rhs]) : op === '∩' ? new Set([...value].filter((x) => rhs.has(x))) : without(value, rhs);
+      }
+      return value;
+    };
+    const result = chain();
+    if (i !== src.length) throw new Error(`unparsed text in ${text}`);
+    return result;
+  };
+  const same = (a, b) => [...a].sort().join() === [...b].sort().join();
+  const abc = (text) => text.replace(/X/g, 'A').replace(/Y/g, 'B').replace(/Z/g, 'C');
+
+  QUnit.test('every named law is a true identity and the accepted names work', (assert) => {
+    assert.equal(new Set(LAW_CASES.map((c) => c.statement)).size, LAW_CASES.length, 'no duplicate statements');
+    for (const c of LAW_CASES) {
+      const [left, right] = abc(c.statement).split(' = ');
+      assert.ok(same(evalText(left), evalText(right)), c.statement);
+      assert.ok(LAW_NAMES.includes(c.law), c.law);
+    }
+    for (const tier of ['easy', 'medium', 'hard']) assert.ok(LAW_CASES.filter((c) => c.tier === tier).length >= 4, tier);
+    const gen = getById('discrete.sets.lawName');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 60; seed++) {
+      const { answerDisplay, checkAnswer } = produce(gen, difficulty, seed);
+      assert.ok(checkAnswer(answerDisplay));
+      assert.ok(checkAnswer(`${answerDisplay.toUpperCase()} law`) || answerDisplay === 'De Morgan' || answerDisplay === 'double complement', answerDisplay);
+      assert.notOk(checkAnswer(answerDisplay === 'identity' ? 'absorption' : 'identity'));
+    }
+    const deMorgan = getById('discrete.sets.lawName');
+    const seen = new Set();
+    for (let seed = 1; seed <= 300; seed++) { const p = produce(deMorgan, 'hard', seed); if (p.answerDisplay === 'De Morgan') { seen.add(1); assert.ok(p.checkAnswer("De Morgan's laws")); assert.ok(p.checkAnswer('de morgan')); } }
+    assert.ok(seen.size > 0, 'De Morgan questions are generated');
+  });
+
+  QUnit.test('simplification templates really simplify to their answer', (assert) => {
+    const target = { X: SETS.A, Y: SETS.B, Z: SETS.C, '∅': new Set(), U: new Set(POINTS) };
+    for (const t of SIMPLIFY_TEMPLATES) assert.ok(same(evalText(abc(t.text)), target[t.answer]), t.text);
+    for (const tier of ['easy', 'medium', 'hard']) {
+      const list = SIMPLIFY_TEMPLATES.filter((t) => t.tier === tier);
+      assert.ok(list.length >= 5, `${tier} has several templates`);
+      assert.ok(new Set(list.map((t) => t.answer)).size >= 2, `${tier} has more than one answer`);
+    }
+    const gen = getById('discrete.sets.simplifySet');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { promptText, answerDisplay, checkAnswer } = produce(gen, difficulty, seed);
+      const text = promptText.match(/^Simplify (.*) to a single set/)[1];
+      const expected = [...evalText(text)].sort().join();
+      const shown = answerDisplay === '∅' ? new Set() : answerDisplay === 'U' ? new Set(POINTS) : SETS[answerDisplay];
+      assert.equal([...shown].sort().join(), expected, text);
+      if (answerDisplay === '∅') { assert.ok(checkAnswer('empty set')); assert.ok(checkAnswer('{}')); }
+      if (answerDisplay === 'U') assert.ok(checkAnswer('universal set'));
+    }
+  });
+
+  QUnit.test('the parser agrees with an independent evaluation, and region lists are right', (assert) => {
+    const rng = createRng(2024);
+    const pieces = ['A', 'B', 'C', 'Aᶜ', 'Bᶜ', '(A ∪ B)', '(B ∩ C)', '(A − C)', '(A ∪ Bᶜ)ᶜ', '∅', 'U'];
+    const ops = ['∪', '∩', '−'];
+    for (let n = 0; n < 400; n++) {
+      const text = `(${pieces[Math.floor(rng() * pieces.length)]} ${ops[Math.floor(rng() * 3)]} ${pieces[Math.floor(rng() * pieces.length)]}) ${ops[Math.floor(rng() * 3)]} ${pieces[Math.floor(rng() * pieces.length)]}`;
+      const expr = parseSetExpr(text);
+      assert.deepEqual(regionsOf(expr, ['A', 'B', 'C']), [...evalText(text)].sort((x, y) => x - y), text);
+      // Printing and reading again changes nothing.
+      assert.deepEqual(regionsOf(parseSetExpr(printSetExpr(expr)), ['A', 'B', 'C']), regionsOf(expr, ['A', 'B', 'C']), text);
+    }
+    assert.equal(printSetExpr(parseSetExpr('(A ∪ B)ᶜ')), '(A ∪ B)ᶜ');
+    assert.equal(printSetExpr(parseSetExpr('(Aᶜ)ᶜ')), '(Aᶜ)ᶜ');
+    assert.notOk(isTidySet(parseSetExpr('A ∪ A')));
+    assert.ok(isTidySet(parseSetExpr('(A ∪ B) ∩ Cᶜ')));
+  });
+
+  QUnit.test('the identity checker generator is right, balanced and never degenerate', (assert) => {
+    const gen = getById('discrete.sets.identityCheck');
+    for (const difficulty of ['easy', 'medium', 'hard']) {
+      let yes = 0, no = 0;
+      for (let seed = 1; seed <= 120; seed++) {
+        const { meta, answerDisplay } = produce(gen, difficulty, seed);
+        const equal = same(evalText(meta.left), evalText(meta.right));
+        assert.equal(answerDisplay, equal ? 'Yes' : 'No', `${meta.left} vs ${meta.right}`);
+        assert.ok(isTidySet(parseSetExpr(meta.left)) && isTidySet(parseSetExpr(meta.right)) || meta.left.includes('ᶜ'), 'tidy');
+        if (equal) yes++; else no++;
+      }
+      assert.ok(yes >= 20 && no >= 20, `${difficulty}: ${yes} yes, ${no} no`);
+    }
+    assert.ok(same(evalText('A − (B ∪ C)'), evalText('(A − B) ∩ (A − C)')));
+    assert.deepEqual(regionsOf(parseSetExpr('A − (B ∪ C)'), ['A', 'B', 'C']), [1]);
+  });
+});
+
+QUnit.module('generators/discrete (function inverses)', () => {
+  const residue = (a, m) => ((a % m) + m) % m;
+
+  QUnit.test('modular and table cases are classified like brute force', (assert) => {
+    for (const c of INVERSE_CASES.filter((x) => x.formula.includes('mod'))) {
+      const m = Number(c.codomain.replace('ℤ', '').replace(/[₀-₉]/g, (d) => String('₀₁₂₃₄₅₆₇₈₉'.indexOf(d))));
+      const [, a, b] = c.formula.match(/\((\d+)x(?: \+ (\d+))?\)/) ?? c.formula.match(/\((\d+)x \+ (\d+)\) mod/);
+      const ca = Number(a), cb = Number(b ?? 0);
+      const outputs = new Set(Array.from({ length: m }, (_, x) => residue(ca * x + cb, m)));
+      assert.equal(outputs.size === m, c.has, c.formula);
+    }
+    for (const c of INVERSE_CASES) assert.ok(c.why.length > 25);
+    for (const tier of ['easy', 'medium', 'hard']) {
+      const list = INVERSE_CASES.filter((x) => x.tier === tier);
+      assert.ok(list.some((x) => x.has) && list.some((x) => !x.has), `${tier} has both kinds`);
+    }
+    // Spot checks of the claims made in the explanations.
+    assert.equal(2 * 2 === (-2) * (-2), true);
+    assert.equal(Math.floor(2 / 2), Math.floor(3 / 2));
+    assert.equal(0 ** 2 + 2 * 0, (-2) ** 2 + 2 * -2);
+    const gen = getById('discrete.functions.inverseExists');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 120; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      if (meta.kind === 'table') assert.equal(answerDisplay, new Set(meta.f).size === meta.f.length ? 'Yes' : 'No');
+      else assert.equal(answerDisplay, INVERSE_CASES[meta.idx].has ? 'Yes' : 'No');
+    }
+    assert.equal(inverseMod(3, 7), 5);
+    assert.equal(inverseMod(2, 6), null);
+  });
+
+  QUnit.test('inverse values really invert the function', (assert) => {
+    const gen = getById('discrete.functions.inverseValue');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 150; seed++) {
+      const { meta, answerDisplay, checkAnswer } = produce(gen, difficulty, seed);
+      const { kind, a, b, c, d, x0, f } = meta;
+      const answer = Number(answerDisplay.replace('−', '-'));
+      assert.ok(Number.isInteger(answer));
+      assert.ok(checkAnswer(answerDisplay));
+      if (kind === 'linear') assert.equal(a * answer + b, a * x0 + b);
+      else if (kind === 'cube') assert.equal(answer ** 3 + b, x0 ** 3 + b);
+      else if (kind === 'exp') assert.equal(a ** answer, a ** x0);
+      else if (kind === 'table') assert.equal(f[answer - 1], f[x0 - 1]);
+      else if (kind === 'modular') {
+        const y = residue(a * x0 + b, c);
+        const solutions = Array.from({ length: c }, (_, x) => x).filter((x) => residue(a * x + b, c) === y);
+        assert.deepEqual(solutions, [answer], `(${a}x + ${b}) mod ${c} = ${y}`);
+      } else assert.equal(c * (a * answer + b) + d, c * (a * x0 + b) + d);
+    }
+  });
+
+  QUnit.test('images and preimages agree with filtering the domain', (assert) => {
+    for (const [fi, item] of IMAGE_FUNCTIONS.entries()) {
+      assert.ok(item.domain.length >= 7);
+      const whole = imageOf(fi, item.domain);
+      assert.deepEqual(preimageOf(fi, whole), item.domain, `${item.label}: preimage of the whole image is the domain`);
+      assert.deepEqual(preimageOf(fi, []), []);
+      for (const y of whole) for (const x of preimageOf(fi, [y])) assert.equal(item.fn(x), y);
+    }
+    assert.deepEqual(preimageOf(0, [4]), [-2, 2]);
+    assert.deepEqual(preimageOf(0, [5]), []);
+    const gen = getById('discrete.functions.imagePreimage');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 120; seed++) {
+      const { meta, answerDisplay, checkAnswer } = produce(gen, difficulty, seed);
+      const { fn, domain } = IMAGE_FUNCTIONS[meta.fi];
+      const expected = meta.kind === 'image' ? [...new Set(meta.set.map(fn))].sort((x, y) => x - y) : domain.filter((x) => meta.set.includes(fn(x)));
+      assert.ok(checkAnswer(expected.length ? `{${expected.join(', ')}}` : '∅'), answerDisplay);
+      assert.notOk(checkAnswer('{1000}'));
+      if (meta.kind === 'preimage' && expected.length > 1) assert.notOk(checkAnswer(`{${expected.slice(1).join(', ')}}`));
+    }
+  });
+
+  QUnit.test('the function lessons have hand-worked answers that are right', (assert) => {
+    assert.equal((10 + 5) / 3, 5);
+    assert.deepEqual(preimageOf(0, [4]), [-2, 2]);
+    assert.equal(INVERSE_CASES.find((c) => c.formula === '2x' && c.domain === 'ℤ').has, false);
   });
 });

@@ -1,7 +1,7 @@
 // Tutorial lessons for the Discrete Mathematics course, in the same shape as the
 // grade lessons in lessons.js: text, worked examples and checkpoints. Each
 // checkpoint reuses its lesson's generator, so practice is scored exactly as it is in the Quiz.
-// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13, sections 1.7 and 1.8, and sections 2.4, 2.5 and 2.6.
+// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13, sections 1.7 and 1.8, sections 2.4, 2.5 and 2.6, and the set-identity and function-inverse lessons.
 
 export type LessonBlock =
   | { type: 'text'; heading: string; body: string[] }
@@ -3268,6 +3268,179 @@ export const DISCRETE_LESSONS: Lesson[] = [
       { type: 'checkpoint', difficulty: 'easy', intro: 'Positions in the list of integers.' },
       { type: 'checkpoint', difficulty: 'medium', intro: 'Positions in the list of pairs.' },
       { type: 'checkpoint', difficulty: 'hard', intro: 'Build a string that is not on the list.' },
+    ],
+  },
+  {
+    id: 'discrete-setLaws',
+    grade: GRADE,
+    topic: 'sets',
+    generatorId: 'discrete.sets.lawName',
+    title: 'The Laws of Set Algebra',
+    summary: 'The named identities that let you rewrite set expressions.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Set Identities',
+        body: [
+          'A set identity is an equation between set expressions that is true no matter which sets are used. They mirror the laws of logic, with ∪ in the place of ∨ and ∩ in the place of ∧. Here U is the universal set and Aᶜ is the complement of A.',
+          'Laws for a single set:\n- Identity: A ∪ ∅ = A and A ∩ U = A.\n- Domination: A ∪ U = U and A ∩ ∅ = ∅.\n- Idempotent: A ∪ A = A and A ∩ A = A.\n- Complement: A ∪ Aᶜ = U and A ∩ Aᶜ = ∅.\n- Double complement: (Aᶜ)ᶜ = A.',
+          'Laws for rearranging:\n- Commutative: A ∪ B = B ∪ A and A ∩ B = B ∩ A.\n- Associative: (A ∪ B) ∪ C = A ∪ (B ∪ C), and the same for ∩.\n- Distributive: A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C) and A ∪ (B ∩ C) = (A ∪ B) ∩ (A ∪ C).',
+          'Laws that remove or flip parts:\n- De Morgan: (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ and (A ∩ B)ᶜ = Aᶜ ∪ Bᶜ.\n- Absorption: A ∪ (A ∩ B) = A and A ∩ (A ∪ B) = A.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Naming a Law',
+        prompt: 'Which law does X ∩ (X ∪ Y) = X illustrate?',
+        steps: ['The left side is X combined with a larger set X ∪ Y that contains X.', 'The extra part is absorbed, so this is the absorption law.'],
+        answerDisplay: 'absorption',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Identity, domination, idempotent and commutative laws.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Add the complement, associative and absorption laws.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Distributive and De Morgan, and laws applied to compound sets.' },
+    ],
+  },
+  {
+    id: 'discrete-identityCheck',
+    grade: GRADE,
+    topic: 'sets',
+    generatorId: 'discrete.sets.identityCheck',
+    title: 'Proving or Refuting a Set Identity',
+    summary: 'Using Venn regions to decide whether two set expressions always agree.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'The Region Method',
+        body: [
+          'Two set expressions are equal for all sets exactly when they contain the same Venn regions. With three sets A, B and C there are 8 regions. Name each region by the sets that contain it: {A, C} is inside A and C but outside B, and {} is outside all three.',
+          'To test an identity:\n- Work out which regions the left side contains.\n- Work out which regions the right side contains.\n- If the lists are identical, the identity holds for all sets.\n- If a region is on only one side, the identity fails. An element in that region is a counterexample.',
+          'These facts make the work easier: X − Y = X ∩ Yᶜ, and De Morgan’s laws turn a complement of a ∪ or ∩ into the other operation on complements.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Checking an Identity',
+        prompt: 'Is A − (B ∪ C) = (A − B) ∩ (A − C) true for all sets A, B and C?',
+        steps: ['A − (B ∪ C) is the part of A outside both B and C, so it is the region {A} only.', '(A − B) ∩ (A − C) is the part of A outside B and also outside C, which is again {A}. The sides match, so the identity holds.'],
+        answerDisplay: 'Yes',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Two sets, four regions.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Three sets, eight regions.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Longer expressions. Many pairs are close but not equal.' },
+    ],
+  },
+  {
+    id: 'discrete-simplifySets',
+    grade: GRADE,
+    topic: 'sets',
+    generatorId: 'discrete.sets.simplifySet',
+    title: 'Simplifying Set Expressions',
+    summary: 'Using the laws, step by step, to collapse an expression to one set.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Simplifying with the Laws',
+        body: [
+          'To simplify, look for pieces the laws can remove:\n- X ∩ Xᶜ = ∅ and X ∪ Xᶜ = U.\n- X ∪ ∅ = X and X ∩ U = X.\n- Absorption: X ∪ (X ∩ Y) = X.\n- X − Y = X ∩ Yᶜ, which turns a difference into an intersection.',
+          'When two terms share a part, factor it out with the distributive law: (X ∩ Y) ∪ (X ∩ Z) = X ∩ (Y ∪ Z). When a complement sits outside a ∪ or ∩, push it inward with De Morgan’s laws. Repeat until only one set (or ∅ or U) is left. If you want to check the answer, use the Venn-region method from the previous lesson.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Factoring Out a Common Set',
+        prompt: 'Simplify (A ∪ B) ∩ (A ∪ Bᶜ) to a single set.',
+        steps: ['Both parts contain A, so by the distributive law the set is A ∪ (B ∩ Bᶜ).', 'B ∩ Bᶜ = ∅, so the set is A ∪ ∅ = A.'],
+        answerDisplay: 'A',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Absorption, complement and identity laws.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Factoring with the distributive law, and De Morgan’s laws.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Three sets. Treat a compound part such as Y ∪ Z as a single block.' },
+    ],
+  },
+  {
+    id: 'discrete-inverseExists',
+    grade: GRADE,
+    topic: 'functions',
+    generatorId: 'discrete.functions.inverseExists',
+    title: 'When a Function Has an Inverse',
+    summary: 'Invertible means one-to-one and onto, and the domain matters.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Invertible Functions',
+        body: [
+          'A function f from A to B has an inverse function f⁻¹ from B to A exactly when f is a bijection, that is, both one-to-one and onto. Then f⁻¹(y) is the unique x with f(x) = y, and f⁻¹(f(x)) = x for all x.',
+          'To decide:\n- To test one-to-one, look for two different inputs with the same output.\n- To test onto, look for an element of the codomain that is never an output.\n- The domain and codomain are part of the function. f(x) = x² is not invertible on ℝ, but it is on the non-negative reals.',
+          'For a table with n inputs and n possible outputs, one-to-one is enough: if all n outputs are different, every value is used. For f(x) = (ax + b) mod m on {0, …, m − 1}, f is a bijection exactly when gcd(a, m) = 1.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Not Onto',
+        prompt: 'Let f: ℤ → ℤ be defined by f(x) = 2x. Does f have an inverse function?',
+        steps: ['f(x) = 2x is always even, so odd integers such as 1 are never outputs.', 'f is not onto, so it is not a bijection and has no inverse.'],
+        answerDisplay: 'No',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Linear, cubic and quadratic functions on ℤ and ℝ.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'The domain and codomain change the answer.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Residues mod m, and tables of values.' },
+    ],
+  },
+  {
+    id: 'discrete-inverseValue',
+    grade: GRADE,
+    topic: 'functions',
+    generatorId: 'discrete.functions.inverseValue',
+    title: 'Computing an Inverse',
+    summary: 'Evaluating f⁻¹(y) by solving f(x) = y, and undoing compositions.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Solving for the Input',
+        body: [
+          'To find f⁻¹(y), solve the equation f(x) = y for x. For f(x) = ax + b the answer is x = (y − b)/a. For f(x) = x³ + k, x is the cube root of y − k. For f(x) = bˣ, x is the logarithm of y to base b.',
+          'For f(x) = (ax + b) mod m, first undo the addition: ax ≡ y − b (mod m). Then multiply by the inverse of a mod m, the number t with a·t ≡ 1 (mod m): x ≡ t(y − b) (mod m).',
+          'The inverse of a composition reverses the order: (g ∘ f)⁻¹ = f⁻¹ ∘ g⁻¹, so you undo g first and then f. For tables, read the table backwards.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Linear Inverse',
+        prompt: 'f(x) = 3x − 5 is a one-to-one function from ℝ to ℝ. What is f⁻¹(10)?',
+        steps: ['Solve 10 = 3x − 5: 3x = 15.', 'So x = 5, and f⁻¹(10) = 5.'],
+        answerDisplay: '5',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Linear functions and tables.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Cubes and exponentials.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Modular functions and compositions.' },
+    ],
+  },
+  {
+    id: 'discrete-imagePreimage',
+    grade: GRADE,
+    topic: 'functions',
+    generatorId: 'discrete.functions.imagePreimage',
+    title: 'Images and Preimages of Sets',
+    summary: 'The set of outputs of a set of inputs, and the set of inputs behind a set of outputs.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'f(S) and f⁻¹(T)',
+        body: [
+          'For a function f from A to B:\n- The image of a subset S of A is f(S) = {f(x) : x in S}, the set of outputs. List each value once.\n- The preimage of a subset T of B is f⁻¹(T) = {x in A : f(x) is in T}, the set of inputs whose output lies in T.',
+          'The preimage notation f⁻¹(T) is used even when f has no inverse function. The preimage of one value can have several elements (for f(x) = x² on {−3, …, 3} the preimage of {4} is {−2, 2}) or be empty (the preimage of {5} is ∅).',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Preimage',
+        prompt: 'Let f(x) = x² on the domain {−3, −2, −1, 0, 1, 2, 3}. What is f⁻¹({4})?',
+        steps: ['Find every input in the domain whose square is 4.', 'Both 2 and −2 work, so f⁻¹({4}) = {−2, 2}.'],
+        answerDisplay: '{-2, 2}',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Find the image of a set.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Find the preimage of a set of outputs.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Mod, floor and ceiling. Some values may have no preimage.' },
     ],
   },
 ];
