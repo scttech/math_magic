@@ -8,6 +8,7 @@ import { topicLabel } from '../app/topicLabels.js';
 import { getActiveProfileId } from '../core/profileStore.js';
 import { recordCheckpointCorrect } from '../core/lessonProgress.js';
 import { renderVisual } from '../charts/renderVisual.js';
+import { mountGraphSandbox } from '../simulations/graphSandbox.ts';
 import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.js';
 import { pickGoodCelebration, showCelebration } from '../app/celebrations.js';
 
@@ -200,6 +201,14 @@ function renderCheckpointBlock(lesson, block, blockIndex, onCorrect) {
   return section;
 }
 
+function renderSimulationBlock(simulation) {
+  const section = document.createElement('section');
+  section.className = 'lesson-block lesson-simulation card screen-only';
+  section.innerHTML = `<h2>Try It: ${escapeHtml(simulation.heading)}</h2><p>${escapeHtml(simulation.caption)}</p><div class="gs-mount"></div>`;
+  if (simulation.kind === 'graph') mountGraphSandbox(section.querySelector('.gs-mount'), simulation.config);
+  return section;
+}
+
 function renderLesson(lesson) {
   els.backLink.href = `learn-topic.html?grade=${encodeURIComponent(lesson.grade)}&topic=${encodeURIComponent(lesson.topic)}`;
   els.title.textContent = lesson.title;
@@ -236,6 +245,7 @@ function renderLesson(lesson) {
     else if (block.type === 'checkpoint') el = renderCheckpointBlock(lesson, block, blockIndex, () => maybeCelebrate(blockIndex));
     else return;
     els.blocksContainer.appendChild(el);
+    if (lesson.simulation && blockIndex === (lesson.simulation.after ?? 0)) els.blocksContainer.appendChild(renderSimulationBlock(lesson.simulation));
   });
 
   els.blocksContainer.appendChild(cta);

@@ -1677,3 +1677,30 @@ input[type='number'] {
   outline: 2px solid var(--color-primary-dark);
   outline-offset: 1px;
 }
+
+/* Graph sandbox (interactive lesson widget) */
+.gs { display: block; }
+.gs-toolbar, .gs-algo { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin-bottom: 0.75rem; }
+.gs-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.gs-tool[aria-pressed='true'] { background: var(--color-primary); color: #fff; }
+.gs-check { display: inline-flex; align-items: center; gap: 0.3rem; }
+.gs-canvas { width: 100%; max-width: 720px; height: auto; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); touch-action: none; display: block; }
+.gs-edge { stroke: #7a7a86; stroke-width: 2.5; }
+.gs-edge.gs-tree { stroke: var(--color-success); stroke-width: 5; }
+.gs-edge.gs-rejected { stroke: var(--color-error); stroke-dasharray: 6 5; }
+.gs-edge-hit { stroke: transparent; stroke-width: 16; cursor: pointer; }
+.gs-arrow-head { fill: #7a7a86; }
+.gs-weight-bg { fill: var(--color-surface); stroke: var(--color-border); }
+.gs-weight { font-size: 13px; font-weight: 700; fill: var(--color-text); }
+.gs-node circle { fill: #fff; stroke: var(--color-primary-dark); stroke-width: 2.5; cursor: grab; }
+.gs-node text { font-size: 15px; font-weight: 700; fill: var(--color-primary-dark); pointer-events: none; }
+.gs-node.gs-visited circle { fill: #cfe8d8; stroke: var(--color-success); }
+.gs-node.gs-current circle { fill: #ffe9a8; stroke: #c58a00; stroke-width: 4; }
+.gs-node.gs-selected circle { stroke: var(--color-error); stroke-width: 4; }
+.gs-empty { fill: var(--color-text-muted); font-size: 15px; }
+.gs-step-text { font-weight: 600; min-height: 1.5em; }
+.gs-info, .gs-props { line-height: 1.6; padding-left: 1.25rem; }
+.gs-table { border-collapse: collapse; margin: 0.5rem 0; }
+.gs-table th, .gs-table td { border: 1px solid var(--color-border); padding: 0.25rem 0.6rem; text-align: center; min-width: 1.8rem; }
+.gs-table th { background: var(--color-bg); }
+.gs-table td.gs-nonzero { background: #e6edff; font-weight: 700; }

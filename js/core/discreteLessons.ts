@@ -8,6 +8,15 @@ export type LessonBlock =
   | { type: 'example'; heading: string; prompt: string; steps: string[]; answerDisplay: string }
   | { type: 'checkpoint'; difficulty: string; intro: string };
 
+/** An interactive widget shown inside a lesson (after the block at `after`, default the first). */
+export interface LessonSimulation {
+  kind: 'graph';
+  heading: string;
+  caption: string;
+  after?: number;
+  config: { preset?: string; directed?: boolean; weighted?: boolean; algorithms?: string[] };
+}
+
 export interface Lesson {
   id: string;
   grade: string;
@@ -15,6 +24,7 @@ export interface Lesson {
   generatorId: string;
   title: string;
   summary: string;
+  simulation?: LessonSimulation;
   blocks: LessonBlock[];
 }
 
@@ -1871,6 +1881,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.graphs.degreesAndHandshake',
     title: 'Graphs and Degrees',
     summary: 'The vocabulary of graphs, the handshake theorem, and when a list of degrees can come from a real graph.',
+    simulation: {
+      kind: 'graph',
+      heading: 'Build a graph and check the handshake theorem',
+      caption: 'Add and delete vertices and edges. The degrees, and the check that they add to twice the number of edges, update as you draw.',
+      config: { preset: 'house', algorithms: ['bfs'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -1907,6 +1923,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.graphs.connectivity',
     title: 'Connectivity and Paths',
     summary: 'Components, shortest paths measured in edges, and the edges that hold a graph together.',
+    simulation: {
+      kind: 'graph',
+      heading: 'Components and searches',
+      caption: 'Click Step to watch breadth-first or depth-first search spread through one component. Delete an edge and see how the component count changes.',
+      config: { preset: 'twoParts', algorithms: ['bfs', 'dfs'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -1948,6 +1970,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.graphs.eulerHamilton',
     title: 'Euler and Hamilton Circuits',
     summary: 'Tracing every edge once, versus visiting every vertex once.',
+    simulation: {
+      kind: 'graph',
+      heading: 'Euler paths and circuits',
+      caption: 'Add or delete edges and watch the Euler status change. A circuit needs every degree even; a path allows exactly two odd degrees.',
+      config: { preset: 'house', algorithms: ['dfs'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -1981,6 +2009,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.graphs.coloring',
     title: 'Bipartite Graphs and Coloring',
     summary: 'Assigning colors so that neighbors differ, and the fewest colors that can do it.',
+    simulation: {
+      kind: 'graph',
+      heading: 'Bipartite or not?',
+      caption: 'Switch to the 5-cycle, then add a chord or remove an edge. The page reports whether the graph can be 2-coloured, which happens exactly when it has no odd cycle.',
+      config: { preset: 'cycle5', algorithms: ['bfs'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -2017,6 +2051,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.graphs.shortestPath',
     title: "Shortest Paths: Dijkstra's Algorithm",
     summary: 'Finding the cheapest route through a graph whose edges have weights.',
+    simulation: {
+      kind: 'graph',
+      heading: 'Run Dijkstra’s algorithm',
+      caption: 'Press Step to finalize one vertex at a time. Use Edit weight to change an edge and see how the shortest distances change.',
+      config: { preset: 'weighted', weighted: true, algorithms: ['dijkstra'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -2103,6 +2143,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.trees.treeFacts',
     title: 'Trees and Their Properties',
     summary: 'Connected graphs with no cycles, and counting edges, vertices, leaves and height.',
+    simulation: {
+      kind: 'graph',
+      heading: 'Trees and cycles',
+      caption: 'Starting from the path, add an edge and see a cycle appear, or delete an edge and see the graph split. A tree on n vertices always has n − 1 edges.',
+      config: { preset: 'path5', algorithms: ['bfs', 'dfs'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -2196,6 +2242,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.trees.spanningTrees',
     title: 'Spanning Trees',
     summary: 'Trees that reach every vertex of a connected graph, and how many there are.',
+    simulation: {
+      kind: 'graph',
+      heading: 'Search trees are spanning trees',
+      caption: 'Run breadth-first or depth-first search. The highlighted edges form a spanning tree of the part of the graph that was reached.',
+      config: { preset: 'house', algorithms: ['bfs', 'dfs'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -2224,6 +2276,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.trees.minimumSpanningTree',
     title: 'Minimum Spanning Trees',
     summary: "Joining every vertex as cheaply as possible with Kruskal's and Prim's algorithms.",
+    simulation: {
+      kind: 'graph',
+      heading: 'Kruskal and Prim side by side',
+      caption: 'Step through each algorithm on the same weighted graph. They add edges in a different order but finish with the same total weight.',
+      config: { preset: 'weighted', weighted: true, algorithms: ['kruskal', 'prim'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -4243,6 +4301,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.matrices.adjacencyWalks',
     title: 'Adjacency Matrices and Walks',
     summary: 'Powers of an adjacency matrix count walks.',
+    simulation: {
+      kind: 'graph',
+      heading: 'Powers of the adjacency matrix',
+      caption: 'Choose A², A³ or A⁴ to see how many walks of that length join each pair of vertices. Check one entry by tracing walks on the drawing.',
+      config: { preset: 'k4', algorithms: ['bfs'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -4578,6 +4642,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.graphs.graphMatrices',
     title: 'Adjacency and Incidence Matrices',
     summary: 'Reading edges, degrees and common neighbours from a graph’s matrices.',
+    simulation: {
+      kind: 'graph',
+      heading: 'A graph and its matrix',
+      caption: 'Draw edges and watch the adjacency matrix change. The row sums are the degrees.',
+      config: { preset: 'house', algorithms: ['bfs'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -4635,6 +4705,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.graphs.directedGraphs',
     title: 'Directed Graphs',
     summary: 'Arc directions, in- and out-degree, reachability and strong components.',
+    simulation: {
+      kind: 'graph',
+      heading: 'Directions and reachability',
+      caption: 'Add arcs in either direction. The in- and out-degrees and the strongly connected components update, and a search follows only the arrows.',
+      config: { preset: 'directed', algorithms: ['bfs', 'dfs'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -4692,6 +4768,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.trees.prim',
     title: 'Prim’s Algorithm',
     summary: 'Growing a minimum spanning tree from a start vertex.',
+    simulation: {
+      kind: 'graph',
+      heading: 'Watch Prim grow the tree',
+      caption: 'Press Step to add the cheapest edge leaving the tree. Change a start vertex and a weight to see how the order changes.',
+      config: { preset: 'weighted', weighted: true, algorithms: ['prim', 'kruskal'] },
+    },
     blocks: [
       {
         type: 'text',
