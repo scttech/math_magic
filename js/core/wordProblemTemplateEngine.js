@@ -22,7 +22,7 @@ import { reduceFraction, formatMixedNumber, roundTo } from './problemGenerator.t
 export const ENTITY_TYPES = ['person', 'food', 'object'];
 
 // Default <mixed_number> ranges by difficulty, matching the generosity of the
-// site's existing fraction generators (js/generators/grade6/fractionsDecimals.js).
+// site's existing fraction generators (js/generators/grade6/fractionsDecimals.ts).
 const MIXED_NUMBER_RANGES = {
   easy: { maxWhole: 6, denominators: [2, 3, 4, 5, 6] },
   medium: { maxWhole: 9, denominators: [2, 3, 4, 5, 6, 8, 10] },

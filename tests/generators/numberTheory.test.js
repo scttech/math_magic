@@ -1,6 +1,6 @@
 import { createRng } from '../../js/core/rng.ts';
 import { gcd } from '../../js/core/problemGenerator.ts';
-import { generators } from '../../js/generators/grade6/numberTheory.js';
+import { generators } from '../../js/generators/grade6/numberTheory.ts';
 
 const byId = Object.fromEntries(generators.map((g) => [g.id, g]));
 

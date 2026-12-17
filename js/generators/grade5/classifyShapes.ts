@@ -1,12 +1,13 @@
 // 5.G.B: classifying 2D figures based on their properties, understanding that
 // attributes of a category also belong to its subcategories (e.g. every
 // square is a rectangle, but not every rectangle is a square).
+import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { randomChoice } from '../../core/rng.ts';
 
 const GRADE = '5';
 const TOPIC = 'classifyShapes';
 
-const STATEMENTS_BY_DIFFICULTY = {
+const STATEMENTS_BY_DIFFICULTY: Record<string, Array<{ statement: string; isTrue: boolean; explanation: string }>> = {
   easy: [
     { statement: 'A square is always a rectangle.', isTrue: true, explanation: 'A square has four right angles and opposite sides equal, which makes it a special kind of rectangle.' },
     { statement: 'A square is always a quadrilateral.', isTrue: true, explanation: 'Any four-sided polygon is a quadrilateral, and a square has four sides.' },
@@ -34,8 +35,8 @@ const STATEMENTS_BY_DIFFICULTY = {
   ],
 };
 
-function trueFalseCheckAnswer(expectedTrue) {
-  return (userInput) => {
+function trueFalseCheckAnswer(expectedTrue: boolean) {
+  return (userInput: unknown) => {
     if (typeof userInput !== 'string') return false;
     const cleaned = userInput.trim().toLowerCase();
     const isTrue = cleaned === 'true' || cleaned === 't' || cleaned === 'yes' || cleaned === 'y';
@@ -45,7 +46,7 @@ function trueFalseCheckAnswer(expectedTrue) {
   };
 }
 
-const classifyShapes = {
+const classifyShapes: ProblemGeneratorModule = {
   id: 'grade5.classifyShapes.classifyShapes',
   grade: GRADE,
   topic: TOPIC,
@@ -63,7 +64,7 @@ const classifyShapes = {
       meta: { generatorId: classifyShapes.id, difficulty, statement: entry.statement, explanation: entry.explanation, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { statement, explanation, answerDisplay } = meta;
     return {
       strategy: ['Think about the definition of each shape, and whether one category’s properties are fully contained inside the other.'],

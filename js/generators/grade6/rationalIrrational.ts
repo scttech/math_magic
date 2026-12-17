@@ -1,29 +1,31 @@
 import { randomInt, randomChoice } from '../../core/rng.ts';
+import type { Rng } from '../../core/rng.ts';
+import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { numericCheckAnswer, roundTo } from '../../core/problemGenerator.ts';
 
 const GRADE = '6';
 const TOPIC = 'rationalIrrational';
 
-function randomNonZeroInt(rng, min, max) {
+function randomNonZeroInt(rng: Rng, min: number, max: number) {
   let value = 0;
   while (value === 0) value = randomInt(rng, min, max);
   return value;
 }
 
-function isPerfectSquare(n) {
+function isPerfectSquare(n: number) {
   const root = Math.round(Math.sqrt(n));
   return root * root === n;
 }
 
 /** A random integer in [min, max] that is NOT a perfect square. */
-function randomNonPerfectSquare(rng, min, max) {
+function randomNonPerfectSquare(rng: Rng, min: number, max: number) {
   let n = randomInt(rng, min, max);
   while (isPerfectSquare(n)) n = randomInt(rng, min, max);
   return n;
 }
 
-function betweenCheckAnswer(lower, upper) {
-  return (userInput) => {
+function betweenCheckAnswer(lower: number, upper: number) {
+  return (userInput: unknown) => {
     if (typeof userInput !== 'string') return false;
     // lower/upper are always non-negative here, so a bare hyphen (as in a
     // natural "4-5" answer) is a range separator, not a minus sign — matching
@@ -36,7 +38,7 @@ function betweenCheckAnswer(lower, upper) {
 
 // --- Classifying rational vs. irrational -----------------------------------
 
-function randomRationalExample(rng, difficulty) {
+function randomRationalExample(rng: Rng, difficulty: string) {
   const maxWhole = difficulty === 'easy' ? 12 : difficulty === 'medium' ? 30 : 60;
   const kind = randomChoice(rng, ['integer', 'fraction', 'terminatingDecimal', 'repeatingDecimal', 'perfectSquareRoot']);
 
@@ -68,7 +70,7 @@ function randomRationalExample(rng, difficulty) {
   return { display: `√${square}`, detail: `√${square} = ${root}, a whole number, so it's rational even though it has a root sign.` };
 }
 
-function randomIrrationalExample(rng, difficulty) {
+function randomIrrationalExample(rng: Rng, difficulty: string) {
   const maxRadicand = difficulty === 'easy' ? 20 : difficulty === 'medium' ? 50 : 100;
   const kind = randomChoice(rng, ['nonPerfectSquareRoot', 'pi']);
   if (kind === 'pi') {
@@ -78,7 +80,7 @@ function randomIrrationalExample(rng, difficulty) {
   return { display: `√${radicand}`, detail: `${radicand} is not a perfect square, so √${radicand} is a decimal that never terminates or repeats.` };
 }
 
-const classifyRationalIrrational = {
+const classifyRationalIrrational: ProblemGeneratorModule = {
   id: 'grade6.rationalIrrational.classify',
   grade: GRADE,
   topic: TOPIC,
@@ -96,7 +98,7 @@ const classifyRationalIrrational = {
       meta: { generatorId: classifyRationalIrrational.id, difficulty, display: example.display, detail: example.detail, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { display, detail, answerDisplay } = meta;
     return {
       strategy: [
@@ -111,13 +113,13 @@ const classifyRationalIrrational = {
 
 // --- Simplifying a perfect-square root --------------------------------------
 
-const PERFECT_SQUARES_BY_DIFFICULTY = {
+const PERFECT_SQUARES_BY_DIFFICULTY: Record<string, number[]> = {
   easy: [1, 4, 9, 16, 25, 36],
   medium: [1, 4, 9, 16, 25, 36, 49, 64, 81, 100],
   hard: [1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225],
 };
 
-const simplifySquareRoot = {
+const simplifySquareRoot: ProblemGeneratorModule = {
   id: 'grade6.rationalIrrational.simplifySquareRoot',
   grade: GRADE,
   topic: TOPIC,
@@ -136,7 +138,7 @@ const simplifySquareRoot = {
       meta: { generatorId: simplifySquareRoot.id, difficulty, square, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { square, answerDisplay } = meta;
     return {
       strategy: ['Find the whole number that, when multiplied by itself, equals the number under the root sign.'],
@@ -148,7 +150,7 @@ const simplifySquareRoot = {
 
 // --- Estimating an irrational square root -----------------------------------
 
-const estimateSquareRoot = {
+const estimateSquareRoot: ProblemGeneratorModule = {
   id: 'grade6.rationalIrrational.estimateSquareRoot',
   grade: GRADE,
   topic: TOPIC,
@@ -168,7 +170,7 @@ const estimateSquareRoot = {
       meta: { generatorId: estimateSquareRoot.id, difficulty, n, lower, upper, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { n, lower, upper, answerDisplay } = meta;
     return {
       strategy: [
@@ -186,7 +188,7 @@ const estimateSquareRoot = {
 
 // --- Comparing an irrational root to a decimal ------------------------------
 
-const compareRationalIrrational = {
+const compareRationalIrrational: ProblemGeneratorModule = {
   id: 'grade6.rationalIrrational.compareValues',
   grade: GRADE,
   topic: TOPIC,
@@ -211,7 +213,7 @@ const compareRationalIrrational = {
       meta: { generatorId: compareRationalIrrational.id, difficulty, n, rootValue, decimalValue, answerDisplay: symbol },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { n, rootValue, decimalValue, answerDisplay } = meta;
     return {
       strategy: ['Estimate the square root as a decimal.', 'Compare that decimal to the other number.'],

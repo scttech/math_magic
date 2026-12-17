@@ -1,5 +1,5 @@
-import '../../js/generators/grade5/index.js';
-import '../../js/generators/grade6/index.js';
+import '../../js/generators/grade5/index.ts';
+import '../../js/generators/grade6/index.ts';
 import '../../js/generators/discrete/index.ts';
 import { createRng } from '../../js/core/rng.ts';
 import { getById } from '../../js/core/registry.ts';

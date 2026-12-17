@@ -1,4 +1,4 @@
-import '../../js/generators/grade6/index.js';
+import '../../js/generators/grade6/index.ts';
 import { buildProblemSet } from '../../js/core/problemSet.js';
 import { DEFAULT_WORD_LISTS } from '../../js/core/wordListStore.js';
 

@@ -1,16 +1,18 @@
 import { randomInt, randomChoice } from '../../core/rng.ts';
+import type { Rng } from '../../core/rng.ts';
+import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { numericCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '6';
 const TOPIC = 'negativeNumbers';
 
-function randomNonZeroInt(rng, min, max) {
+function randomNonZeroInt(rng: Rng, min: number, max: number) {
   let value = 0;
   while (value === 0) value = randomInt(rng, min, max);
   return value;
 }
 
-const compareIntegers = {
+const compareIntegers: ProblemGeneratorModule = {
   id: 'grade6.negativeNumbers.compareIntegers',
   grade: GRADE,
   topic: TOPIC,
@@ -41,7 +43,7 @@ const compareIntegers = {
       },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, answerDisplay } = meta;
     return {
       strategy: [
@@ -54,7 +56,7 @@ const compareIntegers = {
   },
 };
 
-const absoluteValue = {
+const absoluteValue: ProblemGeneratorModule = {
   id: 'grade6.negativeNumbers.absoluteValue',
   grade: GRADE,
   topic: TOPIC,
@@ -84,7 +86,7 @@ const absoluteValue = {
       },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { value, answerDisplay } = meta;
     return {
       strategy: ['Absolute value is the distance a number is from 0 on the number line.', 'Distance is never negative, so the absolute value is always positive (or 0).'],
@@ -94,7 +96,7 @@ const absoluteValue = {
   },
 };
 
-const addSubtractIntegers = {
+const addSubtractIntegers: ProblemGeneratorModule = {
   id: 'grade6.negativeNumbers.addSubtractIntegers',
   grade: GRADE,
   topic: TOPIC,
@@ -117,7 +119,7 @@ const addSubtractIntegers = {
       meta: { generatorId: addSubtractIntegers.id, difficulty, a, b, op, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, op, answerDisplay } = meta;
     if (op === 'add') {
       return {
@@ -137,7 +139,7 @@ const addSubtractIntegers = {
   },
 };
 
-const multiplyDivideIntegers = {
+const multiplyDivideIntegers: ProblemGeneratorModule = {
   id: 'grade6.negativeNumbers.multiplyDivideIntegers',
   grade: GRADE,
   topic: TOPIC,
@@ -173,7 +175,7 @@ const multiplyDivideIntegers = {
       meta: { generatorId: multiplyDivideIntegers.id, difficulty, op: 'divide', dividend, divisor, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { op, answerDisplay } = meta;
     const signRule = 'Same signs give a positive answer; different signs give a negative answer.';
     if (op === 'multiply') {
@@ -194,13 +196,13 @@ const multiplyDivideIntegers = {
 };
 
 const NUMBER_LINE_SCENARIOS = [
-  { subject: 'The temperature was', unit: '°F', changeVerb: (delta) => (delta >= 0 ? 'rose' : 'dropped') },
-  { subject: "A submarine's depth was", unit: ' feet', changeVerb: (delta) => (delta >= 0 ? 'rose by' : 'dove deeper by') },
-  { subject: 'A hiker\'s elevation was', unit: ' feet', changeVerb: (delta) => (delta >= 0 ? 'climbed' : 'descended') },
-  { subject: 'A bank account balance was', unit: ' dollars', changeVerb: (delta) => (delta >= 0 ? 'increased by' : 'decreased by') },
+  { subject: 'The temperature was', unit: '°F', changeVerb: (delta: number) => (delta >= 0 ? 'rose' : 'dropped') },
+  { subject: "A submarine's depth was", unit: ' feet', changeVerb: (delta: number) => (delta >= 0 ? 'rose by' : 'dove deeper by') },
+  { subject: 'A hiker\'s elevation was', unit: ' feet', changeVerb: (delta: number) => (delta >= 0 ? 'climbed' : 'descended') },
+  { subject: 'A bank account balance was', unit: ' dollars', changeVerb: (delta: number) => (delta >= 0 ? 'increased by' : 'decreased by') },
 ];
 
-const numberLineWordProblem = {
+const numberLineWordProblem: ProblemGeneratorModule = {
   id: 'grade6.negativeNumbers.numberLineWordProblem',
   grade: GRADE,
   topic: TOPIC,
@@ -233,7 +235,7 @@ const numberLineWordProblem = {
       },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { unit, verbText, start, delta, answerDisplay } = meta;
     return {
       strategy: [

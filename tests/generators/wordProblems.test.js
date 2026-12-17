@@ -1,6 +1,6 @@
-import '../../js/generators/grade6/index.js';
+import '../../js/generators/grade6/index.ts';
 import { createRng } from '../../js/core/rng.ts';
-import { generators } from '../../js/generators/grade6/wordProblems.js';
+import { generators } from '../../js/generators/grade6/wordProblems.ts';
 import { addUserTemplate } from '../../js/core/wordProblemTemplateStore.js';
 import { hasHelp, buildHelpUrl } from '../../js/core/helpRegistry.js';
 import { getPatternById } from '../../js/core/wordProblemPatterns.js';

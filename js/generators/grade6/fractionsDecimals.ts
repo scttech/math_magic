@@ -1,4 +1,6 @@
 import { randomInt, randomChoice } from '../../core/rng.ts';
+import type { Rng } from '../../core/rng.ts';
+import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import {
   gcd,
   reduceFraction,
@@ -17,13 +19,15 @@ const GRADE = '6';
 const TOPIC = 'fractionsDecimals';
 
 /** Random proper (or improper, if allowImproper) fraction with denominator in the given range. */
-function randomFraction(rng, { minDen, maxDen, maxNum, allowImproper = false }) {
+interface FractionRange { minDen: number; maxDen: number; maxNum: number; allowImproper?: boolean }
+
+function randomFraction(rng: Rng, { minDen, maxDen, maxNum, allowImproper = false }: FractionRange) {
   const den = randomInt(rng, minDen, maxDen);
   const num = allowImproper ? randomInt(rng, 1, maxNum) : randomInt(rng, 1, Math.min(den - 1, maxNum) || 1);
   return { num, den };
 }
 
-const addSubtractFractions = {
+const addSubtractFractions: ProblemGeneratorModule = {
   id: 'grade6.fractionsDecimals.addSubtractFractions',
   grade: GRADE,
   topic: TOPIC,
@@ -59,7 +63,7 @@ const addSubtractFractions = {
       meta: { generatorId: addSubtractFractions.id, difficulty, a, b, op, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, op, difficulty, answerDisplay } = meta;
     const formatFn = difficulty === 'hard' ? formatMixedNumber : formatFraction;
     const commonDen = (a.den * b.den) / gcd(a.den, b.den);
@@ -85,14 +89,14 @@ const addSubtractFractions = {
   },
 };
 
-const multiplyFractions = {
+const multiplyFractions: ProblemGeneratorModule = {
   id: 'grade6.fractionsDecimals.multiplyFractions',
   grade: GRADE,
   topic: TOPIC,
   label: 'Multiplying Fractions',
   difficulties: ['easy', 'medium', 'hard'],
   generate({ difficulty, rng }) {
-    const ranges = {
+    const ranges: Record<string, FractionRange> = {
       easy: { minDen: 2, maxDen: 6, maxNum: 5, allowImproper: false },
       medium: { minDen: 2, maxDen: 10, maxNum: 9, allowImproper: false },
       hard: { minDen: 2, maxDen: 10, maxNum: 15, allowImproper: true },
@@ -111,7 +115,7 @@ const multiplyFractions = {
       meta: { generatorId: multiplyFractions.id, difficulty, a, b, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, answerDisplay } = meta;
     return {
       strategy: [
@@ -129,14 +133,14 @@ const multiplyFractions = {
   },
 };
 
-const divideFractions = {
+const divideFractions: ProblemGeneratorModule = {
   id: 'grade6.fractionsDecimals.divideFractions',
   grade: GRADE,
   topic: TOPIC,
   label: 'Dividing Fractions',
   difficulties: ['easy', 'medium', 'hard'],
   generate({ difficulty, rng }) {
-    const ranges = {
+    const ranges: Record<string, FractionRange> = {
       easy: { minDen: 2, maxDen: 6, maxNum: 5, allowImproper: false },
       medium: { minDen: 2, maxDen: 10, maxNum: 9, allowImproper: false },
       hard: { minDen: 2, maxDen: 10, maxNum: 15, allowImproper: true },
@@ -156,7 +160,7 @@ const divideFractions = {
       meta: { generatorId: divideFractions.id, difficulty, a, b, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, answerDisplay } = meta;
     const reciprocalB = { num: b.den, den: b.num };
     return {
@@ -176,7 +180,7 @@ const divideFractions = {
   },
 };
 
-const addSubtractDecimals = {
+const addSubtractDecimals: ProblemGeneratorModule = {
   id: 'grade6.fractionsDecimals.addSubtractDecimals',
   grade: GRADE,
   topic: TOPIC,
@@ -201,7 +205,7 @@ const addSubtractDecimals = {
       meta: { generatorId: addSubtractDecimals.id, difficulty, a, b, op, decimalPlaces, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, op, decimalPlaces, answerDisplay } = meta;
     const symbol = op === 'add' ? '+' : '−';
     return {
@@ -219,7 +223,7 @@ const addSubtractDecimals = {
   },
 };
 
-const multiplyDivideDecimals = {
+const multiplyDivideDecimals: ProblemGeneratorModule = {
   id: 'grade6.fractionsDecimals.multiplyDivideDecimals',
   grade: GRADE,
   topic: TOPIC,
@@ -256,7 +260,7 @@ const multiplyDivideDecimals = {
       meta: { generatorId: multiplyDivideDecimals.id, difficulty, op: 'divide', dividend, divisor, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { op, answerDisplay } = meta;
     if (op === 'multiply') {
       const { a, b } = meta;
@@ -284,7 +288,7 @@ const multiplyDivideDecimals = {
 
 const TERMINATING_DENOMINATORS = [2, 4, 5, 8, 10, 20, 25, 50];
 
-const fractionDecimalConversion = {
+const fractionDecimalConversion: ProblemGeneratorModule = {
   id: 'grade6.fractionsDecimals.fractionDecimalConversion',
   grade: GRADE,
   topic: TOPIC,
@@ -317,7 +321,7 @@ const fractionDecimalConversion = {
       meta: { generatorId: fractionDecimalConversion.id, difficulty, direction, fraction, decimalValue, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { direction, fraction, decimalValue, answerDisplay } = meta;
     if (direction === 'toDecimal') {
       return {

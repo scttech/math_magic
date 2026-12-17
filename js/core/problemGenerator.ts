@@ -204,3 +204,12 @@ export function fractionCheckAnswer(correctFraction: Fraction): CheckAnswer {
     return fractionsEqual({ num: candidate.num, den: candidate.den }, correctFraction);
   };
 }
+
+/**
+ * The meta object as the grade 5 and 6 generators read it back in explain(): the two fields every meta has, plus whatever
+ * values that generator stored. Those are loosely typed (any) because each generator stores a different shape.
+ */
+export interface GradeMeta extends ProblemMeta {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  [detail: string]: any;
+}

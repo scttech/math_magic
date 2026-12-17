@@ -1,25 +1,27 @@
 import { randomInt, randomChoice, shuffle } from '../../core/rng.ts';
+import type { Rng } from '../../core/rng.ts';
+import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { numericCheckAnswer, roundTo } from '../../core/problemGenerator.ts';
 
 const GRADE = '6';
 const TOPIC = 'statistics';
 
-function mean(values) {
+function mean(values: number[]) {
   return values.reduce((sum, v) => sum + v, 0) / values.length;
 }
 
-function median(values) {
-  const sorted = values.slice().sort((a, b) => a - b);
+function median(values: number[]) {
+  const sorted = values.slice().sort((a: number, b: number) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
 }
 
-function range(values) {
+function range(values: number[]) {
   return Math.max(...values) - Math.min(...values);
 }
 
 /** Build a dataset of `n` values where `target` is the unique, unambiguous mode. */
-function datasetWithUniqueMode(rng, { n, min, max, target }) {
+function datasetWithUniqueMode(rng: Rng, { n, min, max, target }: { n: number; min: number; max: number; target: number }) {
   const repeatCount = Math.max(3, Math.ceil(n / 2));
   const values = new Array(repeatCount).fill(target);
   const others = new Set();
@@ -33,7 +35,7 @@ function datasetWithUniqueMode(rng, { n, min, max, target }) {
   return shuffle(rng, values);
 }
 
-const measuresOfCenter = {
+const measuresOfCenter: ProblemGeneratorModule = {
   id: 'grade6.statistics.measuresOfCenter',
   grade: GRADE,
   topic: TOPIC,
@@ -99,10 +101,10 @@ const measuresOfCenter = {
       meta: { generatorId: measuresOfCenter.id, difficulty, measure, values, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { measure, values, answerDisplay } = meta;
     if (measure === 'mean') {
-      const sum = values.reduce((s, v) => s + v, 0);
+      const sum = values.reduce((s: number, v: number) => s + v, 0);
       return {
         strategy: ['Add up all the values.', 'Divide by how many values there are.'],
         workedSteps: [`Add the values: ${values.join(' + ')} = ${sum}.`, `Divide by ${values.length}: ${sum} ÷ ${values.length} = ${answerDisplay}.`],
@@ -110,7 +112,7 @@ const measuresOfCenter = {
       };
     }
     if (measure === 'median') {
-      const sorted = values.slice().sort((a, b) => a - b);
+      const sorted = values.slice().sort((a: number, b: number) => a - b);
       const mid = sorted.length / 2;
       return {
         strategy: ['Put the values in order from least to greatest.', 'The median is the middle value (or the average of the two middle values).'],
@@ -130,7 +132,7 @@ const measuresOfCenter = {
         finalAnswerDisplay: answerDisplay,
       };
     }
-    const sorted = values.slice().sort((a, b) => a - b);
+    const sorted = values.slice().sort((a: number, b: number) => a - b);
     return {
       strategy: ['The range is the greatest value minus the least value.'],
       workedSteps: [`Greatest value (${sorted[sorted.length - 1]}) − least value (${sorted[0]}) = ${answerDisplay}.`],
@@ -139,7 +141,7 @@ const measuresOfCenter = {
   },
 };
 
-const frequencyTableQuestions = {
+const frequencyTableQuestions: ProblemGeneratorModule = {
   id: 'grade6.statistics.frequencyTableQuestions',
   grade: GRADE,
   topic: TOPIC,
@@ -151,8 +153,8 @@ const frequencyTableQuestions = {
     const question = randomChoice(rng, ['total', 'mostFrequent']);
 
     const values = Array.from({ length: numCategories }, (_, i) => i + 1);
-    let counts;
-    let mostFrequentValue;
+    let counts: number[];
+    let mostFrequentValue = 0;
     if (question === 'mostFrequent') {
       mostFrequentValue = randomChoice(rng, values);
       counts = values.map((v) => (v === mostFrequentValue ? randomInt(rng, 6, maxCount) : randomInt(rng, 1, 5)));
@@ -182,9 +184,9 @@ const frequencyTableQuestions = {
       meta: { generatorId: frequencyTableQuestions.id, difficulty, question, values, counts, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { question, values, counts, answerDisplay } = meta;
-    const rows = values.map((v, i) => `${v}: ${counts[i]}`).join(', ');
+    const rows = values.map((v: number, i: number) => `${v}: ${counts[i]}`).join(', ');
     if (question === 'total') {
       return {
         strategy: ['Add up the counts (frequencies) for every category.'],
@@ -206,7 +208,7 @@ const frequencyTableQuestions = {
  * value in a mean problem — including the "missing" one — is a plausible
  * data point rather than risking an outlier from independent random draws.
  */
-function randomBoundedComposition(rng, count, total, maxEach) {
+function randomBoundedComposition(rng: Rng, count: number, total: number, maxEach: number) {
   const values = [];
   let remaining = total;
   for (let i = 0; i < count; i++) {
@@ -220,7 +222,7 @@ function randomBoundedComposition(rng, count, total, maxEach) {
   return values;
 }
 
-const missingValueGivenMean = {
+const missingValueGivenMean: ProblemGeneratorModule = {
   id: 'grade6.statistics.missingValueGivenMean',
   grade: GRADE,
   topic: TOPIC,
@@ -246,9 +248,9 @@ const missingValueGivenMean = {
       meta: { generatorId: missingValueGivenMean.id, difficulty, n, meanValue, knownValues, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { n, meanValue, knownValues, answerDisplay } = meta;
-    const knownSum = knownValues.reduce((s, v) => s + v, 0);
+    const knownSum = knownValues.reduce((s: number, v: number) => s + v, 0);
     const total = meanValue * n;
     return {
       strategy: [
@@ -267,8 +269,8 @@ const missingValueGivenMean = {
 
 // --- Identifying statistical questions ----------------------------------------
 
-function yesNoCheckAnswer(expectedYes) {
-  return (userInput) => {
+function yesNoCheckAnswer(expectedYes: boolean) {
+  return (userInput: unknown) => {
     if (typeof userInput !== 'string') return false;
     const cleaned = userInput.trim().toLowerCase();
     const isYes = cleaned === 'yes' || cleaned === 'y' || cleaned === 'true';
@@ -297,7 +299,7 @@ const STATISTICAL_QUESTION_BANK = [
   { text: 'How many hours of sleep did I get last night?', isStatistical: false },
 ];
 
-const statisticalQuestion = {
+const statisticalQuestion: ProblemGeneratorModule = {
   id: 'grade6.statistics.statisticalQuestion',
   grade: GRADE,
   topic: TOPIC,
@@ -314,7 +316,7 @@ const statisticalQuestion = {
       meta: { generatorId: statisticalQuestion.id, difficulty, text: item.text, isStatistical: item.isStatistical, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { isStatistical, answerDisplay } = meta;
     return {
       strategy: [
@@ -334,8 +336,8 @@ const statisticalQuestion = {
 
 // --- Interquartile range --------------------------------------------------------
 
-function quartiles(values) {
-  const sorted = values.slice().sort((a, b) => a - b);
+function quartiles(values: number[]) {
+  const sorted = values.slice().sort((a: number, b: number) => a - b);
   const n = sorted.length;
   const mid = Math.floor(n / 2);
   const lowerHalf = sorted.slice(0, mid);
@@ -343,7 +345,7 @@ function quartiles(values) {
   return { q1: median(lowerHalf), q3: median(upperHalf) };
 }
 
-const interquartileRange = {
+const interquartileRange: ProblemGeneratorModule = {
   id: 'grade6.statistics.interquartileRange',
   grade: GRADE,
   topic: TOPIC,
@@ -364,9 +366,9 @@ const interquartileRange = {
       meta: { generatorId: interquartileRange.id, difficulty, values, q1, q3, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { values, q1, q3, answerDisplay } = meta;
-    const sorted = values.slice().sort((a, b) => a - b);
+    const sorted = values.slice().sort((a: number, b: number) => a - b);
     return {
       strategy: [
         'Order the data and split it in half at the median.',
@@ -385,7 +387,7 @@ const interquartileRange = {
 
 // --- Mean absolute deviation ------------------------------------------------------
 
-const meanAbsoluteDeviation = {
+const meanAbsoluteDeviation: ProblemGeneratorModule = {
   id: 'grade6.statistics.meanAbsoluteDeviation',
   grade: GRADE,
   topic: TOPIC,
@@ -407,17 +409,17 @@ const meanAbsoluteDeviation = {
       meta: { generatorId: meanAbsoluteDeviation.id, difficulty, values, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { values, answerDisplay } = meta;
     // Recomputed (not read from meta) so it's guaranteed identical to generate()'s own calculation.
     const dataMean = mean(values);
     const meanDisplay = roundTo(dataMean, 2);
-    const deviations = values.map((v) => roundTo(Math.abs(v - dataMean), 2));
+    const deviations = values.map((v: number) => roundTo(Math.abs(v - dataMean), 2));
     return {
       strategy: ['Find the mean of the data set.', 'Find the distance (absolute difference) between each value and the mean.', 'Average those distances.'],
       workedSteps: [
         `The mean is ${meanDisplay}.`,
-        `Distances from the mean: ${values.map((v, i) => `|${v} − ${meanDisplay}| = ${deviations[i]}`).join(', ')}.`,
+        `Distances from the mean: ${values.map((v: number, i: number) => `|${v} − ${meanDisplay}| = ${deviations[i]}`).join(', ')}.`,
         `Average the distances: (${deviations.join(' + ')}) ÷ ${values.length} = ${answerDisplay}.`,
       ],
       finalAnswerDisplay: answerDisplay,
@@ -427,7 +429,7 @@ const meanAbsoluteDeviation = {
 
 // --- Reading dot plots (6.SP.B.4) -----------------------------------------------
 
-const readDotPlot = {
+const readDotPlot: ProblemGeneratorModule = {
   id: 'grade6.statistics.readDotPlot',
   grade: GRADE,
   topic: TOPIC,
@@ -470,7 +472,7 @@ const readDotPlot = {
       visual: { type: 'dotPlot', values },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { question, targetValue, answerDisplay } = meta;
     if (question === 'frequency') {
       return {
@@ -496,7 +498,7 @@ const readDotPlot = {
 
 // --- Reading histograms ----------------------------------------------------------
 
-function randomHistogramBins(rng, numBins, binWidth, startMin, maxCountPerBin) {
+function randomHistogramBins(rng: Rng, numBins: number, binWidth: number, startMin: number, maxCountPerBin: number) {
   const bins = [];
   for (let i = 0; i < numBins; i++) {
     const min = startMin + i * binWidth;
@@ -505,8 +507,8 @@ function randomHistogramBins(rng, numBins, binWidth, startMin, maxCountPerBin) {
   return bins;
 }
 
-function intervalCheckAnswer(min, max) {
-  return (userInput) => {
+function intervalCheckAnswer(min: number, max: number) {
+  return (userInput: unknown) => {
     if (typeof userInput !== 'string') return false;
     // Bin boundaries here are always non-negative, so a bare hyphen is a range
     // separator, not a minus sign — matching only \d+ (no leading -?) avoids
@@ -516,7 +518,7 @@ function intervalCheckAnswer(min, max) {
   };
 }
 
-const readHistogram = {
+const readHistogram: ProblemGeneratorModule = {
   id: 'grade6.statistics.readHistogram',
   grade: GRADE,
   topic: TOPIC,
@@ -568,7 +570,7 @@ const readHistogram = {
       visual: { type: 'histogram', bins },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { bins, question, targetBin, answerDisplay } = meta;
     if (question === 'binCount') {
       return {
@@ -586,7 +588,7 @@ const readHistogram = {
     }
     return {
       strategy: ['Add up the height of every bar.'],
-      workedSteps: [`Adding every bar's height: ${bins.map((b) => b.count).join(' + ')} = ${answerDisplay}.`],
+      workedSteps: [`Adding every bar's height: ${bins.map((b: { count: number }) => b.count).join(' + ')} = ${answerDisplay}.`],
       finalAnswerDisplay: answerDisplay,
     };
   },
@@ -594,7 +596,7 @@ const readHistogram = {
 
 // --- Reading box plots -------------------------------------------------------------
 
-function randomFiveNumberSummary(rng, difficulty) {
+function randomFiveNumberSummary(rng: Rng, difficulty: string) {
   const maxGap = difficulty === 'easy' ? 8 : difficulty === 'medium' ? 12 : 15;
   const min = randomInt(rng, 1, 20);
   const q1 = min + randomInt(rng, 2, maxGap);
@@ -604,7 +606,7 @@ function randomFiveNumberSummary(rng, difficulty) {
   return { min, q1, median: med, q3, max };
 }
 
-const readBoxPlot = {
+const readBoxPlot: ProblemGeneratorModule = {
   id: 'grade6.statistics.readBoxPlot',
   grade: GRADE,
   topic: TOPIC,
@@ -643,7 +645,7 @@ const readBoxPlot = {
       visual: { type: 'boxPlot', min, q1, median: med, q3, max },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { min, q1, median, q3, max, question, answerDisplay } = meta;
     if (question === 'median') {
       return {

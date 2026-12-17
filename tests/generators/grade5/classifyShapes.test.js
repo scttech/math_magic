@@ -1,5 +1,5 @@
 import { createRng } from '../../../js/core/rng.ts';
-import { generators } from '../../../js/generators/grade5/classifyShapes.js';
+import { generators } from '../../../js/generators/grade5/classifyShapes.ts';
 
 const byId = Object.fromEntries(generators.map((g) => [g.id, g]));
 

@@ -35,6 +35,8 @@
 // integer-only: quadrant identification doesn't depend on scale, and
 // decimal click-to-plot would need its own answer-matching work.
 import { randomInt, randomChoice } from '../../core/rng.ts';
+import type { Rng } from '../../core/rng.ts';
+import type { GradeMeta, LabeledPoint, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { numericCheckAnswer, roundTo, formatLabeledPoints, labeledPointsCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '6';
@@ -43,34 +45,34 @@ const TOPIC = 'coordinatePlane';
 const SCALES = [0.1, 0.25, 0.5, 1, 2, 5];
 
 /** Hard difficulty draws a non-default grid scale; easy/medium always stay at plain integer units. */
-function pickScale(rng, difficulty) {
+function pickScale(rng: Rng, difficulty: string) {
   return difficulty === 'hard' ? randomChoice(rng, SCALES) : 1;
 }
 
 /** A grid-square count (or difference of two) converted to a real value at the given scale, rounded clean of binary-float noise. */
-function scaleValue(cellValue, scale) {
+function scaleValue(cellValue: number, scale: number) {
   return roundTo(cellValue * scale, 4);
 }
 
 /** A grid-square area (width*height in squares) converted to real square units at the given scale. */
-function scaleArea(cellArea, scale) {
+function scaleArea(cellArea: number, scale: number) {
   return roundTo(cellArea * scale * scale, 4);
 }
 
 /** Maps a vertex list's x/y from grid-square units to real (scaled) units; labels pass through unchanged. */
-function scaleVertices(vertices, scale) {
+function scaleVertices(vertices: LabeledPoint[], scale: number) {
   return vertices.map((v) => ({ ...v, x: scaleValue(v.x, scale), y: scaleValue(v.y, scale) }));
 }
 
-function randomNonZeroInt(rng, min, max) {
+function randomNonZeroInt(rng: Rng, min: number, max: number) {
   let value = 0;
   while (value === 0) value = randomInt(rng, min, max);
   return value;
 }
 
 /** Accepts "(3, -2)", "3,-2", "3, -2", "(1.5, -0.25)", etc. */
-function coordinateCheckAnswer(x, y) {
-  return (userInput) => {
+function coordinateCheckAnswer(x: number, y: number) {
+  return (userInput: unknown) => {
     if (typeof userInput !== 'string') return false;
     const match = /^\(?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)?$/.exec(userInput.trim());
     if (!match) return false;
@@ -78,18 +80,18 @@ function coordinateCheckAnswer(x, y) {
   };
 }
 
-const ROMAN_TO_NUMBER = { I: '1', II: '2', III: '3', IV: '4' };
+const ROMAN_TO_NUMBER: Record<string, string> = { I: '1', II: '2', III: '3', IV: '4' };
 
-function quadrantCheckAnswer(quadrant) {
+function quadrantCheckAnswer(quadrant: string) {
   const number = ROMAN_TO_NUMBER[quadrant];
-  return (userInput) => {
+  return (userInput: unknown) => {
     if (typeof userInput !== 'string') return false;
     const cleaned = userInput.trim().toLowerCase().replace(/^quadrant\s*/, '');
     return cleaned === quadrant.toLowerCase() || cleaned === number;
   };
 }
 
-function quadrantOf(x, y) {
+function quadrantOf(x: number, y: number) {
   if (x > 0 && y > 0) return 'I';
   if (x < 0 && y > 0) return 'II';
   if (x < 0 && y < 0) return 'III';
@@ -98,7 +100,7 @@ function quadrantOf(x, y) {
 
 // --- Identifying coordinates -------------------------------------------------
 
-const identifyCoordinates = {
+const identifyCoordinates: ProblemGeneratorModule = {
   id: 'grade6.coordinatePlane.identifyCoordinates',
   grade: GRADE,
   topic: TOPIC,
@@ -119,7 +121,7 @@ const identifyCoordinates = {
       visual: { type: 'coordinatePlane', range, scale, points: [{ x, y, label: 'A' }] },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { x, y, answerDisplay } = meta;
     return {
       strategy: [
@@ -138,7 +140,7 @@ const identifyCoordinates = {
 
 // --- Reflecting a point --------------------------------------------------------
 
-const reflectPoint = {
+const reflectPoint: ProblemGeneratorModule = {
   id: 'grade6.coordinatePlane.reflectPoint',
   grade: GRADE,
   topic: TOPIC,
@@ -162,7 +164,7 @@ const reflectPoint = {
       visual: { type: 'coordinatePlane', range, scale, points: [{ x, y, label: 'A' }] },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { x, y, axis, answerDisplay } = meta;
     if (axis === 'x-axis') {
       return {
@@ -181,7 +183,7 @@ const reflectPoint = {
 
 // --- Distance between two points sharing a coordinate --------------------------
 
-const distanceBetweenPoints = {
+const distanceBetweenPoints: ProblemGeneratorModule = {
   id: 'grade6.coordinatePlane.distanceBetweenPoints',
   grade: GRADE,
   topic: TOPIC,
@@ -237,7 +239,7 @@ const distanceBetweenPoints = {
       },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { ax, ay, bx, by, sameAxis, answerDisplay } = meta;
     if (sameAxis === 'x') {
       return {
@@ -256,7 +258,7 @@ const distanceBetweenPoints = {
 
 // --- Identifying a quadrant -----------------------------------------------------
 
-const identifyQuadrant = {
+const identifyQuadrant: ProblemGeneratorModule = {
   id: 'grade6.coordinatePlane.identifyQuadrant',
   grade: GRADE,
   topic: TOPIC,
@@ -277,7 +279,7 @@ const identifyQuadrant = {
       visual: { type: 'coordinatePlane', range, points: [{ x, y }] },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { x, y, answerDisplay } = meta;
     return {
       strategy: [
@@ -294,7 +296,7 @@ const identifyQuadrant = {
 
 // --- Polygon side length ---------------------------------------------------------
 
-const polygonSideLength = {
+const polygonSideLength: ProblemGeneratorModule = {
   id: 'grade6.coordinatePlane.polygonSideLength',
   grade: GRADE,
   topic: TOPIC,
@@ -329,9 +331,9 @@ const polygonSideLength = {
       visual: { type: 'coordinatePlane', range, scale, polygon: vertices },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { vertices, sideChoice, answerDisplay } = meta;
-    const byLabel = Object.fromEntries(vertices.map((v) => [v.label, v]));
+    const byLabel = Object.fromEntries(vertices.map((v: LabeledPoint) => [v.label, v]));
     const [label1, label2] = sideChoice.split('');
     const p1 = byLabel[label1];
     const p2 = byLabel[label2];
@@ -351,7 +353,7 @@ const polygonSideLength = {
 
 // --- Rectangle area ---------------------------------------------------------------
 
-const rectangleArea = {
+const rectangleArea: ProblemGeneratorModule = {
   id: 'grade6.coordinatePlane.rectangleArea',
   grade: GRADE,
   topic: TOPIC,
@@ -387,7 +389,7 @@ const rectangleArea = {
       visual: { type: 'coordinatePlane', range, scale, polygon: vertices },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { vertices, width, height, answerDisplay } = meta;
     const [a, b, , d] = vertices;
     return {
@@ -404,7 +406,7 @@ const rectangleArea = {
 
 // --- Right triangle area ------------------------------------------------------------
 
-const rightTriangleArea = {
+const rightTriangleArea: ProblemGeneratorModule = {
   id: 'grade6.coordinatePlane.rightTriangleArea',
   grade: GRADE,
   topic: TOPIC,
@@ -449,7 +451,7 @@ const rightTriangleArea = {
       visual: { type: 'coordinatePlane', range, scale, polygon: vertices },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { vertices, base, height, answerDisplay } = meta;
     const [a, b, c] = vertices;
     return {
@@ -472,7 +474,7 @@ const rightTriangleArea = {
 const CORNERS = ['topRight', 'topLeft', 'bottomRight', 'bottomLeft'];
 
 /** The 6 vertices (A-F, in order) of a big bigWidth×bigHeight rectangle with a cutWidth×cutHeight notch removed from one corner. */
-function buildLShapeVertices(x0, y0, bigWidth, bigHeight, corner, cutWidth, cutHeight) {
+function buildLShapeVertices(x0: number, y0: number, bigWidth: number, bigHeight: number, corner: string, cutWidth: number, cutHeight: number) {
   if (corner === 'topRight') {
     return [
       { x: x0, y: y0, label: 'A' },
@@ -514,7 +516,7 @@ function buildLShapeVertices(x0, y0, bigWidth, bigHeight, corner, cutWidth, cutH
   ];
 }
 
-const compositeArea = {
+const compositeArea: ProblemGeneratorModule = {
   id: 'grade6.coordinatePlane.compositeArea',
   grade: GRADE,
   topic: TOPIC,
@@ -557,7 +559,7 @@ const compositeArea = {
       visual: { type: 'coordinatePlane', range, scale, polygon: vertices },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { bigWidth, bigHeight, cutWidth, cutHeight, bigArea, cutArea, answerDisplay } = meta;
     return {
       strategy: [
@@ -576,7 +578,7 @@ const compositeArea = {
 
 // --- Plotting a point (interactive) -----------------------------------------------
 
-const plotPoint = {
+const plotPoint: ProblemGeneratorModule = {
   id: 'grade6.coordinatePlane.plotPoint',
   grade: GRADE,
   topic: TOPIC,
@@ -601,7 +603,7 @@ const plotPoint = {
       },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { x, y, answerDisplay } = meta;
     return {
       strategy: ['Start at the origin (0, 0).', 'Move right or left for the x-coordinate.', 'Then move up or down for the y-coordinate.'],
@@ -619,7 +621,7 @@ const plotPoint = {
 
 const PLOT_LABELS = ['P', 'Q', 'R', 'S', 'T'];
 
-const plotMultiplePoints = {
+const plotMultiplePoints: ProblemGeneratorModule = {
   id: 'grade6.coordinatePlane.plotMultiplePoints',
   grade: GRADE,
   topic: TOPIC,
@@ -660,7 +662,7 @@ const plotMultiplePoints = {
       },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { points, answerDisplay } = meta;
     return {
       strategy: [
@@ -668,7 +670,7 @@ const plotMultiplePoints = {
         'Move right or left for the x-coordinate, then up or down for the y-coordinate, and write that point\'s label next to it.',
       ],
       workedSteps: points.map(
-        (p) => `${p.label}: from the origin, move ${Math.abs(p.x)} unit(s) ${p.x >= 0 ? 'right' : 'left'}, then ${Math.abs(p.y)} unit(s) ${p.y >= 0 ? 'up' : 'down'} → (${p.x}, ${p.y}).`
+        (p: LabeledPoint) => `${p.label}: from the origin, move ${Math.abs(p.x)} unit(s) ${p.x >= 0 ? 'right' : 'left'}, then ${Math.abs(p.y)} unit(s) ${p.y >= 0 ? 'up' : 'down'} → (${p.x}, ${p.y}).`
       ),
       finalAnswerDisplay: answerDisplay,
     };

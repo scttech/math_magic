@@ -1,4 +1,4 @@
-import '../../js/generators/grade6/index.js';
+import '../../js/generators/grade6/index.ts';
 import { computeAccuracyByTopic, computeAccuracyTrend, computeSummary, computeStreak, computeBadges, computeDuelStats, filterAttemptsSince } from '../../js/core/scoring.js';
 
 function attempt({ completedAt, problems }) {

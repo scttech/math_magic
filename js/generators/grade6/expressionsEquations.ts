@@ -1,18 +1,20 @@
 import { randomInt, randomChoice } from '../../core/rng.ts';
+import type { Rng } from '../../core/rng.ts';
+import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { numericCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '6';
 const TOPIC = 'expressionsEquations';
 const VARIABLE = 'x';
 
-function randomNonZeroInt(rng, min, max) {
+function randomNonZeroInt(rng: Rng, min: number, max: number) {
   let value = 0;
   while (value === 0) value = randomInt(rng, min, max);
   return value;
 }
 
 /** Format a linear expression {coeff, constant} as a canonical string, e.g. "8x - 2", "-x + 5", "7". */
-function formatLinearExpression({ coeff, constant }) {
+function formatLinearExpression({ coeff, constant }: { coeff: number; constant: number }) {
   let coeffPart = '';
   if (coeff !== 0) {
     const abs = Math.abs(coeff);
@@ -24,7 +26,7 @@ function formatLinearExpression({ coeff, constant }) {
 }
 
 /** Parse a linear expression string like "8x - 2" or "-x+5" into {coeff, constant}. */
-function parseLinearExpression(str) {
+function parseLinearExpression(str: unknown) {
   const cleaned = String(str).replace(/\s+/g, '');
   const withLeadingSign = /^[+-]/.test(cleaned) ? cleaned : `+${cleaned}`;
   const terms = withLeadingSign.match(/[+-][^+-]+/g) || [];
@@ -47,14 +49,14 @@ function parseLinearExpression(str) {
   return { coeff, constant };
 }
 
-function linearExpressionCheckAnswer(expected) {
-  return (userInput) => {
+function linearExpressionCheckAnswer(expected: { coeff: number; constant: number }) {
+  return (userInput: unknown) => {
     const parsed = parseLinearExpression(userInput);
     return !!parsed && parsed.coeff === expected.coeff && parsed.constant === expected.constant;
   };
 }
 
-const evaluateExpression = {
+const evaluateExpression: ProblemGeneratorModule = {
   id: 'grade6.expressionsEquations.evaluateExpression',
   grade: GRADE,
   topic: TOPIC,
@@ -90,7 +92,7 @@ const evaluateExpression = {
       meta: { generatorId: evaluateExpression.id, difficulty, coeff, constant, value, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { difficulty, coeff, constant, value, answerDisplay } = meta;
     if (difficulty === 'hard') {
       const inner = value + constant;
@@ -124,7 +126,7 @@ const evaluateExpression = {
   },
 };
 
-const simplifyExpression = {
+const simplifyExpression: ProblemGeneratorModule = {
   id: 'grade6.expressionsEquations.simplifyExpression',
   grade: GRADE,
   topic: TOPIC,
@@ -166,7 +168,7 @@ const simplifyExpression = {
       meta: { generatorId: simplifyExpression.id, difficulty, coeffA, coeffB, constant, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { difficulty, answerDisplay } = meta;
     if (difficulty === 'hard') {
       const { a, b, c } = meta;
@@ -196,7 +198,7 @@ const simplifyExpression = {
   },
 };
 
-const solveEquation = {
+const solveEquation: ProblemGeneratorModule = {
   id: 'grade6.expressionsEquations.solveEquation',
   grade: GRADE,
   topic: TOPIC,
@@ -236,7 +238,7 @@ const solveEquation = {
       meta: { generatorId: solveEquation.id, difficulty, a, b, c, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { difficulty, c, answerDisplay } = meta;
     if (difficulty === 'easy') {
       const { b } = meta;
@@ -270,13 +272,13 @@ const solveEquation = {
 
 // --- Evaluating whole-number exponents ---------------------------------------
 
-const SUPERSCRIPTS = { 2: '²', 3: '³' };
+const SUPERSCRIPTS: Record<number, string> = { 2: '²', 3: '³' };
 
-function formatPower(base, exponent) {
+function formatPower(base: number, exponent: number) {
   return `${base}${SUPERSCRIPTS[exponent]}`;
 }
 
-const evaluateExponent = {
+const evaluateExponent: ProblemGeneratorModule = {
   id: 'grade6.expressionsEquations.evaluateExponent',
   grade: GRADE,
   topic: TOPIC,
@@ -312,7 +314,7 @@ const evaluateExponent = {
       meta: { generatorId: evaluateExponent.id, difficulty, base, exponent, op, extra, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { difficulty, base, exponent, answerDisplay } = meta;
     const powerDisplay = formatPower(base, exponent);
     const expanded = Array(exponent).fill(base).join(' × ');
@@ -336,7 +338,7 @@ const evaluateExponent = {
 
 // --- Identifying parts of an expression --------------------------------------
 
-const identifyExpressionParts = {
+const identifyExpressionParts: ProblemGeneratorModule = {
   id: 'grade6.expressionsEquations.identifyExpressionParts',
   grade: GRADE,
   topic: TOPIC,
@@ -380,7 +382,7 @@ const identifyExpressionParts = {
       meta: { generatorId: identifyExpressionParts.id, difficulty, ask, coeff, constant, expr, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { ask, coeff, constant, expr, answerDisplay } = meta;
     if (ask === 'coefficient') {
       return {
@@ -408,8 +410,8 @@ const identifyExpressionParts = {
 
 // --- Checking whether a value is a solution ----------------------------------
 
-function yesNoCheckAnswer(expectedYes) {
-  return (userInput) => {
+function yesNoCheckAnswer(expectedYes: boolean) {
+  return (userInput: unknown) => {
     if (typeof userInput !== 'string') return false;
     const cleaned = userInput.trim().toLowerCase();
     const isYes = cleaned === 'yes' || cleaned === 'y' || cleaned === 'true';
@@ -419,7 +421,7 @@ function yesNoCheckAnswer(expectedYes) {
   };
 }
 
-const isASolution = {
+const isASolution: ProblemGeneratorModule = {
   id: 'grade6.expressionsEquations.isASolution',
   grade: GRADE,
   topic: TOPIC,
@@ -463,7 +465,7 @@ const isASolution = {
       meta: { generatorId: isASolution.id, difficulty, kind, threshold, symbol, candidate, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { kind, candidate, answerDisplay } = meta;
     if (kind === 'equation') {
       const { a, b, c } = meta;
@@ -497,14 +499,14 @@ const INEQUALITY_PHRASES = [
   { phrase: 'less than', symbol: '<' },
 ];
 
-function normalizeInequalitySymbol(raw) {
+function normalizeInequalitySymbol(raw: string) {
   if (raw === '>=' || raw === '≥') return '≥';
   if (raw === '<=' || raw === '≤') return '≤';
   return raw;
 }
 
-function inequalityCheckAnswer(symbol, threshold) {
-  return (userInput) => {
+function inequalityCheckAnswer(symbol: string, threshold: number) {
+  return (userInput: unknown) => {
     if (typeof userInput !== 'string') return false;
     const cleaned = userInput.trim().replace(/\s+/g, '');
     const withoutVar = /^[a-zA-Z]/.test(cleaned) ? cleaned.slice(1) : cleaned;
@@ -514,7 +516,7 @@ function inequalityCheckAnswer(symbol, threshold) {
   };
 }
 
-const writeInequality = {
+const writeInequality: ProblemGeneratorModule = {
   id: 'grade6.expressionsEquations.writeInequality',
   grade: GRADE,
   topic: TOPIC,
@@ -533,7 +535,7 @@ const writeInequality = {
       meta: { generatorId: writeInequality.id, difficulty, phrase, symbol, threshold, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { phrase, symbol, threshold, answerDisplay } = meta;
     return {
       strategy: ['"At least" means ≥, "at most" means ≤.', '"More than" means >, "less than" means <.'],
@@ -548,19 +550,19 @@ const writeInequality = {
 const WORD_VAR = 'n';
 
 const EXPRESSION_PHRASES = [
-  { op: 'add', text: (k) => `${k} more than a number`, display: (k) => `${WORD_VAR} + ${k}` },
-  { op: 'add', text: (k) => `a number increased by ${k}`, display: (k) => `${WORD_VAR} + ${k}` },
-  { op: 'subtract', text: (k) => `a number decreased by ${k}`, display: (k) => `${WORD_VAR} - ${k}` },
-  { op: 'subtract', text: (k) => `${k} less than a number`, display: (k) => `${WORD_VAR} - ${k}` },
-  { op: 'multiply', text: (k) => `the product of ${k} and a number`, display: (k) => `${k}${WORD_VAR}` },
-  { op: 'multiply', text: (k) => `${k} times a number`, display: (k) => `${k}${WORD_VAR}` },
-  { op: 'divide', text: (k) => `the quotient of a number and ${k}`, display: (k) => `${WORD_VAR}/${k}` },
-  { op: 'divide', text: (k) => `a number divided by ${k}`, display: (k) => `${WORD_VAR}/${k}` },
+  { op: 'add', text: (k: number) => `${k} more than a number`, display: (k: number) => `${WORD_VAR} + ${k}` },
+  { op: 'add', text: (k: number) => `a number increased by ${k}`, display: (k: number) => `${WORD_VAR} + ${k}` },
+  { op: 'subtract', text: (k: number) => `a number decreased by ${k}`, display: (k: number) => `${WORD_VAR} - ${k}` },
+  { op: 'subtract', text: (k: number) => `${k} less than a number`, display: (k: number) => `${WORD_VAR} - ${k}` },
+  { op: 'multiply', text: (k: number) => `the product of ${k} and a number`, display: (k: number) => `${k}${WORD_VAR}` },
+  { op: 'multiply', text: (k: number) => `${k} times a number`, display: (k: number) => `${k}${WORD_VAR}` },
+  { op: 'divide', text: (k: number) => `the quotient of a number and ${k}`, display: (k: number) => `${WORD_VAR}/${k}` },
+  { op: 'divide', text: (k: number) => `a number divided by ${k}`, display: (k: number) => `${WORD_VAR}/${k}` },
 ];
 
-const OP_WORDS = { add: 'addition (+)', subtract: 'subtraction (−)', multiply: 'multiplication (×)', divide: 'division (÷)' };
+const OP_WORDS: Record<string, string> = { add: 'addition (+)', subtract: 'subtraction (−)', multiply: 'multiplication (×)', divide: 'division (÷)' };
 
-function parseWrittenExpression(str) {
+function parseWrittenExpression(str: string) {
   const cleaned = String(str).trim().toLowerCase().replace(/\s+/g, '');
   let match;
   if ((match = /^n\+(\d+)$/.exec(cleaned))) return { op: 'add', k: Number(match[1]) };
@@ -574,15 +576,15 @@ function parseWrittenExpression(str) {
   return null;
 }
 
-function writeExpressionCheckAnswer(op, k) {
-  return (userInput) => {
+function writeExpressionCheckAnswer(op: string, k: number) {
+  return (userInput: unknown) => {
     if (typeof userInput !== 'string') return false;
     const parsed = parseWrittenExpression(userInput);
     return !!parsed && parsed.op === op && parsed.k === k;
   };
 }
 
-const writeExpression = {
+const writeExpression: ProblemGeneratorModule = {
   id: 'grade6.expressionsEquations.writeExpression',
   grade: GRADE,
   topic: TOPIC,
@@ -602,7 +604,7 @@ const writeExpression = {
       meta: { generatorId: writeExpression.id, difficulty, op: entry.op, k, phraseText, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { op, phraseText, answerDisplay } = meta;
     return {
       strategy: [`Let ${WORD_VAR} stand for "a number."`, `The phrase describes ${OP_WORDS[op]}.`],
@@ -615,14 +617,14 @@ const writeExpression = {
 // --- Independent & dependent variables (6.EE.C.9) ------------------------------
 
 const RATE_SCENARIOS = [
-  { indepLabel: 'hours worked', indepVar: 'h', depLabel: 'total pay', depVar: 'p', describeRate: (r) => `Each hour of work earns $${r}.` },
-  { indepLabel: 'tickets bought', indepVar: 't', depLabel: 'total cost', depVar: 'c', describeRate: (r) => `Each ticket costs $${r}.` },
-  { indepLabel: 'laps run', indepVar: 'l', depLabel: 'total distance run', depVar: 'd', describeRate: (r) => `Each lap is ${r} meters.` },
-  { indepLabel: 'bags of apples bought', indepVar: 'b', depLabel: 'total number of apples', depVar: 'a', describeRate: (r) => `Each bag has ${r} apples.` },
+  { indepLabel: 'hours worked', indepVar: 'h', depLabel: 'total pay', depVar: 'p', describeRate: (r: number) => `Each hour of work earns $${r}.` },
+  { indepLabel: 'tickets bought', indepVar: 't', depLabel: 'total cost', depVar: 'c', describeRate: (r: number) => `Each ticket costs $${r}.` },
+  { indepLabel: 'laps run', indepVar: 'l', depLabel: 'total distance run', depVar: 'd', describeRate: (r: number) => `Each lap is ${r} meters.` },
+  { indepLabel: 'bags of apples bought', indepVar: 'b', depLabel: 'total number of apples', depVar: 'a', describeRate: (r: number) => `Each bag has ${r} apples.` },
 ];
 
-function dependentEquationCheckAnswer(depVar, rate, indepVar) {
-  return (userInput) => {
+function dependentEquationCheckAnswer(depVar: string, rate: number, indepVar: string) {
+  return (userInput: unknown) => {
     if (typeof userInput !== 'string') return false;
     const cleaned = userInput.replace(/\s+/g, '').toLowerCase();
     const match = new RegExp(`^${depVar}=(\\d+)\\*?${indepVar}$`).exec(cleaned);
@@ -631,7 +633,7 @@ function dependentEquationCheckAnswer(depVar, rate, indepVar) {
   };
 }
 
-const dependentIndependentVariable = {
+const dependentIndependentVariable: ProblemGeneratorModule = {
   id: 'grade6.expressionsEquations.dependentIndependentVariable',
   grade: GRADE,
   topic: TOPIC,
@@ -680,7 +682,7 @@ const dependentIndependentVariable = {
       meta: { ...baseMeta, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { ask, indepLabel, depLabel, indepVar, depVar, rate, answerDisplay } = meta;
     if (ask === 'independent') {
       return {

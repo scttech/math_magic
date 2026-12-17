@@ -1,5 +1,5 @@
-import '../../js/generators/grade5/index.js';
-import '../../js/generators/grade6/index.js';
+import '../../js/generators/grade5/index.ts';
+import '../../js/generators/grade6/index.ts';
 import { getRecommendedPractice } from '../../js/app/recommendation.js';
 
 function attempt({ grade = '6', topics, problems }) {

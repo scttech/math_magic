@@ -1,16 +1,18 @@
 import { randomInt, randomChoice } from '../../core/rng.ts';
+import type { Rng } from '../../core/rng.ts';
+import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { gcd, roundTo, numericCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '6';
 const TOPIC = 'ratiosProportions';
 
-function reducedRatioString(a, b) {
+function reducedRatioString(a: number, b: number) {
   const divisor = gcd(a, b);
   return `${a / divisor}:${b / divisor}`;
 }
 
-function ratioCheckAnswer(reducedA, reducedB) {
-  return (userInput) => {
+function ratioCheckAnswer(reducedA: number, reducedB: number) {
+  return (userInput: unknown) => {
     if (typeof userInput !== 'string') return false;
     const match = /^\s*(\d+)\s*[:/]\s*(\d+)\s*$/.exec(userInput.trim());
     if (!match) return false;
@@ -21,7 +23,7 @@ function ratioCheckAnswer(reducedA, reducedB) {
   };
 }
 
-const simplifyRatio = {
+const simplifyRatio: ProblemGeneratorModule = {
   id: 'grade6.ratiosProportions.simplifyRatio',
   grade: GRADE,
   topic: TOPIC,
@@ -47,7 +49,7 @@ const simplifyRatio = {
       meta: { generatorId: simplifyRatio.id, difficulty, a, b, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, answerDisplay } = meta;
     const divisor = gcd(a, b);
     return {
@@ -62,7 +64,7 @@ const simplifyRatio = {
   },
 };
 
-const solveProportion = {
+const solveProportion: ProblemGeneratorModule = {
   id: 'grade6.ratiosProportions.solveProportion',
   grade: GRADE,
   topic: TOPIC,
@@ -86,7 +88,7 @@ const solveProportion = {
       meta: { generatorId: solveProportion.id, difficulty, a, b, c, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, c, answerDisplay } = meta;
     const scale = c / a;
     return {
@@ -111,7 +113,7 @@ const UNIT_RATE_SCENARIOS = [
   { unit: 'gallons of paint', per: 'walls', verb: 'A painter uses' },
 ];
 
-const unitRateWordProblem = {
+const unitRateWordProblem: ProblemGeneratorModule = {
   id: 'grade6.ratiosProportions.unitRateWordProblem',
   grade: GRADE,
   topic: TOPIC,
@@ -137,7 +139,7 @@ const unitRateWordProblem = {
       meta: { generatorId: unitRateWordProblem.id, difficulty, scenario, a, b, scale, targetPer, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { scenario, a, b, scale, targetPer, answerDisplay } = meta;
     return {
       strategy: [
@@ -156,13 +158,13 @@ const unitRateWordProblem = {
 // --- Equivalent ratio tables -------------------------------------------------
 
 /** Three distinct scale factors including 1, sorted ascending, so the rows form a real "table" of equivalent ratios. */
-function threeDistinctScales(rng, maxScale) {
+function threeDistinctScales(rng: Rng, maxScale: number) {
   const set = new Set([1]);
   while (set.size < 3) set.add(randomInt(rng, 2, maxScale));
   return Array.from(set).sort((x, y) => x - y);
 }
 
-const equivalentRatioTable = {
+const equivalentRatioTable: ProblemGeneratorModule = {
   id: 'grade6.ratiosProportions.equivalentRatioTable',
   grade: GRADE,
   topic: TOPIC,
@@ -191,7 +193,7 @@ const equivalentRatioTable = {
       meta: { generatorId: equivalentRatioTable.id, difficulty, a, b, rows, missingRowIndex, missingSide, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, rows, missingRowIndex, missingSide, answerDisplay } = meta;
     const missingRow = rows[missingRowIndex];
     const knownValue = missingSide === 'first' ? missingRow[1] : missingRow[0];
@@ -215,19 +217,19 @@ const equivalentRatioTable = {
 
 // --- Percent problems ---------------------------------------------------------
 
-const PERCENT_POOL_BY_DIFFICULTY = {
+const PERCENT_POOL_BY_DIFFICULTY: Record<string, number[]> = {
   easy: [10, 20, 25, 50, 75],
   medium: [5, 10, 15, 20, 25, 40, 50, 60, 75, 80],
   hard: [5, 8, 12, 15, 24, 35, 45, 65, 85, 95],
 };
 
 /** A "whole" that's a clean multiple of the percent's reduced denominator, so percent% of it is always a whole number. */
-function randomNiceWholeForPercent(rng, percent, maxMultiplier) {
+function randomNiceWholeForPercent(rng: Rng, percent: number, maxMultiplier: number) {
   const reducedDen = 100 / gcd(percent, 100);
   return reducedDen * randomInt(rng, 2, maxMultiplier);
 }
 
-const percentProblems = {
+const percentProblems: ProblemGeneratorModule = {
   id: 'grade6.ratiosProportions.percentProblems',
   grade: GRADE,
   topic: TOPIC,
@@ -271,7 +273,7 @@ const percentProblems = {
       meta: { ...baseMeta, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { direction, percent, whole, part, answerDisplay } = meta;
     const percentAsDecimal = roundTo(percent / 100, 4);
     if (direction === 'findPart') {
@@ -314,7 +316,7 @@ const CONVERSIONS = [
   { from: 'liters', fromSingular: 'liter', to: 'milliliters', factor: 1000 },
 ];
 
-const unitConversion = {
+const unitConversion: ProblemGeneratorModule = {
   id: 'grade6.ratiosProportions.unitConversion',
   grade: GRADE,
   topic: TOPIC,
@@ -360,7 +362,7 @@ const unitConversion = {
       },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { op, amount, factor, baseFromSingular, baseTo, answerDisplay } = meta;
     const relationship = `Each ${baseFromSingular} equals ${factor} ${baseTo}.`;
     if (op === 'multiply') {

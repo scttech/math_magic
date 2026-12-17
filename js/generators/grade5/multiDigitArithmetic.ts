@@ -1,6 +1,7 @@
 // 5.NBT.B: fluency with multi-digit whole number multiplication/division, and
 // decimal operations to the hundredths place.
 import { randomInt, randomChoice } from '../../core/rng.ts';
+import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { roundTo, numericCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '5';
@@ -8,7 +9,7 @@ const TOPIC = 'multiDigitArithmetic';
 
 // --- Multiplying multi-digit whole numbers (5.NBT.B.5) -------------------------
 
-const multiplyMultiDigit = {
+const multiplyMultiDigit: ProblemGeneratorModule = {
   id: 'grade5.multiDigitArithmetic.multiplyMultiDigit',
   grade: GRADE,
   topic: TOPIC,
@@ -29,7 +30,7 @@ const multiplyMultiDigit = {
       meta: { generatorId: multiplyMultiDigit.id, difficulty, a, b, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, answerDisplay } = meta;
     return {
       strategy: ['Multiply using the standard algorithm: multiply by each digit of the second number, then add the partial products together.'],
@@ -41,8 +42,8 @@ const multiplyMultiDigit = {
 
 // --- Dividing multi-digit whole numbers (5.NBT.B.6) -----------------------------
 
-function longDivisionCheckAnswer(quotient, remainder) {
-  return (userInput) => {
+function longDivisionCheckAnswer(quotient: number, remainder: number) {
+  return (userInput: unknown) => {
     if (typeof userInput !== 'string' && typeof userInput !== 'number') return false;
     const cleaned = String(userInput).trim().toLowerCase().replace(/\s+/g, ' ');
     if (remainder === 0) {
@@ -55,7 +56,7 @@ function longDivisionCheckAnswer(quotient, remainder) {
   };
 }
 
-const divideMultiDigit = {
+const divideMultiDigit: ProblemGeneratorModule = {
   id: 'grade5.multiDigitArithmetic.divideMultiDigit',
   grade: GRADE,
   topic: TOPIC,
@@ -76,7 +77,7 @@ const divideMultiDigit = {
       meta: { generatorId: divideMultiDigit.id, difficulty, dividend, divisor, quotient, remainder, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { dividend, divisor, quotient, remainder, answerDisplay } = meta;
     const product = divisor * quotient;
     const steps = [
@@ -95,7 +96,7 @@ const divideMultiDigit = {
 
 // --- Adding & subtracting decimals to hundredths (5.NBT.B.7) -------------------
 
-const addSubtractDecimals = {
+const addSubtractDecimals: ProblemGeneratorModule = {
   id: 'grade5.multiDigitArithmetic.addSubtractDecimals',
   grade: GRADE,
   topic: TOPIC,
@@ -119,7 +120,7 @@ const addSubtractDecimals = {
       meta: { generatorId: addSubtractDecimals.id, difficulty, a, b, op, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, op, answerDisplay } = meta;
     const symbol = op === 'add' ? '+' : '−';
     return {
@@ -132,7 +133,7 @@ const addSubtractDecimals = {
 
 // --- Multiplying & dividing decimals to hundredths (5.NBT.B.7) -----------------
 
-const multiplyDivideDecimals = {
+const multiplyDivideDecimals: ProblemGeneratorModule = {
   id: 'grade5.multiDigitArithmetic.multiplyDivideDecimals',
   grade: GRADE,
   topic: TOPIC,
@@ -170,7 +171,7 @@ const multiplyDivideDecimals = {
       meta: { generatorId: multiplyDivideDecimals.id, difficulty, op: 'divide', dividend, divisor, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { op, answerDisplay } = meta;
     if (op === 'multiply') {
       const { a, b } = meta;

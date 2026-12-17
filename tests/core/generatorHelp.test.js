@@ -2,8 +2,8 @@
 // source) uniformly, rather than one bespoke test per generator: for each one
 // that defines explain(), across every difficulty and many seeds, its worked
 // solution must agree with the actual generated answer and return real steps.
-import '../../js/generators/grade5/index.js';
-import '../../js/generators/grade6/index.js';
+import '../../js/generators/grade5/index.ts';
+import '../../js/generators/grade6/index.ts';
 import '../../js/generators/discrete/index.ts';
 import { createRng } from '../../js/core/rng.ts';
 import { getAll } from '../../js/core/registry.ts';

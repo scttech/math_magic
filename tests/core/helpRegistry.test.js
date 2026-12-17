@@ -1,4 +1,4 @@
-import '../../js/generators/grade6/index.js';
+import '../../js/generators/grade6/index.ts';
 import { registerHelpProvider, hasHelp, buildHelpUrl } from '../../js/core/helpRegistry.js';
 
 QUnit.module('core/helpRegistry', () => {

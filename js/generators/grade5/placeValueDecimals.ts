@@ -1,5 +1,7 @@
 // 5.NBT.A: place value, powers of 10, and decimals to thousandths.
 import { randomInt, randomChoice } from '../../core/rng.ts';
+import type { Rng } from '../../core/rng.ts';
+import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { roundTo, numericCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '5';
@@ -7,13 +9,13 @@ const TOPIC = 'placeValueDecimals';
 
 // --- Multiplying & dividing by powers of 10 (5.NBT.A.2) -----------------------
 
-const SUPERSCRIPTS = { 1: '¹', 2: '²', 3: '³' };
+const SUPERSCRIPTS: Record<number, string> = { 1: '¹', 2: '²', 3: '³' };
 
-function formatPowerOfTen(exponent) {
+function formatPowerOfTen(exponent: number) {
   return `10${SUPERSCRIPTS[exponent] || `^${exponent}`}`;
 }
 
-const multiplyDivideByPowerOfTen = {
+const multiplyDivideByPowerOfTen: ProblemGeneratorModule = {
   id: 'grade5.placeValueDecimals.multiplyDivideByPowerOfTen',
   grade: GRADE,
   topic: TOPIC,
@@ -39,7 +41,7 @@ const multiplyDivideByPowerOfTen = {
       meta: { generatorId: multiplyDivideByPowerOfTen.id, difficulty, op, base, exponent, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { op, base, exponent, answerDisplay } = meta;
     const direction = op === 'multiply' ? 'right' : 'left';
     const powerDisplay = formatPowerOfTen(exponent);
@@ -56,7 +58,7 @@ const multiplyDivideByPowerOfTen = {
 const INT_PLACE_NAMES = ['ones', 'tens', 'hundreds', 'thousands'];
 const DEC_PLACE_NAMES = ['tenths', 'hundredths', 'thousandths'];
 
-function buildPlaceValueNumber(rng, difficulty) {
+function buildPlaceValueNumber(rng: Rng, difficulty: string) {
   const intDigits = difficulty === 'easy' ? 2 : difficulty === 'medium' ? 3 : 4;
   const decDigits = difficulty === 'easy' ? 1 : difficulty === 'medium' ? 2 : 3;
   let intPart = String(randomInt(rng, 1, 9));
@@ -66,7 +68,7 @@ function buildPlaceValueNumber(rng, difficulty) {
   return { intPart, decPart, display: `${intPart}.${decPart}` };
 }
 
-const placeValueOfDigit = {
+const placeValueOfDigit: ProblemGeneratorModule = {
   id: 'grade5.placeValueDecimals.placeValueOfDigit',
   grade: GRADE,
   topic: TOPIC,
@@ -87,7 +89,7 @@ const placeValueOfDigit = {
       meta: { generatorId: placeValueOfDigit.id, difficulty, display, placeName: chosen.name, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { display, placeName, answerDisplay } = meta;
     return {
       strategy: ['Each position in a number has a place value name. Moving left from the decimal point: ones, tens, hundreds. Moving right: tenths, hundredths, thousandths.'],
@@ -99,7 +101,7 @@ const placeValueOfDigit = {
 
 // --- Comparing decimals (5.NBT.A.3b) -------------------------------------------
 
-const compareDecimals = {
+const compareDecimals: ProblemGeneratorModule = {
   id: 'grade5.placeValueDecimals.compareDecimals',
   grade: GRADE,
   topic: TOPIC,
@@ -121,7 +123,7 @@ const compareDecimals = {
       meta: { generatorId: compareDecimals.id, difficulty, a, b, decimalPlaces, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, decimalPlaces, answerDisplay } = meta;
     return {
       strategy: ['Line up the decimal points, then compare digits from left to right — the whole-number part first, then tenths, then hundredths, and so on.'],
@@ -139,7 +141,7 @@ const ROUND_TARGETS = [
   { name: 'hundredth', decimals: 2 },
 ];
 
-const roundDecimals = {
+const roundDecimals: ProblemGeneratorModule = {
   id: 'grade5.placeValueDecimals.roundDecimals',
   grade: GRADE,
   topic: TOPIC,
@@ -161,7 +163,7 @@ const roundDecimals = {
       meta: { generatorId: roundDecimals.id, difficulty, value, decimalPlaces, roundName: target.name, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { value, decimalPlaces, roundName, answerDisplay } = meta;
     return {
       strategy: [`Look at the digit just to the right of the ${roundName} place.`, 'If it is 5 or more, round up. If it is less than 5, keep the digit the same.'],

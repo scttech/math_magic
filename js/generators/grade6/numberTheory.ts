@@ -1,4 +1,6 @@
 import { randomInt, randomChoice } from '../../core/rng.ts';
+import type { Rng } from '../../core/rng.ts';
+import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { gcd, numericCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '6';
@@ -6,20 +8,20 @@ const TOPIC = 'numberTheory';
 
 // --- Long division (6.NS.B.2) -------------------------------------------------
 
-function factorsOf(n) {
+function factorsOf(n: number) {
   const result = [];
   for (let i = 1; i <= n; i++) if (n % i === 0) result.push(i);
   return result;
 }
 
-function multiplesUpTo(n, limit) {
+function multiplesUpTo(n: number, limit: number) {
   const result = [];
   for (let m = n; m <= limit; m += n) result.push(m);
   return result;
 }
 
-function longDivisionCheckAnswer(quotient, remainder) {
-  return (userInput) => {
+function longDivisionCheckAnswer(quotient: number, remainder: number) {
+  return (userInput: unknown) => {
     if (typeof userInput !== 'string' && typeof userInput !== 'number') return false;
     const cleaned = String(userInput).trim().toLowerCase().replace(/\s+/g, ' ');
     if (remainder === 0) {
@@ -32,7 +34,7 @@ function longDivisionCheckAnswer(quotient, remainder) {
   };
 }
 
-const longDivision = {
+const longDivision: ProblemGeneratorModule = {
   id: 'grade6.numberTheory.longDivision',
   grade: GRADE,
   topic: TOPIC,
@@ -53,7 +55,7 @@ const longDivision = {
       meta: { generatorId: longDivision.id, difficulty, dividend, divisor, quotient, remainder, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { dividend, divisor, quotient, remainder, answerDisplay } = meta;
     const product = divisor * quotient;
     const steps = [
@@ -76,7 +78,7 @@ const longDivision = {
 
 // --- Greatest common factor (6.NS.B.4) ----------------------------------------
 
-const greatestCommonFactor = {
+const greatestCommonFactor: ProblemGeneratorModule = {
   id: 'grade6.numberTheory.greatestCommonFactor',
   grade: GRADE,
   topic: TOPIC,
@@ -96,7 +98,7 @@ const greatestCommonFactor = {
       meta: { generatorId: greatestCommonFactor.id, difficulty, a, b, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, answerDisplay } = meta;
     return {
       strategy: ['List the factors of each number.', 'Find the largest factor they have in common.'],
@@ -108,7 +110,7 @@ const greatestCommonFactor = {
 
 // --- Least common multiple (6.NS.B.4) -----------------------------------------
 
-const leastCommonMultiple = {
+const leastCommonMultiple: ProblemGeneratorModule = {
   id: 'grade6.numberTheory.leastCommonMultiple',
   grade: GRADE,
   topic: TOPIC,
@@ -128,7 +130,7 @@ const leastCommonMultiple = {
       meta: { generatorId: leastCommonMultiple.id, difficulty, a, b, answer, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, answer, answerDisplay } = meta;
     return {
       strategy: ['List the multiples of each number.', 'Find the smallest multiple they have in common.'],
@@ -144,7 +146,7 @@ const leastCommonMultiple = {
 
 // --- Distributive property with the GCF (6.NS.B.4) ----------------------------
 
-function randomCoprimePair(rng, maxVal) {
+function randomCoprimePair(rng: Rng, maxVal: number) {
   let m = 0;
   let n = 0;
   do {
@@ -154,8 +156,8 @@ function randomCoprimePair(rng, maxVal) {
   return [m, n];
 }
 
-function distributiveCheckAnswer(g, m, n) {
-  return (userInput) => {
+function distributiveCheckAnswer(g: number, m: number, n: number) {
+  return (userInput: unknown) => {
     if (typeof userInput !== 'string') return false;
     const cleaned = userInput.replace(/\s+/g, '');
     const match = /^(\d+)\((\d+)\+(\d+)\)$/.exec(cleaned);
@@ -164,7 +166,7 @@ function distributiveCheckAnswer(g, m, n) {
   };
 }
 
-const distributiveGcf = {
+const distributiveGcf: ProblemGeneratorModule = {
   id: 'grade6.numberTheory.distributiveGcf',
   grade: GRADE,
   topic: TOPIC,
@@ -185,7 +187,7 @@ const distributiveGcf = {
       meta: { generatorId: distributiveGcf.id, difficulty, a, b, g, m, n, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, g, m, n, answerDisplay } = meta;
     return {
       strategy: ['Find the GCF of the two numbers.', 'Divide each number by the GCF.', 'Write the GCF times the sum of those quotients.'],

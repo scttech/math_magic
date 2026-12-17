@@ -3,6 +3,7 @@
 // added via Settings) rather than from code here — this module just picks one
 // at random each time and hands it to the shared template engine to fill in
 // and score.
+import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { randomChoice } from '../../core/rng.ts';
 import { WORD_PROBLEM_PATTERNS, getPatternById } from '../../core/wordProblemPatterns.js';
 import { listUserTemplatesForPattern } from '../../core/wordProblemTemplateStore.js';
@@ -25,7 +26,7 @@ function allTemplateEntries() {
   return entries;
 }
 
-const templatedWordProblem = {
+const templatedWordProblem: ProblemGeneratorModule = {
   id: 'grade6.wordProblems.templatedProblem',
   grade: GRADE,
   topic: TOPIC,
@@ -43,8 +44,8 @@ const templatedWordProblem = {
       meta: { generatorId: templatedWordProblem.id, difficulty, patternId: entry.pattern.id, values },
     };
   },
-  explain(meta) {
-    return getPatternById(meta.patternId).explain(meta.values);
+  explain(meta: GradeMeta) {
+    return getPatternById(meta.patternId)!.explain(meta.values);
   },
 };
 

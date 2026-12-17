@@ -1,5 +1,5 @@
 import { createRng } from '../../js/core/rng.ts';
-import { generators } from '../../js/generators/grade6/rationalIrrational.js';
+import { generators } from '../../js/generators/grade6/rationalIrrational.ts';
 
 const byId = Object.fromEntries(generators.map((g) => [g.id, g]));
 

@@ -1,18 +1,20 @@
 import { randomInt, randomChoice, shuffle } from '../../core/rng.ts';
+import type { Rng } from '../../core/rng.ts';
+import type { Fraction, GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { numericCheckAnswer, roundTo, reduceFraction, formatMixedNumber, mulFractions, fractionCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '6';
 const TOPIC = 'areaSurfaceVolume';
 
 /** A random dimension; at "hard" difficulty, sometimes a one-decimal-place value. */
-function randomDimension(rng, { min, max, allowDecimal }) {
+function randomDimension(rng: Rng, { min, max, allowDecimal }: { min: number; max: number; allowDecimal: boolean }) {
   if (allowDecimal && randomChoice(rng, [true, false])) {
     return roundTo(randomInt(rng, min * 10, max * 10) / 10, 1);
   }
   return randomInt(rng, min, max);
 }
 
-const areaRectangleTriangle = {
+const areaRectangleTriangle: ProblemGeneratorModule = {
   id: 'grade6.areaSurfaceVolume.areaRectangleTriangle',
   grade: GRADE,
   topic: TOPIC,
@@ -54,7 +56,7 @@ const areaRectangleTriangle = {
       meta: { generatorId: areaRectangleTriangle.id, difficulty, shape, base, height, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { shape, answerDisplay } = meta;
     if (shape === 'rectangle') {
       const { length, width } = meta;
@@ -76,7 +78,7 @@ const areaRectangleTriangle = {
   },
 };
 
-const areaParallelogram = {
+const areaParallelogram: ProblemGeneratorModule = {
   id: 'grade6.areaSurfaceVolume.areaParallelogram',
   grade: GRADE,
   topic: TOPIC,
@@ -97,7 +99,7 @@ const areaParallelogram = {
       meta: { generatorId: areaParallelogram.id, difficulty, base, height, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { base, height, answerDisplay } = meta;
     return {
       strategy: ['The area of a parallelogram is base times height.'],
@@ -107,7 +109,7 @@ const areaParallelogram = {
   },
 };
 
-const volumeRectangularPrism = {
+const volumeRectangularPrism: ProblemGeneratorModule = {
   id: 'grade6.areaSurfaceVolume.volumeRectangularPrism',
   grade: GRADE,
   topic: TOPIC,
@@ -129,7 +131,7 @@ const volumeRectangularPrism = {
       meta: { generatorId: volumeRectangularPrism.id, difficulty, length, width, height, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { length, width, height, answerDisplay } = meta;
     return {
       strategy: ['The volume of a rectangular prism is length times width times height.'],
@@ -139,7 +141,7 @@ const volumeRectangularPrism = {
   },
 };
 
-const surfaceAreaRectangularPrism = {
+const surfaceAreaRectangularPrism: ProblemGeneratorModule = {
   id: 'grade6.areaSurfaceVolume.surfaceAreaRectangularPrism',
   grade: GRADE,
   topic: TOPIC,
@@ -161,7 +163,7 @@ const surfaceAreaRectangularPrism = {
       meta: { generatorId: surfaceAreaRectangularPrism.id, difficulty, length, width, height, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { length, width, height, answerDisplay } = meta;
     const lw = roundTo(length * width, 2);
     const lh = roundTo(length * height, 2);
@@ -184,7 +186,7 @@ const surfaceAreaRectangularPrism = {
 
 // --- Composite area (composing/decomposing shapes) ---------------------------
 
-const compositeArea = {
+const compositeArea: ProblemGeneratorModule = {
   id: 'grade6.areaSurfaceVolume.compositeArea',
   grade: GRADE,
   topic: TOPIC,
@@ -208,7 +210,7 @@ const compositeArea = {
       meta: { generatorId: compositeArea.id, difficulty, bigWidth, bigHeight, cutWidth, cutHeight, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { bigWidth, bigHeight, cutWidth, cutHeight, answerDisplay } = meta;
     const bigArea = bigWidth * bigHeight;
     const cutArea = cutWidth * cutHeight;
@@ -230,7 +232,7 @@ const compositeArea = {
 
 // --- Trapezoid area ------------------------------------------------------------
 
-const trapezoidArea = {
+const trapezoidArea: ProblemGeneratorModule = {
   id: 'grade6.areaSurfaceVolume.trapezoidArea',
   grade: GRADE,
   topic: TOPIC,
@@ -256,7 +258,7 @@ const trapezoidArea = {
       meta: { generatorId: trapezoidArea.id, difficulty, b1, b2, h, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { b1, b2, h, answerDisplay } = meta;
     const sum = roundTo(b1 + b2, 2);
     const product = roundTo(sum * h, 2);
@@ -274,22 +276,22 @@ const trapezoidArea = {
 
 // --- Volume with fractional edge lengths --------------------------------------
 
-function randomFractionalEdge(rng, difficulty) {
+function randomFractionalEdge(rng: Rng, difficulty: string) {
   const whole = randomInt(rng, 1, difficulty === 'easy' ? 4 : difficulty === 'medium' ? 6 : 8);
   const den = randomChoice(rng, [2, 4]);
   const num = randomInt(rng, 1, den - 1);
   return reduceFraction(whole * den + num, den);
 }
 
-function randomWholeEdge(rng, difficulty) {
+function randomWholeEdge(rng: Rng, difficulty: string) {
   return { num: randomInt(rng, 2, difficulty === 'easy' ? 6 : difficulty === 'medium' ? 10 : 12), den: 1 };
 }
 
-function edgeDisplay(edge) {
+function edgeDisplay(edge: Fraction) {
   return edge.den === 1 ? `${edge.num}` : formatMixedNumber(edge);
 }
 
-const volumeFractionalEdges = {
+const volumeFractionalEdges: ProblemGeneratorModule = {
   id: 'grade6.areaSurfaceVolume.volumeFractionalEdges',
   grade: GRADE,
   topic: TOPIC,
@@ -300,7 +302,7 @@ const volumeFractionalEdges = {
     const dims = ['length', 'width', 'height'];
     const fractionalDims = new Set(shuffle(rng, dims).slice(0, fractionalCount));
 
-    const edges = {};
+    const edges: Record<string, Fraction> = {};
     for (const dim of dims) {
       edges[dim] = fractionalDims.has(dim) ? randomFractionalEdge(rng, difficulty) : randomWholeEdge(rng, difficulty);
     }
@@ -315,7 +317,7 @@ const volumeFractionalEdges = {
       meta: { generatorId: volumeFractionalEdges.id, difficulty, length: edges.length, width: edges.width, height: edges.height, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { length, width, height, answerDisplay } = meta;
     const lw = mulFractions(length, width);
     return {
@@ -338,13 +340,13 @@ const PRIMITIVE_RIGHT_TRIANGLES = [
   [8, 15, 17],
 ];
 
-function randomRightTriangleSides(rng, difficulty) {
+function randomRightTriangleSides(rng: Rng, difficulty: string) {
   const scale = difficulty === 'easy' ? 1 : difficulty === 'medium' ? randomChoice(rng, [1, 2]) : randomChoice(rng, [1, 2, 3]);
   const [leg1, leg2, hyp] = randomChoice(rng, PRIMITIVE_RIGHT_TRIANGLES);
   return { leg1: leg1 * scale, leg2: leg2 * scale, hyp: hyp * scale };
 }
 
-const surfaceAreaNet = {
+const surfaceAreaNet: ProblemGeneratorModule = {
   id: 'grade6.areaSurfaceVolume.surfaceAreaNet',
   grade: GRADE,
   topic: TOPIC,
@@ -386,7 +388,7 @@ const surfaceAreaNet = {
       meta: { generatorId: surfaceAreaNet.id, difficulty, shape, side, slantHeight, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { shape, answerDisplay } = meta;
     if (shape === 'triangularPrism') {
       const { leg1, leg2, hyp, length } = meta;

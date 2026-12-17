@@ -3,14 +3,15 @@
 // `quadrant1` flag. Deliberately shares the "coordinatePlane" topic key with
 // the grade-6 module — same concept, same display label, scoped per grade.
 import { randomInt } from '../../core/rng.ts';
+import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { numericCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '5';
 const TOPIC = 'coordinatePlane';
 
 /** Accepts "(3, 2)", "3,2", "3, 2", etc. */
-function coordinateCheckAnswer(x, y) {
-  return (userInput) => {
+function coordinateCheckAnswer(x: number, y: number) {
+  return (userInput: unknown) => {
     if (typeof userInput !== 'string') return false;
     const match = /^\(?\s*(\d+)\s*,\s*(\d+)\s*\)?$/.exec(userInput.trim());
     if (!match) return false;
@@ -20,7 +21,7 @@ function coordinateCheckAnswer(x, y) {
 
 // --- Identifying coordinates ----------------------------------------------------
 
-const identifyCoordinates = {
+const identifyCoordinates: ProblemGeneratorModule = {
   id: 'grade5.coordinatePlane.identifyCoordinates',
   grade: GRADE,
   topic: TOPIC,
@@ -40,7 +41,7 @@ const identifyCoordinates = {
       visual: { type: 'coordinatePlane', range, quadrant1: true, points: [{ x, y, label: 'A' }] },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { x, y, answerDisplay } = meta;
     return {
       strategy: ['The x-coordinate tells how far right of the origin (along the x-axis) the point is.', 'The y-coordinate tells how far up from the origin (along the y-axis) the point is.'],
@@ -52,7 +53,7 @@ const identifyCoordinates = {
 
 // --- Plotting a point (interactive) ----------------------------------------------
 
-const plotPoint = {
+const plotPoint: ProblemGeneratorModule = {
   id: 'grade5.coordinatePlane.plotPoint',
   grade: GRADE,
   topic: TOPIC,
@@ -78,7 +79,7 @@ const plotPoint = {
       },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { x, y, answerDisplay } = meta;
     return {
       strategy: ['Start at the origin (0, 0).', 'Move right along the x-axis for the x-coordinate.', 'Then move up for the y-coordinate.'],

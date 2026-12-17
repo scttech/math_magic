@@ -1,5 +1,5 @@
 import { createRng } from '../../js/core/rng.ts';
-import { generators } from '../../js/generators/grade6/fractionsDecimals.js';
+import { generators } from '../../js/generators/grade6/fractionsDecimals.ts';
 
 const byId = Object.fromEntries(generators.map((g) => [g.id, g]));
 

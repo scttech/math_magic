@@ -1,6 +1,7 @@
 // 5.MD: converting measurement units within a system, and volume of
 // rectangular prisms (including composite solids).
 import { randomInt, randomChoice } from '../../core/rng.ts';
+import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { numericCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '5';
@@ -21,7 +22,7 @@ const CONVERSIONS = [
   { from: 'gal', to: 'qt', factor: 4 },
 ];
 
-const convertMeasurementUnits = {
+const convertMeasurementUnits: ProblemGeneratorModule = {
   id: 'grade5.measurementVolume.convertMeasurementUnits',
   grade: GRADE,
   topic: TOPIC,
@@ -56,7 +57,7 @@ const convertMeasurementUnits = {
       meta: { generatorId: convertMeasurementUnits.id, difficulty, unitFrom: conv.from, unitTo: conv.to, factor: conv.factor, direction, promptValue, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { unitFrom, unitTo, factor, direction, promptValue, answerDisplay } = meta;
     if (direction === 'toSmall') {
       return {
@@ -75,7 +76,7 @@ const convertMeasurementUnits = {
 
 // --- Volume of a rectangular prism (5.MD.C.3-5) ---------------------------------
 
-const volumeRectangularPrism = {
+const volumeRectangularPrism: ProblemGeneratorModule = {
   id: 'grade5.measurementVolume.volumeRectangularPrism',
   grade: GRADE,
   topic: TOPIC,
@@ -96,7 +97,7 @@ const volumeRectangularPrism = {
       meta: { generatorId: volumeRectangularPrism.id, difficulty, length, width, height, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { length, width, height, answerDisplay } = meta;
     return {
       strategy: ['Volume of a rectangular prism = length × width × height.', 'This also tells you how many unit cubes it takes to fill the shape.'],
@@ -108,7 +109,7 @@ const volumeRectangularPrism = {
 
 // --- Composite volume (5.MD.C.5c) -----------------------------------------------
 
-const compositeVolume = {
+const compositeVolume: ProblemGeneratorModule = {
   id: 'grade5.measurementVolume.compositeVolume',
   grade: GRADE,
   topic: TOPIC,
@@ -130,7 +131,7 @@ const compositeVolume = {
       meta: { generatorId: compositeVolume.id, difficulty, dims1, dims2, vol1, vol2, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { dims1, dims2, vol1, vol2, answerDisplay } = meta;
     return {
       strategy: ['Find the volume of each rectangular prism separately.', 'Add the two volumes together.'],

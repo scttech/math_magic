@@ -1,12 +1,16 @@
 // 5.NF: adding/subtracting fractions with unlike denominators, interpreting a
 // fraction as division, multiplying fractions, and dividing with unit fractions.
 import { randomInt, randomChoice } from '../../core/rng.ts';
+import type { Rng } from '../../core/rng.ts';
+import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { gcd, reduceFraction, formatFraction, formatMixedNumber, addFractions, subFractions, mulFractions, numericCheckAnswer, fractionCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '5';
 const TOPIC = 'fractionsOperations';
 
-function randomFraction(rng, { minDen, maxDen, maxNum, allowImproper = false }) {
+interface FractionRange { minDen: number; maxDen: number; maxNum: number; allowImproper?: boolean }
+
+function randomFraction(rng: Rng, { minDen, maxDen, maxNum, allowImproper = false }: FractionRange) {
   const den = randomInt(rng, minDen, maxDen);
   const num = allowImproper ? randomInt(rng, 1, maxNum) : randomInt(rng, 1, Math.min(den - 1, maxNum) || 1);
   return { num, den };
@@ -14,7 +18,7 @@ function randomFraction(rng, { minDen, maxDen, maxNum, allowImproper = false }) 
 
 // --- Adding & subtracting fractions with unlike denominators (5.NF.A.1) -------
 
-const addSubtractUnlikeFractions = {
+const addSubtractUnlikeFractions: ProblemGeneratorModule = {
   id: 'grade5.fractionsOperations.addSubtractUnlikeFractions',
   grade: GRADE,
   topic: TOPIC,
@@ -48,7 +52,7 @@ const addSubtractUnlikeFractions = {
       meta: { generatorId: addSubtractUnlikeFractions.id, difficulty, a, b, op, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { a, b, op, difficulty, answerDisplay } = meta;
     const formatFn = difficulty === 'hard' ? formatMixedNumber : formatFraction;
     const commonDen = (a.den * b.den) / gcd(a.den, b.den);
@@ -78,7 +82,7 @@ const SHARING_SCENARIOS = [
   { items: 'feet of ribbon', people: 'students' },
 ];
 
-const fractionAsDivision = {
+const fractionAsDivision: ProblemGeneratorModule = {
   id: 'grade5.fractionsOperations.fractionAsDivision',
   grade: GRADE,
   topic: TOPIC,
@@ -98,7 +102,7 @@ const fractionAsDivision = {
       meta: { generatorId: fractionAsDivision.id, difficulty, items, people, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { items, people, answerDisplay } = meta;
     return {
       strategy: ['Sharing items equally among people is the same as dividing: items ÷ people.', 'Write the division as a fraction: items/people, then simplify.'],
@@ -110,7 +114,7 @@ const fractionAsDivision = {
 
 // --- Multiplying fractions (5.NF.B.4) -------------------------------------------
 
-const multiplyFraction = {
+const multiplyFraction: ProblemGeneratorModule = {
   id: 'grade5.fractionsOperations.multiplyFraction',
   grade: GRADE,
   topic: TOPIC,
@@ -144,7 +148,7 @@ const multiplyFraction = {
       meta: { generatorId: multiplyFraction.id, difficulty, mode: 'fractionTimesFraction', a, b, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { mode, answerDisplay } = meta;
     if (mode === 'ofWhole') {
       const { fraction, whole } = meta;
@@ -165,7 +169,7 @@ const multiplyFraction = {
 
 // --- Dividing with unit fractions (5.NF.B.7) ------------------------------------
 
-const divideUnitFraction = {
+const divideUnitFraction: ProblemGeneratorModule = {
   id: 'grade5.fractionsOperations.divideUnitFraction',
   grade: GRADE,
   topic: TOPIC,
@@ -196,7 +200,7 @@ const divideUnitFraction = {
       meta: { generatorId: divideUnitFraction.id, difficulty, direction, den, whole, answerDisplay },
     };
   },
-  explain(meta) {
+  explain(meta: GradeMeta) {
     const { direction, den, whole, answerDisplay } = meta;
     if (direction === 'fractionByWhole') {
       return {
