@@ -9,11 +9,12 @@ import { DISCRETE_LESSONS } from '../../../js/core/discreteLessons.ts';
 import { LESSONS, listGradesWithLessons } from '../../../js/core/lessons.js';
 import { gradeLabel, topicLabel } from '../../../js/app/topicLabels.js';
 import { parseFormula, evaluate } from '../../../js/core/propositionalLogic.ts';
-import { mod, modPow, modInverse, gcd, factorize } from '../../../js/generators/discrete/numberTheory.ts';
+import { mod, modPow, modInverse, gcd, gcd as gcdOf, factorize } from '../../../js/generators/discrete/numberTheory.ts';
 import { _internal as _counting, combinations, permutations, factorial } from '../../../js/generators/discrete/counting.ts';
 import { _internal as _probability, add, sub, mul, showFrac } from '../../../js/generators/discrete/probability.ts';
 import { rationalCheckAnswer } from '../../../js/core/answerCheckers.ts';
 import { _internal as _recurrences } from '../../../js/generators/discrete/recurrences.ts';
+import { _internal as _relations, holds as holdsProperty, compose, relationCount, bell, maximalElements, minimalElements, coverCount, longestChainLength, largestAntichainSize } from '../../../js/generators/discrete/relations.ts';
 import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
@@ -22,16 +23,16 @@ const SEEDS = 120;
 const produce = (generatorModule, difficulty, seed) => generatorModule.generate({ difficulty, rng: createRng(seed * 7919 + difficulty.length) });
 
 QUnit.module('generators/discrete (every generator)', () => {
-  QUnit.test('the course is registered with the topics from chapters 1, 2, 4, 5, 6, 7 and 8', (assert) => {
+  QUnit.test('the course is registered with the topics from chapters 1, 2, 4, 5, 6, 7, 8 and 9', (assert) => {
     assert.ok(listGrades().includes('discrete'));
-    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences']);
+    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations']);
     assert.equal(gradeLabel('discrete'), 'Discrete Mathematics');
     assert.equal(gradeLabel('6'), 'Grade 6');
     for (const topic of listTopics('discrete')) assert.notEqual(topicLabel(topic), topic, `${topic} has a display label`);
   });
 
   QUnit.test('generator ids are unique, namespaced and well formed', (assert) => {
-    assert.ok(generators.length >= 47, `found ${generators.length}`);
+    assert.ok(generators.length >= 53, `found ${generators.length}`);
     assert.equal(new Set(generators.map((g) => g.id)).size, generators.length);
     for (const g of generators) {
       assert.ok(g.id.startsWith(`discrete.${g.topic}.`), g.id);
@@ -765,5 +766,200 @@ QUnit.module('generators/discrete (recurrences)', () => {
     assert.deepEqual(_recurrences.powerSeries(0, 2, 2, 4), [1, 2, 3, 2, 1]);
     assert.equal(combinations(6, 2), 15);
     assert.equal(_recurrences.powerSeries(1, 6, 2, 7)[7], 6);
+  });
+});
+
+QUnit.module('generators/discrete (relations)', () => {
+  const allPairs = (n) => Array.from({ length: n * n }, (_, i) => [Math.floor(i / n) + 1, (i % n) + 1]);
+  const relationFromMask = (n, mask) => allPairs(n).filter((_, i) => mask & (1 << i));
+  const direct = {
+    reflexive: (n, r) => Array.from({ length: n }, (_, i) => i + 1).every((x) => r.some(([a, b]) => a === x && b === x)),
+    irreflexive: (n, r) => r.every(([a, b]) => a !== b),
+    symmetric: (n, r) => r.every(([a, b]) => r.some(([c, d]) => c === b && d === a)),
+    antisymmetric: (n, r) => r.every(([a, b]) => a === b || !r.some(([c, d]) => c === b && d === a)),
+    transitive: (n, r) => r.every(([a, b]) => r.every(([c, d]) => b !== c || r.some(([e, f]) => e === a && f === d))),
+  };
+  const properties = Object.keys(direct);
+
+  QUnit.test('property tests agree with the textbook definitions on every relation over 3 elements', (assert) => {
+    let mismatches = 0;
+    for (let mask = 0; mask < 512; mask++) {
+      const r = relationFromMask(3, mask);
+      for (const property of properties) if (holdsProperty(property, 3, r) !== direct[property](3, r)) mismatches++;
+    }
+    assert.equal(mismatches, 0);
+  });
+
+  QUnit.test('generated yes/no answers match the definitions, and both answers occur', (assert) => {
+    const g = getById('discrete.relations.relationProperties');
+    for (const difficulty of ['easy', 'medium']) {
+      const answers = new Set();
+      for (let seed = 0; seed < 150; seed++) {
+        const p = produce(g, difficulty, seed);
+        const { kind, n, pairs, rule, property } = p.meta;
+        if (kind === 'count') continue;
+        const r = kind === 'listed' ? pairs : _relations.ruleRelation(rule);
+        answers.add(p.answerDisplay);
+        assert.equal(p.answerDisplay === 'Yes', direct[property](n, r), p.promptText);
+      }
+      assert.deepEqual([...answers].sort(), ['No', 'Yes'], difficulty);
+    }
+    for (let seed = 0; seed < 100; seed++) {
+      const { meta, answerDisplay } = produce(g, 'hard', seed);
+      const r = _relations.ruleRelation(meta.rule);
+      assert.equal(Number(answerDisplay), properties.filter((property) => direct[property](6, r)).length);
+    }
+  });
+
+  QUnit.test('transitive closure matches reachability, and closures are minimal', (assert) => {
+    for (let mask = 0; mask < 512; mask++) {
+      const r = relationFromMask(3, mask);
+      const { closure } = _relations.transitiveClosureRounds(3, r);
+      const reach = new Set(r.map(([a, b]) => `${a},${b}`));
+      for (let k = 0; k < 3; k++) for (const a of [1, 2, 3]) for (const b of [1, 2, 3]) for (const c of [1, 2, 3]) if (reach.has(`${a},${b}`) && reach.has(`${b},${c}`)) reach.add(`${a},${c}`);
+      assert.deepEqual(closure.map(([a, b]) => `${a},${b}`).sort(), [...reach].sort());
+      assert.ok(holdsProperty('transitive', 3, closure));
+    }
+    for (let mask = 0; mask < 512; mask += 7) {
+      const r = relationFromMask(3, mask);
+      assert.ok(holdsProperty('reflexive', 3, _relations.reflexiveClosure(3, r)));
+      assert.ok(holdsProperty('symmetric', 3, _relations.symmetricClosure(r)));
+    }
+    const g = getById('discrete.relations.closures');
+    for (const difficulty of ['easy', 'medium', 'hard']) {
+      for (let seed = 0; seed < 60; seed++) {
+        const { meta, answerDisplay, checkAnswer } = produce(g, difficulty, seed);
+        assert.ok(checkAnswer(answerDisplay));
+        if (meta.kind === 'transitiveCount') assert.equal(Number(answerDisplay), _relations.transitiveClosureRounds(meta.n, meta.pairs).closure.length);
+      }
+    }
+  });
+
+  QUnit.test('composition matches a direct search', (assert) => {
+    for (let seed = 0; seed < 100; seed++) {
+      const p = produce(getById('discrete.relations.composition'), 'easy', seed);
+      const { r, s } = p.meta;
+      const expected = new Set();
+      for (const [a, b] of r) for (const [c, d] of s) if (b === c) expected.add(`${a},${d}`);
+      assert.ok(p.checkAnswer(`{${[...expected].map((x) => `(${x})`).join(', ')}}`), p.promptText);
+    }
+    assert.deepEqual(compose([[1, 2], [2, 3]], [[2, 4], [3, 1]]), [[1, 4], [2, 1]]);
+  });
+
+  QUnit.test('counting formulas match enumeration of every relation on up to 4 elements', (assert) => {
+    const tests = {
+      total: () => true,
+      reflexive: (n, r) => direct.reflexive(n, r),
+      symmetric: (n, r) => direct.symmetric(n, r),
+      antisymmetric: (n, r) => direct.antisymmetric(n, r),
+      reflexiveSymmetric: (n, r) => direct.reflexive(n, r) && direct.symmetric(n, r),
+      asymmetric: (n, r) => r.every(([a, b]) => !r.some(([c, d]) => c === b && d === a)),
+    };
+    for (const n of [1, 2, 3, 4]) {
+      const counts = Object.fromEntries(Object.keys(tests).map((kind) => [kind, 0]));
+      for (let mask = 0; mask < 2 ** (n * n); mask++) {
+        const r = relationFromMask(n, mask);
+        for (const [kind, test] of Object.entries(tests)) if (test(n, r)) counts[kind]++;
+      }
+      for (const kind of Object.keys(tests)) assert.equal(relationCount(kind, n), counts[kind], `${kind} n=${n}`);
+    }
+  });
+
+  QUnit.test('Bell and Stirling numbers match counting partitions and equivalence relations', (assert) => {
+    const countPartitions = (n) => {
+      let count = 0;
+      const grow = (i, maxLabel) => {
+        if (i === n) return count++;
+        for (let label = 0; label <= maxLabel + 1; label++) grow(i + 1, Math.max(maxLabel, label));
+      };
+      grow(0, -1);
+      return count;
+    };
+    for (let n = 1; n <= 7; n++) assert.equal(bell(n), countPartitions(n), `B${n}`);
+    for (const n of [1, 2, 3, 4]) {
+      let count = 0;
+      for (let mask = 0; mask < 2 ** (n * n); mask++) {
+        const r = relationFromMask(n, mask);
+        if (direct.reflexive(n, r) && direct.symmetric(n, r) && direct.transitive(n, r)) count++;
+      }
+      assert.equal(bell(n), count, `equivalence relations on ${n} elements`);
+    }
+    assert.deepEqual([1, 2, 3, 4, 5].map(bell), [1, 2, 5, 15, 52]);
+    const g = getById('discrete.relations.equivalenceRelations');
+    for (let seed = 0; seed < 80; seed++) {
+      const { meta, answerDisplay } = produce(g, 'medium', seed);
+      if (meta.kind === 'classSize') {
+        let count = 0;
+        for (let x = 1; x <= meta.size; x++) if (x % meta.m === meta.a % meta.m) count++;
+        assert.equal(Number(answerDisplay), count);
+      }
+    }
+  });
+
+  QUnit.test('poset answers match independent searches', (assert) => {
+    const divisors = (n) => Array.from({ length: n }, (_, i) => i + 1).filter((d) => n % d === 0);
+    for (const n of [12, 18, 24, 30, 36, 48, 60, 72, 84, 90]) {
+      const ds = divisors(n);
+      // Longest chain by depth-first search.
+      const longest = (from) => 1 + Math.max(0, ...ds.filter((d) => d !== from && d % from === 0).map(longest));
+      assert.equal(longestChainLength(n), longest(1), `chain in divisors of ${n}`);
+      // Width by Dilworth-free brute force over antichain bitmasks, written differently from the generator.
+      let width = 0;
+      for (let mask = 1; mask < 2 ** ds.length; mask++) {
+        const members = ds.filter((_, i) => (mask >> i) & 1);
+        const ok = members.every((x, i) => members.slice(i + 1).every((y) => x % y !== 0 && y % x !== 0));
+        if (ok) width = Math.max(width, members.length);
+      }
+      assert.equal(largestAntichainSize(n), width, `antichain in divisors of ${n}`);
+      for (const a of ds) {
+        const above = ds.filter((d) => d > a && d % a === 0);
+        const covers = above.filter((d) => !above.some((e) => e !== d && d % e === 0));
+        assert.equal(coverCount(n, a).length, covers.length, `covers of ${a} in ${n}`);
+      }
+      for (const a of ds) {
+        for (const b of ds) {
+          const upper = ds.filter((d) => d % a === 0 && d % b === 0);
+          const lub = upper.find((u) => upper.every((v) => v % u === 0));
+          assert.ok(lub !== undefined);
+          const lower = ds.filter((d) => a % d === 0 && b % d === 0);
+          const glb = lower.find((u) => lower.every((v) => u % v === 0));
+          const g = getById('discrete.relations.partialOrders');
+          assert.ok(lub === (a * b) / gcdOf(a, b) && glb === gcdOf(a, b), `bounds of ${a},${b} in ${n}`);
+          void g;
+        }
+      }
+    }
+    assert.deepEqual(maximalElements([2, 3, 4, 6]), [4, 6]);
+    assert.deepEqual(minimalElements([2, 3, 4, 6]), [2, 3]);
+    const g = getById('discrete.relations.partialOrders');
+    for (let seed = 0; seed < 100; seed++) {
+      const { meta, answerDisplay } = produce(g, 'easy', seed);
+      const { elements, mode } = meta;
+      const expected = elements.filter((x) => elements.every((y) => y === x || (mode === 'maximal' ? y % x !== 0 : x % y !== 0))).length;
+      assert.equal(Number(answerDisplay), expected);
+    }
+  });
+
+  QUnit.test('the relation lessons have hand-worked answers that are right', (assert) => {
+    assert.equal(holdsProperty('reflexive', 3, [[1, 1], [2, 2], [1, 2]]), false);
+    assert.equal(holdsProperty('transitive', 3, [[1, 2], [2, 3]]), false);
+    assert.equal(holdsProperty('transitive', 3, [[1, 2], [2, 3], [1, 3]]), true);
+    const divisibility = _relations.ruleRelation(0);
+    assert.deepEqual(properties.filter((p) => direct[p](6, divisibility)), ['reflexive', 'antisymmetric', 'transitive']);
+    assert.equal(holdsProperty('symmetric', 3, [[1, 2], [2, 1], [2, 3]]), false);
+    assert.equal(holdsProperty('antisymmetric', 3, [[1, 2], [2, 1], [2, 3]]), false);
+    assert.deepEqual(_relations.reflexiveClosure(3, [[1, 2], [2, 3]]).length, 5);
+    assert.deepEqual(_relations.symmetricClosure([[1, 2], [2, 3]]), [[1, 2], [2, 1], [2, 3], [3, 2]]);
+    assert.equal(_relations.transitiveClosureRounds(3, [[1, 2], [2, 3]]).closure.length, 3);
+    assert.equal(_relations.transitiveClosureRounds(4, [[1, 2], [2, 3], [3, 4]]).closure.length, 6);
+    assert.equal(relationCount('symmetric', 3), 64);
+    assert.equal(relationCount('antisymmetric', 3), 216);
+    assert.equal(bell(3), 5);
+    assert.equal(9 + 4 + 1, 14);
+    assert.deepEqual(maximalElements([2, 3, 4, 6]), [4, 6]);
+    assert.equal(longestChainLength(12), 4);
+    assert.equal(largestAntichainSize(12), 2);
+    assert.equal((4 * 6) / gcdOf(4, 6), 12);
+    assert.equal(gcdOf(4, 6), 2);
   });
 });

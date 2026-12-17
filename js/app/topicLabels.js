@@ -35,6 +35,7 @@ export const TOPIC_LABELS = {
   counting: 'Counting',
   probability: 'Discrete Probability',
   recurrences: 'Recurrences & Advanced Counting',
+  relations: 'Relations',
 };
 
 // The registry's "grade" key is either a grade number or a college-level course.

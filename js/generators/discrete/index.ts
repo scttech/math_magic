@@ -11,8 +11,9 @@ import { generators as inductionGenerators } from './induction.ts';
 import { generators as countingGenerators } from './counting.ts';
 import { generators as probabilityGenerators } from './probability.ts';
 import { generators as recurrenceGenerators } from './recurrences.ts';
+import { generators as relationGenerators } from './relations.ts';
 
-const allDiscreteGenerators = [...propositionalLogicGenerators, ...quantifierGenerators, ...inferenceGenerators, ...setGenerators, ...functionGenerators, ...numberTheoryGenerators, ...inductionGenerators, ...countingGenerators, ...probabilityGenerators, ...recurrenceGenerators];
+const allDiscreteGenerators = [...propositionalLogicGenerators, ...quantifierGenerators, ...inferenceGenerators, ...setGenerators, ...functionGenerators, ...numberTheoryGenerators, ...inductionGenerators, ...countingGenerators, ...probabilityGenerators, ...recurrenceGenerators, ...relationGenerators];
 
 for (const mod of allDiscreteGenerators) {
   register(mod);

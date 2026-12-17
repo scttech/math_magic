@@ -1,7 +1,7 @@
 // Tutorial lessons for the Discrete Mathematics course, in the same shape as the
 // grade lessons in lessons.js: text, worked examples and checkpoints. Each
 // checkpoint reuses its lesson's generator, so practice is scored exactly as it is in the Quiz.
-// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 4, 5, 6, 7 and 8.
+// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 4, 5, 6, 7, 8 and 9.
 
 export type LessonBlock =
   | { type: 'text'; heading: string; body: string[] }
@@ -1648,6 +1648,220 @@ export const DISCRETE_LESSONS: Lesson[] = [
         answerDisplay: '36',
       },
       { type: 'checkpoint', difficulty: 'hard', intro: 'Count the onto functions.' },
+    ],
+  },
+  {
+    id: 'discrete-relationProperties',
+    grade: GRADE,
+    topic: 'relations',
+    generatorId: 'discrete.relations.relationProperties',
+    title: 'Properties of Relations',
+    summary: 'Reflexive, irreflexive, symmetric, antisymmetric and transitive, and how to test each one.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Relations and Their Properties',
+        body: [
+          'A relation R on a set A is a set of ordered pairs of elements of A. We write a R b when (a, b) ∈ R. "Less than" on the integers, "divides" on the positive integers and "has the same remainder mod 3" are all relations.',
+          'Reflexive: (x, x) ∈ R for every x. Irreflexive: (x, x) ∉ R for every x. Symmetric: (a, b) ∈ R implies (b, a) ∈ R. Antisymmetric: (a, b) and (b, a) both in R force a = b. Transitive: (a, b) and (b, c) in R force (a, c) ∈ R.',
+          'Test a property by hunting for a counterexample; if there is none, the property holds. Symmetric and antisymmetric are not opposites: equality is both, and the relation {(1, 2), (2, 1), (2, 3)} is neither symmetric nor antisymmetric.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Reflexive or Not',
+        prompt: 'Let R = {(1, 1), (2, 2), (1, 2)} on {1, 2, 3}. Is R reflexive?',
+        steps: ['Reflexive needs (1, 1), (2, 2) and (3, 3).', '(3, 3) is missing, so R is not reflexive.'],
+        answerDisplay: 'No',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Reflexive and symmetric.' },
+      {
+        type: 'example',
+        heading: 'Transitive or Not',
+        prompt: 'Let R = {(1, 2), (2, 3)} on {1, 2, 3}. Is R transitive?',
+        steps: ['(1, 2) and (2, 3) are in R, so transitivity needs (1, 3).', '(1, 3) is not in R, so R is not transitive. (Adding it would give a transitive relation.)'],
+        answerDisplay: 'No',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Antisymmetric and transitive, and relations given by a rule.' },
+      {
+        type: 'example',
+        heading: 'Counting Properties',
+        prompt: 'On {1, …, 6}, x R y means x divides y. How many of the five properties does R have?',
+        steps: ['Reflexive: every x divides itself. Yes.', 'Irreflexive: no, since 1 divides 1.', 'Symmetric: no, since 1 divides 2 but 2 does not divide 1.', 'Antisymmetric: if x divides y and y divides x then x = y. Yes.', 'Transitive: if x divides y and y divides z then x divides z. Yes.', 'Three properties.'],
+        answerDisplay: '3',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Work out all five.' },
+    ],
+  },
+  {
+    id: 'discrete-relationClosures',
+    grade: GRADE,
+    topic: 'relations',
+    generatorId: 'discrete.relations.closures',
+    title: 'Closures of Relations',
+    summary: 'Adding the fewest pairs needed to make a relation reflexive, symmetric or transitive.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'The Smallest Fix',
+        body: [
+          'The closure of R with respect to a property is the smallest relation that contains R and has that property. You add only the pairs that are forced.',
+          'Reflexive closure: add every (x, x). Symmetric closure: for every (a, b) add (b, a). Transitive closure: whenever (a, b) and (b, c) are present, add (a, c), and repeat until nothing new appears. New pairs can create further chains, so one pass may not be enough.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Three Closures',
+        prompt: 'R = {(1, 2), (2, 3)} on {1, 2, 3}. Find its reflexive, symmetric and transitive closures.',
+        steps: ['Reflexive: add (1, 1), (2, 2), (3, 3).', 'Symmetric: add (2, 1) and (3, 2).', 'Transitive: (1, 2) and (2, 3) force (1, 3). Nothing else is forced, so the closure is {(1, 2), (2, 3), (1, 3)}.'],
+        answerDisplay: 'See the steps',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Reflexive and symmetric closures.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Symmetric and transitive closures.' },
+      {
+        type: 'example',
+        heading: 'Counting Pairs in a Closure',
+        prompt: 'R = {(1, 2), (2, 3), (3, 4)} on {1, 2, 3, 4}. How many pairs are in the transitive closure?',
+        steps: ['The chain 1 → 2 → 3 → 4 forces every pair (i, j) with i < j.', 'Round 1 adds (1, 3) and (2, 4). Round 2 adds (1, 4).', 'Total: 3 + 2 + 1 = 6 pairs.'],
+        answerDisplay: '6',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Follow the chains.' },
+    ],
+  },
+  {
+    id: 'discrete-composition',
+    grade: GRADE,
+    topic: 'relations',
+    generatorId: 'discrete.relations.composition',
+    title: 'Composition of Relations',
+    summary: 'Chaining two relations: go from a to b by one, then from b to c by the other.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Following Two Steps',
+        body: [
+          'The composite S ∘ R of relations R and S contains (a, c) exactly when there is some b with (a, b) ∈ R and (b, c) ∈ S. First R, then S.',
+          'To compute it, take each pair (a, b) in R and look for pairs in S that start at b. The powers of a relation come from composing it with itself: R² = R ∘ R is the set of pairs joined by a path of two steps. A relation is transitive exactly when R² ⊆ R.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Composite',
+        prompt: 'R = {(1, 2), (2, 3)} and S = {(2, 4), (3, 1)}. Find S ∘ R.',
+        steps: ['(1, 2) ∈ R and (2, 4) ∈ S give (1, 4).', '(2, 3) ∈ R and (3, 1) ∈ S give (2, 1).', 'S ∘ R = {(1, 4), (2, 1)}.'],
+        answerDisplay: '{(1, 4), (2, 1)}',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Compose two small relations.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Square a relation.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Larger relations: count the distinct pairs, since two paths can give the same pair.' },
+    ],
+  },
+  {
+    id: 'discrete-countingRelations',
+    grade: GRADE,
+    topic: 'relations',
+    generatorId: 'discrete.relations.countRelations',
+    title: 'Counting Relations',
+    summary: 'How many relations on an n-element set have a given property?',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'In or Out',
+        body: [
+          'A relation on an n-element set is any subset of its n² ordered pairs, so there are 2^(n²) relations in all. For a property, ask which pairs are forced and which choices remain independent.',
+          'Reflexive: the n diagonal pairs are forced, the other n² − n are free, so 2^(n(n−1)). Symmetric: each diagonal pair is a free choice, and each unordered pair {a, b} is in or out as a unit, so 2^(n(n+1)/2) relations.',
+          'Antisymmetric: each diagonal pair is in or out (2 ways), and each unordered pair {a, b} has 3 options: only (a, b), only (b, a), or neither. That gives 2ⁿ·3^(n(n−1)/2).',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Three Elements',
+        prompt: 'How many symmetric relations are there on a 3-element set?',
+        steps: ['There are 3 diagonal pairs and 3 unordered pairs {a, b}: 6 independent choices.', '2⁶ = 64.'],
+        answerDisplay: '64',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'All relations, and reflexive ones.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Symmetric and antisymmetric relations.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Larger sets and combined properties.' },
+    ],
+  },
+  {
+    id: 'discrete-equivalenceRelations',
+    grade: GRADE,
+    topic: 'relations',
+    generatorId: 'discrete.relations.equivalenceRelations',
+    title: 'Equivalence Relations',
+    summary: 'Relations that sort a set into groups: reflexive, symmetric and transitive.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Equivalence Classes',
+        body: [
+          'An equivalence relation is reflexive, symmetric and transitive. Congruence modulo m is the standard example. The equivalence class of a is the set of everything related to a, and the classes form a partition of the set: every element is in exactly one class.',
+          'This works in reverse as well: any partition of a set into nonempty blocks defines an equivalence relation (related means in the same block). So the number of equivalence relations on an n-element set is the number of partitions, the Bell number Bₙ.',
+          'B₃ = 5: the partitions of {a, b, c} are abc, ab|c, ac|b, bc|a and a|b|c.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Congruence mod 3',
+        prompt: 'On {1, …, 9}, a ~ b means a ≡ b (mod 3). How many classes are there, and how many elements are in the class of 2?',
+        steps: ['The remainders 0, 1, 2 give 3 classes: {3, 6, 9}, {1, 4, 7}, {2, 5, 8}.', 'The class of 2 is {2, 5, 8}, which has 3 elements.'],
+        answerDisplay: '3 classes; the class of 2 has 3 elements',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Count the classes.' },
+      {
+        type: 'example',
+        heading: 'Pairs from a Partition',
+        prompt: 'A 6-element set is partitioned into blocks of sizes 3, 2 and 1. How many ordered pairs are in the equivalence relation?',
+        steps: ['A block of size s gives s² ordered pairs: 9, 4 and 1.', '9 + 4 + 1 = 14.'],
+        answerDisplay: '14',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Class sizes, and pairs from a partition.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Count equivalence relations with Stirling numbers: Bₙ = S(n, 1) + … + S(n, n).' },
+    ],
+  },
+  {
+    id: 'discrete-posets',
+    grade: GRADE,
+    topic: 'relations',
+    generatorId: 'discrete.relations.partialOrders',
+    title: 'Partial Orders',
+    summary: 'Relations that rank some elements but not others: maximal elements, bounds, chains and antichains.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Posets',
+        body: [
+          'A partial order is reflexive, antisymmetric and transitive, and a set with a partial order is a poset. Divisibility on positive integers is the main example: x ≤ y means x divides y. Not every pair is comparable: neither 2 divides 3 nor 3 divides 2.',
+          'An element is maximal if nothing in the set is above it, and minimal if nothing is below it. y covers x when x < y with nothing strictly between them; the Hasse diagram draws only these covering edges.',
+          'In the divisors of n, the least upper bound of a and b is lcm(a, b), and the greatest lower bound is gcd(a, b). A chain is a set of mutually comparable elements, and an antichain is a set with no two comparable.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Maximal Elements',
+        prompt: 'In ({2, 3, 4, 6}, |), how many maximal elements are there?',
+        steps: ['2 divides 4 and 6, so 2 is not maximal. 3 divides 6, so 3 is not maximal.', 'Nothing else in the set is a multiple of 4 or of 6, so both are maximal.', 'Two maximal elements: 4 and 6.'],
+        answerDisplay: '2',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Maximal or minimal elements.' },
+      {
+        type: 'example',
+        heading: 'Bounds in the Divisors of 12',
+        prompt: 'In the divisors of 12 ordered by divisibility, find the least upper bound and greatest lower bound of 4 and 6.',
+        steps: ['lub = lcm(4, 6) = 12.', 'glb = gcd(4, 6) = 2.'],
+        answerDisplay: 'lub 12, glb 2',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Bounds and covering elements.' },
+      {
+        type: 'example',
+        heading: 'Chains and Antichains',
+        prompt: 'In the divisors of 12, what is the size of a longest chain? What is the largest antichain?',
+        steps: ['A longest chain is 1 | 2 | 4 | 12 (or 1 | 2 | 6 | 12): 4 elements, one more than the 3 prime factors of 12.', 'An antichain like {4, 6} or {3, 4} has 2 elements, and 3 mutually incomparable divisors do not exist. So 2.'],
+        answerDisplay: 'Chain 4, antichain 2',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Longest chain or largest antichain.' },
     ],
   },
 ];
