@@ -12,6 +12,7 @@ import { parseFormula, evaluate } from '../../../js/core/propositionalLogic.ts';
 import { mod, modPow, modInverse, gcd, gcd as gcdOf, factorize } from '../../../js/generators/discrete/numberTheory.ts';
 import { _internal as _counting, combinations, permutations, factorial } from '../../../js/generators/discrete/counting.ts';
 import { _internal as _probability, add, sub, mul, showFrac } from '../../../js/generators/discrete/probability.ts';
+import { keywordCheckAnswer } from '../../../js/core/answerCheckers.ts';
 import { rationalCheckAnswer } from '../../../js/core/answerCheckers.ts';
 import { _internal as _recurrences } from '../../../js/generators/discrete/recurrences.ts';
 import { _internal as _relations, holds as holdsProperty, compose, relationCount, bell, maximalElements, minimalElements, coverCount, longestChainLength, largestAntichainSize } from '../../../js/generators/discrete/relations.ts';
@@ -20,6 +21,7 @@ import { _internal as _trees, isTree, sortingBound, minHeight, bstFrom, preorder
 import { _internal as _algorithms, linearBelowSquare, polyBelowExponential, loopCount, binarySearchProbes, bubbleSwaps, euclidDivisions, largestInput } from '../../../js/generators/discrete/algorithms.ts';
 import { _internal as _bool, parseBool, printNode, evalNode, truthTable, analyze, cubeCovers, dualNode, complementNode, runCircuit, functionCheck } from '../../../js/generators/discrete/booleanAlgebra.ts';
 import { _internal as _automata, runDfa, dfaAccepts, reachableStates, shortestAccepted, countAccepted, nfaAccepts, nfaRun, subsetStates, runMealy, matchesRegex, printRegex, regexToJs, isTidy, GRAMMARS, generates, derivationSteps, runTm, TM_FAMILIES } from '../../../js/generators/discrete/automata.ts';
+import { _internal as _proofs, CONDITIONALS, CLAIMS, TECHNIQUE_NAMES, divisibilityImplication, inverseHolds, firstFailure, goodResidues, valueOf, parityOf, printParity, isPerfectSquare, IRRATIONAL_FACTS } from '../../../js/generators/discrete/proofs.ts';
 import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
@@ -28,9 +30,9 @@ const SEEDS = 120;
 const produce = (generatorModule, difficulty, seed) => generatorModule.generate({ difficulty, rng: createRng(seed * 7919 + difficulty.length) });
 
 QUnit.module('generators/discrete (every generator)', () => {
-  QUnit.test('the course is registered with the topics from chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13', (assert) => {
+  QUnit.test('the course is registered with the topics from chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13, and sections 1.7 and 1.8', (assert) => {
     assert.ok(listGrades().includes('discrete'));
-    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations', 'graphs', 'trees', 'algorithms', 'booleanAlgebra', 'automata']);
+    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations', 'graphs', 'trees', 'algorithms', 'booleanAlgebra', 'automata', 'proofs']);
     assert.equal(gradeLabel('discrete'), 'Discrete Mathematics');
     assert.equal(gradeLabel('6'), 'Grade 6');
     for (const topic of listTopics('discrete')) assert.notEqual(topicLabel(topic), topic, `${topic} has a display label`);
@@ -1868,5 +1870,192 @@ QUnit.module('generators/discrete (automata)', () => {
     assert.equal(matchesRegex({ k: 'cat', a: { k: 'alt', a: { k: 'sym', c: '0' }, b: { k: 'sym', c: '1' } }, b: { k: 'cat', a: { k: 'star', a: { k: 'sym', c: '1' } }, b: { k: 'sym', c: '0' } } }, '0110'), true);
     assert.equal(generates(GRAMMARS[0], 'aabb'), true);
     assert.equal(derivationSteps(GRAMMARS[0], 'aabb'), 2);
+  });
+});
+
+QUnit.module('generators/discrete (proofs)', () => {
+  const isPrimeIndependent = (n) => {
+    if (n < 2) return false;
+    for (let d = 2; d <= Math.floor(Math.sqrt(n)); d++) if (n % d === 0) return false;
+    return true;
+  };
+
+  QUnit.test('answer letters match the correct option for every setup question', (assert) => {
+    const gen = getById('discrete.proofs.proofSetup');
+    for (const difficulty of ['easy', 'medium', 'hard']) {
+      for (let seed = 1; seed <= 100; seed++) {
+        const { meta, promptText, answerDisplay } = produce(gen, difficulty, seed);
+        const c = CONDITIONALS[meta.statement];
+        const text = [...promptText.matchAll(/\(([a-d])\) (.+?)(?=   \(|$)/g)].map((m) => [m[1], m[2]]);
+        assert.equal(text.length, 4);
+        const shown = Object.fromEntries(text);
+        const expected = meta.ask === 'assume'
+          ? [c.p, c.notQ, `${c.p}, and also ${c.notQ}`][meta.method]
+          : [c.q, c.notP, 'a contradiction (a statement that is both true and false)'][meta.method];
+        assert.equal(shown[answerDisplay], expected);
+        assert.ok(_proofs.letterCheck(answerDisplay)(`(${answerDisplay.toUpperCase()})`));
+        for (const other of ['a', 'b', 'c', 'd'].filter((l) => l !== answerDisplay)) assert.notOk(_proofs.letterCheck(answerDisplay)(other));
+      }
+    }
+    // Each statement's negations really are logical negations (checked on integer samples).
+    const samples = Array.from({ length: 60 }, (_, i) => i + 1);
+    const holds = { 0: (n) => (n * n) % 2 === 0, 1: (n) => (3 * n + 2) % 2 === 0, 2: (n) => (n * n) % 3 === 0, 4: (n) => (n * n) % 5 === 0 };
+    const conclusion = { 0: (n) => n % 2 === 0, 1: (n) => n % 2 === 0, 2: (n) => n % 3 === 0, 4: (n) => n % 5 === 0 };
+    for (const i of [0, 1, 2, 4]) for (const n of samples) {
+      assert.equal(holds[i](n) && !conclusion[i](n), false, `statement ${i} is true at ${n}`);
+    }
+    for (let a = 0; a <= 100; a++) for (let b = 0; b <= 100; b++) assert.equal(a + b >= 100 && !(a >= 50 || b >= 50), false);
+  });
+
+  QUnit.test('every claim has exactly one accepted technique, and the stated facts are right', (assert) => {
+    for (const claim of CLAIMS) {
+      const generator = getById('discrete.proofs.proofMethodChoice');
+      const accepted = _proofs.TECHNIQUE_SPELLINGS;
+      for (const technique of Object.keys(accepted)) {
+        const check = keywordCheckAnswer(accepted[technique]);
+        assert.equal(check(TECHNIQUE_NAMES[technique]), true, TECHNIQUE_NAMES[technique]);
+      }
+      assert.ok(generator);
+      assert.ok(Object.keys(accepted).includes(claim.technique));
+    }
+    for (const difficulty of ['easy', 'medium', 'hard']) {
+      const gen = getById('discrete.proofs.proofMethodChoice');
+      for (let seed = 1; seed <= 60; seed++) {
+        const { meta, checkAnswer } = produce(gen, difficulty, seed);
+        const technique = CLAIMS[meta.claim].technique;
+        for (const other of Object.keys(TECHNIQUE_NAMES)) assert.equal(checkAnswer(TECHNIQUE_NAMES[other]), other === technique, `${CLAIMS[meta.claim].text} vs ${other}`);
+      }
+    }
+    // The claims to be disproved are false; the induction and cases claims hold on a long range.
+    assert.equal(isPrimeIndependent(40 * 40 + 40 + 41), false);
+    assert.equal(isPrimeIndependent(2 ** 11 - 1), false);
+    for (let n = 1; n <= 40; n++) {
+      assert.equal(Number(7n ** BigInt(n) % 6n), 1);
+      assert.ok(2 ** n > n);
+      assert.equal((n * n + n) % 2, 0);
+      assert.equal((n ** 3 - n) % 3, 0);
+      assert.equal(n * (n + 1) / 2, Array.from({ length: n }, (_, i) => i + 1).reduce((s, x) => s + x, 0));
+    }
+    for (let x = -50; x <= 50; x += 0.5) assert.ok(Math.abs(x) >= x);
+    assert.ok(Math.abs(1 * -1) === Math.abs(1) * Math.abs(-1));
+  });
+
+  QUnit.test('converse, inverse and contrapositive truth values match brute force', (assert) => {
+    const holdsFor = (premise, conclusion) => {
+      for (let n = 1; n <= 5000; n++) if (premise(n) && !conclusion(n)) return false;
+      return true;
+    };
+    for (const a of [2, 3, 4, 5, 6, 8, 9, 10, 12, 15]) for (const b of [2, 3, 4, 5, 6, 8, 9, 10, 12, 15]) {
+      if (a === b) continue;
+      const orig = holdsFor((n) => n % a === 0, (n) => n % b === 0);
+      const conv = holdsFor((n) => n % b === 0, (n) => n % a === 0);
+      const inv = holdsFor((n) => n % a !== 0, (n) => n % b !== 0);
+      const contra = holdsFor((n) => n % b !== 0, (n) => n % a !== 0);
+      assert.equal(contra, orig, `contrapositive ${a},${b}`);
+      assert.equal(inv, conv, `inverse ${a},${b}`);
+      assert.equal(divisibilityImplication(a, b).holds, orig);
+      assert.equal(divisibilityImplication(b, a).holds, conv);
+      assert.equal(inverseHolds(a, b).holds, inv);
+      assert.equal(orig, a % b === 0);
+    }
+    const gen = getById('discrete.proofs.conditionalVariants');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 80; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      const { a, b } = meta;
+      const truth = { original: b === 0 ? false : a % b === 0, converse: b % a === 0, inverse: b % a === 0, contrapositive: a % b === 0 }[meta.variant];
+      assert.equal(answerDisplay, truth ? 'Yes' : 'No', JSON.stringify(meta));
+    }
+  });
+
+  QUnit.test('counterexamples are the smallest, found by independent trial division', (assert) => {
+    const gen = getById('discrete.proofs.counterexamples');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      const n0 = Number(answerDisplay);
+      let fails;
+      if (meta.kind === 'linear') fails = (n) => !isPrimeIndependent(meta.a * n + meta.b);
+      else if (meta.kind === 'quadratic') fails = (n) => !isPrimeIndependent(n * n + meta.a * n + meta.b);
+      else if (meta.kind === 'power') fails = (n) => n ** meta.b > meta.a * 2 ** n;
+      else fails = [(n) => !isPrimeIndependent(n * n + n + 41), (n) => isPrimeIndependent(n) && !isPrimeIndependent(2 ** n - 1), (n) => !isPrimeIndependent(2 ** 2 ** n + 1), (n) => n * n >= 2 ** n][meta.named];
+      assert.ok(fails(n0), `fails at ${n0} ${JSON.stringify(meta)}`);
+      for (let n = 1; n < n0; n++) assert.notOk(fails(n), `holds at ${n} ${JSON.stringify(meta)}`);
+    }
+    assert.equal(firstFailure((n) => !isPrimeIndependent(6 * n + 1)), 4);
+    assert.equal(firstFailure((n) => !isPrimeIndependent(n * n - n + 41)), 41);
+    assert.equal(firstFailure((n) => !isPrimeIndependent(n * n + n + 17)), 16);
+    assert.equal(firstFailure((n) => isPrimeIndependent(n) && !isPrimeIndependent(2 ** n - 1)), 11);
+    assert.equal(firstFailure((n) => !isPrimeIndependent(2 ** 2 ** n + 1), 5), 5);
+  });
+
+  QUnit.test('residue cases agree with testing many actual integers', (assert) => {
+    for (const [coefs, m] of _proofs.KNOWN_ALWAYS) {
+      assert.equal(goodResidues(coefs, m).length, m);
+      for (let n = -30; n <= 80; n++) assert.equal(((_proofs.polyValue(coefs, n) % m) + m) % m, 0, `${coefs} mod ${m} at ${n}`);
+    }
+    for (let seed = 1; seed <= 200; seed++) {
+      const rng = createRng(seed);
+      const coefs = [1 + Math.floor(rng() * 2), Math.floor(rng() * 7) - 3, Math.floor(rng() * 7) - 3, Math.floor(rng() * 4)];
+      const m = 2 + (seed % 7);
+      const good = goodResidues(coefs, m);
+      for (let r = 0; r < m; r++) {
+        const sample = [r, r + m, r + 5 * m, r - 3 * m];
+        for (const n of sample) assert.equal(((_proofs.polyValue(coefs, n) % m) + m) % m === 0, good.includes(r), `n=${n} m=${m}`);
+      }
+    }
+    const gen = getById('discrete.proofs.residueCases');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 60; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      const good = goodResidues(meta.coefs, meta.m).length;
+      assert.equal(answerDisplay, meta.kind === 'count' ? String(good) : good === meta.m ? 'Yes' : 'No');
+    }
+  });
+
+  QUnit.test('parity answers agree with substituting real even and odd integers', (assert) => {
+    const gen = getById('discrete.proofs.parityReasoning');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { meta, answerDisplay, checkAnswer } = produce(gen, difficulty, seed);
+      const rng = createRng(seed + 1000);
+      for (let trial = 0; trial < 6; trial++) {
+        const env = {};
+        meta.vars.forEach((v, i) => {
+          env[v] = 2 * Math.floor(rng() * 20) + meta.parities[i] + (meta.parities[i] === 0 ? 0 : 0);
+        });
+        const value = valueOf(meta.expr, env);
+        assert.equal(Math.abs(value) % 2 === 0 ? 'even' : 'odd', answerDisplay, `${printParity(meta.expr)} ${JSON.stringify(env)}`);
+      }
+      assert.ok(checkAnswer(answerDisplay.toUpperCase()));
+      assert.notOk(checkAnswer(answerDisplay === 'even' ? 'odd' : 'even'));
+    }
+  });
+
+  QUnit.test('irrationality answers: perfect squares, products of roots and the lesson facts', (assert) => {
+    for (let n = 2; n <= 400; n++) {
+      let square = false;
+      for (let k = 1; k * k <= n; k++) if (k * k === n) square = true;
+      assert.equal(isPerfectSquare(n), square, `n=${n}`);
+    }
+    const gen = getById('discrete.proofs.irrationality');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      if (meta.kind === 'sqrt') assert.equal(answerDisplay, isPerfectSquare(meta.a) ? 'No' : 'Yes');
+      if (meta.kind === 'product') assert.equal(answerDisplay, isPerfectSquare(meta.a * meta.b) ? 'No' : 'Yes');
+      if (meta.kind === 'fact') assert.equal(answerDisplay, IRRATIONAL_FACTS[meta.a].answer ? 'Yes' : 'No');
+    }
+    // The stated counterexamples really are rational values.
+    assert.ok(Math.abs(Math.SQRT2 * Math.SQRT2 - 2) < 1e-12);
+    assert.equal(Math.sqrt(2) * Math.sqrt(8) > 3.999999 && Math.sqrt(2) * Math.sqrt(8) < 4.000001, true);
+    assert.equal(isPerfectSquare(16), true);
+    assert.equal(Math.pow(2, 3) === 8, true);
+  });
+
+  QUnit.test('the proof lessons have hand-worked answers that are right', (assert) => {
+    assert.equal(firstFailure((n) => !isPrimeIndependent(6 * n + 1)), 4);
+    assert.deepEqual(goodResidues([1, 0, 1], 3), []);
+    assert.deepEqual(goodResidues([1, 0, -1, 0], 6), [0, 1, 2, 3, 4, 5]);
+    assert.equal(divisibilityImplication(3, 6).holds, false);
+    assert.equal(divisibilityImplication(12, 4).holds, true);
+    assert.equal(divisibilityImplication(4, 12).holds, false);
+    assert.equal(parityOf({ k: 'add', a: { k: 'mul', a: { k: 'var', v: 'a' }, b: { k: 'var', v: 'b' } }, b: { k: 'var', v: 'a' } }, { a: 1, b: 0 }), 1);
+    assert.equal(isPerfectSquare(16), true);
   });
 });

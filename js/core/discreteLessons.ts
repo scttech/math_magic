@@ -1,7 +1,7 @@
 // Tutorial lessons for the Discrete Mathematics course, in the same shape as the
 // grade lessons in lessons.js: text, worked examples and checkpoints. Each
 // checkpoint reuses its lesson's generator, so practice is scored exactly as it is in the Quiz.
-// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13.
+// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13, and sections 1.7 and 1.8.
 
 export type LessonBlock =
   | { type: 'text'; heading: string; body: string[] }
@@ -2782,6 +2782,202 @@ export const DISCRETE_LESSONS: Lesson[] = [
       { type: 'checkpoint', difficulty: 'easy', intro: 'A bit flipper.' },
       { type: 'checkpoint', difficulty: 'medium', intro: 'A machine that appends a parity bit.' },
       { type: 'checkpoint', difficulty: 'hard', intro: 'A binary incrementer. Watch for a carry past the left end.' },
+    ],
+  },
+  {
+    id: 'discrete-proofSetup',
+    grade: GRADE,
+    topic: 'proofs',
+    generatorId: 'discrete.proofs.proofSetup',
+    title: 'Direct, Contrapositive and Contradiction',
+    summary: 'What each method assumes at the start and what it must reach at the end.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Three Ways to Prove "If p Then q"',
+        body: [
+          'A direct proof assumes p and reasons step by step to q. A proof by contrapositive assumes ¬q and reasons to ¬p; this is legitimate because "if ¬q then ¬p" is logically equivalent to "if p then q". A proof by contradiction assumes p and ¬q together and derives a contradiction, a statement that is both true and false, showing the assumption was impossible.',
+          'The setup is the part that can be checked mechanically, so it is worth getting exactly right: the assumption you start from, and the target you must reach. A common slip is to negate incorrectly. By De Morgan’s laws, the negation of "a or b" is "not a and not b".',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Contrapositive Setup',
+        prompt: 'You prove "If n² is even, then n is even" by contrapositive. What do you assume, and what do you reach?',
+        steps: ['Assume ¬q: n is odd, so n = 2k + 1.', 'Reach ¬p: n² = 4k² + 4k + 1 = 2(2k² + 2k) + 1 is odd.'],
+        answerDisplay: 'assume n is odd; reach n² is odd',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Choose what to assume for a direct or contrapositive proof.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Include proof by contradiction. It assumes both p and ¬q.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'What must the proof reach at the end?' },
+    ],
+  },
+  {
+    id: 'discrete-proofMethodChoice',
+    grade: GRADE,
+    topic: 'proofs',
+    generatorId: 'discrete.proofs.proofMethodChoice',
+    title: 'Choosing a Proof Technique',
+    summary: 'Matching the statement to the method that suits it.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Reading the Statement for Clues',
+        body: [
+          'Try a direct proof first: if you can substitute definitions (even means 2k, odd means 2k + 1) and calculate straight to the conclusion, do that. If the hypothesis gives you little to work with, as in "n² is even", switch to the contrapositive. Statements that say something is irrational, that there is no largest or smallest example, or that there are infinitely many things, usually need contradiction: assume the opposite and find an impossibility.',
+          'If the claim is about all integers and splits naturally (even or odd, or the three remainders mod 3), use cases. If it is a formula or inequality for every positive integer n that builds from n to n + 1, use induction. And if a "for all" claim looks suspicious, test small values: a single counterexample disproves it, no matter how many cases it works for.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Spotting the Method',
+        prompt: 'Which technique is natural for "√3 is irrational"?',
+        steps: ['"Irrational" means "not a ratio of integers", which is awkward to work with directly.', 'Assume √3 = a/b in lowest terms and derive that 3 divides both a and b: contradiction.'],
+        answerDisplay: 'contradiction',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Direct proof, induction, or a counterexample.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Contrapositive, cases, or contradiction.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Any of the six.' },
+    ],
+  },
+  {
+    id: 'discrete-conditionalVariants',
+    grade: GRADE,
+    topic: 'proofs',
+    generatorId: 'discrete.proofs.conditionalVariants',
+    title: 'Converse, Inverse and Contrapositive',
+    summary: 'Which rewrites of a conditional are equivalent to it, and which are not.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'The Four Related Statements',
+        body: [
+          'From "if p then q" you can form the converse "if q then p", the inverse "if ¬p then ¬q" and the contrapositive "if ¬q then ¬p". The contrapositive always has the same truth value as the original. The converse and inverse have the same truth value as each other (the inverse is the contrapositive of the converse), but not, in general, the same truth value as the original.',
+          'For divisibility: "if n is divisible by a then n is divisible by b" is true for every n exactly when b divides a. So "if divisible by 12 then divisible by 4" is true but its converse "if divisible by 4 then divisible by 12" is false (n = 4). Confusing a statement with its converse is a classic fallacy.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A False Converse',
+        prompt: 'Is "If n is divisible by 3, then n is divisible by 6" true for every positive integer n?',
+        steps: ['This is true exactly when 6 divides 3, which it does not.', 'Counterexample: n = 3 is divisible by 3 but not by 6. So the answer is No.'],
+        answerDisplay: 'No',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Is the original statement true?' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'A converse or an inverse.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Any of the four, including unrelated numbers.' },
+    ],
+  },
+  {
+    id: 'discrete-counterexamples',
+    grade: GRADE,
+    topic: 'proofs',
+    generatorId: 'discrete.proofs.counterexamples',
+    title: 'Disproof by Counterexample',
+    summary: 'One failure is enough to refute a universal claim.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Hunting for the Smallest Counterexample',
+        body: [
+          'A claim "for every n, P(n)" is refuted by a single value of n where P(n) is false. Search systematically from n = 1 upward so you find the smallest. Patterns that hold for dozens of cases can still fail: n² + n + 41 is prime for n = 1, 2, …, 39 but not for n = 40, since 40² + 40 + 41 = 1681 = 41². And 2^p − 1 is prime for p = 2, 3, 5, 7 but not p = 11, since 2^11 − 1 = 2047 = 23 · 89.',
+          'A counterexample proves a claim false; examples never prove a "for all" claim true. For primality claims, compute the value and look for a small factor. For inequalities, compare both sides numerically at each n.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Quick Search',
+        prompt: 'The claim "6n + 1 is prime for every positive integer n" is false. What is the smallest counterexample?',
+        steps: ['n = 1: 7 is prime. n = 2: 13 is prime. n = 3: 19 is prime.', 'n = 4: 25 = 5 · 5 is not prime. So n = 4.'],
+        answerDisplay: '4',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'A linear expression or an inequality.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'A quadratic that is prime for a while.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Famous false claims: Euler’s polynomial, Mersenne and Fermat numbers.' },
+    ],
+  },
+  {
+    id: 'discrete-residueCases',
+    grade: GRADE,
+    topic: 'proofs',
+    generatorId: 'discrete.proofs.residueCases',
+    title: 'Proof by Cases on Remainders',
+    summary: 'Checking an expression modulo m one residue at a time.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Finitely Many Cases',
+        body: [
+          'To prove that an expression is divisible by m for every integer n, you cannot test infinitely many values, but you do not need to. If n ≡ r (mod m) then f(n) ≡ f(r) (mod m) for any polynomial f with integer coefficients, so it is enough to check the m residues r = 0, 1, …, m − 1. If all of them give f(r) ≡ 0, the claim is proved by cases; if one fails, that r gives a counterexample.',
+          'Example: n³ − n is divisible by 6 for every n. Checking r = 0 to 5 gives 0, 0, 6, 24, 60, 120, all multiples of 6. Equivalently n³ − n = (n − 1)n(n + 1) is a product of three consecutive integers.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Counting Good Residues',
+        prompt: 'For how many residues r = 0, 1, 2 is n² + 1 divisible by 3?',
+        steps: ['r = 0: 1. r = 1: 2. r = 2: 5, and 5 ≡ 2 (mod 3).', 'None is 0 mod 3, so the answer is 0.'],
+        answerDisplay: '0',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Count the good residues modulo 3 or 4.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'More residues, so make a table.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Is the expression always divisible?' },
+    ],
+  },
+  {
+    id: 'discrete-parityReasoning',
+    grade: GRADE,
+    topic: 'proofs',
+    generatorId: 'discrete.proofs.parityReasoning',
+    title: 'Parity Arguments',
+    summary: 'Deciding if an expression is even or odd from the parities of its parts.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'The Arithmetic of Even and Odd',
+        body: [
+          'An integer is even if it equals 2k and odd if it equals 2k + 1. Adding: even + even = even, odd + odd = even, even + odd = odd. Multiplying: if either factor is even the product is even; only odd × odd is odd. Squaring keeps parity: n² is even exactly when n is even.',
+          'These rules turn parity questions into small tables. Replace each variable by "even" or "odd" and simplify subexpressions from the inside out. Many direct proofs and contrapositive proofs about integers are exactly this calculation written with 2k and 2k + 1.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Parity Calculation',
+        prompt: 'If a is odd and b is even, is ab + a even or odd?',
+        steps: ['ab is odd × even = even.', 'ab + a is even + odd = odd.'],
+        answerDisplay: 'odd',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Two variables.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Three variables and squares.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Longer expressions. Simplify from the inside out.' },
+    ],
+  },
+  {
+    id: 'discrete-irrationality',
+    grade: GRADE,
+    topic: 'proofs',
+    generatorId: 'discrete.proofs.irrationality',
+    title: 'Rational and Irrational Numbers',
+    summary: 'Square roots, and what sums and products of rationals and irrationals can be.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Proof by Contradiction in Action',
+        body: [
+          'A rational number is a ratio of integers a/b with b ≠ 0; anything else is irrational. The classic proof that √2 is irrational assumes √2 = a/b in lowest terms, squares to get a² = 2b², deduces that a is even, then that b is even, which contradicts "lowest terms". The same idea shows that √n is irrational for every positive integer n that is not a perfect square.',
+          'Facts worth knowing: the sum of two rationals is rational; the sum of a rational and an irrational is irrational (otherwise subtract the rational); the product of a nonzero rational and an irrational is irrational. Sums and products of two irrationals can go either way: √2 + (−√2) = 0 and √2 · √2 = 2 are rational, while √2 + √3 is irrational.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Product of Roots',
+        prompt: 'Is √2 · √8 irrational?',
+        steps: ['√2 · √8 = √16 = 4.', 'That is rational, so the answer is No.'],
+        answerDisplay: 'No',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Is the square root irrational?' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Products of roots, and sums and products of rationals and irrationals.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Must the result always be irrational? A single counterexample answers No.' },
     ],
   },
 ];
