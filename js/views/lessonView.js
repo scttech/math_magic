@@ -10,6 +10,7 @@ import { recordCheckpointCorrect } from '../core/lessonProgress.js';
 import { renderVisual } from '../charts/renderVisual.js';
 import { mountGraphSandbox } from '../simulations/graphSandbox.ts';
 import { mountAutomatonStepper } from '../simulations/automatonStepper.ts';
+import { mountModularExplorer } from '../simulations/modularExplorer.ts';
 import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.js';
 import { pickGoodCelebration, showCelebration } from '../app/celebrations.js';
 
@@ -209,6 +210,7 @@ function renderSimulationBlock(simulation) {
   const mount = section.querySelector('.gs-mount');
   if (simulation.kind === 'graph') mountGraphSandbox(mount, simulation.config);
   else if (simulation.kind === 'automaton') mountAutomatonStepper(mount, simulation.config);
+  else if (simulation.kind === 'modular') mountModularExplorer(mount, simulation.config);
   return section;
 }
 

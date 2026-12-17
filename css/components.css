@@ -1719,3 +1719,19 @@ input[type='number'] {
 .as-verdict.as-no { color: var(--color-error); }
 .as details { margin: 0.5rem 0; }
 .as summary { cursor: pointer; font-weight: 600; }
+
+/* Modular explorer */
+.me-panel + .me-panel { margin-top: 1.5rem; border-top: 1px solid var(--color-border); padding-top: 1rem; }
+.me-panel input[type='number'] { width: 5.5rem; }
+.me-svg { width: 100%; max-width: 340px; height: auto; display: block; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.me-tiling { max-width: 560px; max-height: 320px; }
+.me-face { fill: #faf7f2; stroke: var(--color-border); stroke-width: 2; }
+.me-dot { fill: #fff; stroke: var(--color-primary-dark); stroke-width: 2; }
+.me-dot.me-first-dot { fill: #cfe0ff; }
+.me-dot.me-second-dot { fill: #ffe0b8; stroke: #c27a00; }
+.me-dot.me-result-dot { fill: #9fe0b8; stroke: var(--color-success); stroke-width: 3; }
+.me-num { font-size: 12px; font-weight: 700; fill: var(--color-text); pointer-events: none; }
+.me-center { font-size: 18px; font-weight: 700; fill: var(--color-text-muted); }
+.me-arrow, .me-loop { stroke: var(--color-primary); stroke-width: 2.5; }
+.me-arrow.me-second { stroke: #c27a00; }
+.me-tile { stroke: var(--color-primary-dark); stroke-width: 1.5; }

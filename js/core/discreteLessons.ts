@@ -11,7 +11,8 @@ export type LessonBlock =
 /** An interactive widget shown inside a lesson (after the block at `after`, default the first). */
 export type LessonSimulation =
   | { kind: 'graph'; heading: string; caption: string; after?: number; config: { preset?: string; directed?: boolean; weighted?: boolean; algorithms?: string[] } }
-  | { kind: 'automaton'; heading: string; caption: string; after?: number; config: { preset?: string; input?: string } };
+  | { kind: 'automaton'; heading: string; caption: string; after?: number; config: { preset?: string; input?: string } }
+  | { kind: 'modular'; heading: string; caption: string; after?: number; config: { panels?: string[]; m?: number; a?: number; b?: number } };
 
 export interface Lesson {
   id: string;
@@ -506,6 +507,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.numberTheory.modArithmetic',
     title: 'Modular Arithmetic',
     summary: 'Clock arithmetic: remainders, negative numbers, and reducing products and powers as you go.',
+    simulation: {
+      kind: 'modular',
+      heading: 'The clock',
+      caption: 'Change the clock size and the numbers, and watch where the operation lands. Try 9 + 7 on a 12-hour clock, then a negative number.',
+      config: { panels: ['clock'], m: 12 },
+    },
     blocks: [
       {
         type: 'text',
@@ -560,6 +567,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.numberTheory.congruenceCheck',
     title: 'Congruences',
     summary: 'When two numbers act the same way modulo m: a ≡ b (mod m) exactly when m divides a − b.',
+    simulation: {
+      kind: 'modular',
+      heading: 'Congruence classes',
+      caption: 'Numbers that land on the same place of the clock are congruent. See the whole class listed, including negative numbers.',
+      config: { panels: ['clock'], m: 7 },
+    },
     blocks: [
       {
         type: 'text',
@@ -603,6 +616,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.numberTheory.gcdLcm',
     title: 'GCD and the Euclidean Algorithm',
     summary: 'Finding the greatest common divisor without factoring, and the least common multiple from it.',
+    simulation: {
+      kind: 'modular',
+      heading: 'Euclid’s algorithm, step by step and as squares',
+      caption: 'Change a and b. The division steps, the gcd and a picture of squares tiling the rectangle all update.',
+      config: { panels: ['euclid'], a: 48, b: 18 },
+    },
     blocks: [
       {
         type: 'text',
@@ -636,6 +655,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.numberTheory.modularInverse',
     title: 'Modular Inverses and Linear Congruences',
     summary: 'Division in modular arithmetic: finding x with a·x ≡ 1 (mod m), and solving ax ≡ b.',
+    simulation: {
+      kind: 'modular',
+      heading: 'Inverses from Euclid’s algorithm',
+      caption: 'When gcd(a, b) = 1, working back through the steps gives the modular inverse. Try 7 and 26, then 6 and 26.',
+      config: { panels: ['euclid'], a: 7, b: 26 },
+    },
     blocks: [
       {
         type: 'text',
@@ -3557,6 +3582,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.numberTheory.fermatLittle',
     title: 'Fermat’s Little Theorem',
     summary: 'Reducing huge exponents, finding inverses, and testing for primes.',
+    simulation: {
+      kind: 'modular',
+      heading: 'Powers on the clock',
+      caption: 'Pick a prime m and an a that is not a multiple of m. The powers of a loop back to 1, and the loop length always divides m − 1.',
+      config: { panels: ['powers'], a: 3, m: 7 },
+    },
     blocks: [
       {
         type: 'text',
@@ -4913,6 +4944,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.numberTheory.multiplicativeOrder',
     title: 'The Order of an Element mod m',
     summary: 'How long the powers of a residue take to return to 1.',
+    simulation: {
+      kind: 'modular',
+      heading: 'Seeing the order',
+      caption: 'The arrows follow a, a², a³, … around the clock until the powers return to 1. The number of steps is the order.',
+      config: { panels: ['powers'], a: 2, m: 9 },
+    },
     blocks: [
       {
         type: 'text',
@@ -4941,6 +4978,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.numberTheory.primitiveRoots',
     title: 'Primitive Roots',
     summary: 'Residues whose powers reach every unit.',
+    simulation: {
+      kind: 'modular',
+      heading: 'Which numbers are primitive roots?',
+      caption: 'A primitive root’s arrows visit every unit before returning. Try each a from 1 to 6 mod 7 and see which ones do.',
+      config: { panels: ['powers'], a: 3, m: 7 },
+    },
     blocks: [
       {
         type: 'text',
@@ -4969,6 +5012,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.numberTheory.discreteLog',
     title: 'The Discrete Logarithm',
     summary: 'Solving gˣ ≡ h (mod p).',
+    simulation: {
+      kind: 'modular',
+      heading: 'Powers around the clock',
+      caption: 'Follow the powers of 2 mod 11 and read off the exponent that lands on a chosen place. That exponent is the discrete logarithm.',
+      config: { panels: ['powers'], a: 2, m: 11 },
+    },
     blocks: [
       {
         type: 'text',
