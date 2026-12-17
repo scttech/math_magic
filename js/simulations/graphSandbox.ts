@@ -234,7 +234,7 @@ export function mountGraphSandbox(container: HTMLElement, config: GraphSandboxCo
     svg.replaceChildren();
     const frame = step >= 0 ? frames[step] : null;
     const defs = svgEl('defs', {}, svg);
-    const marker = svgEl('marker', { id: 'gs-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
+    const marker = svgEl('marker', { id: 'gs-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 12, markerHeight: 12, orient: 'auto-start-reverse' }, defs);
     svgEl('path', { d: 'M 0 0 L 10 5 L 0 10 z', class: 'gs-arrow-head' }, marker);
 
     graph.edges.forEach((e, i) => {

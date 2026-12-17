@@ -9,13 +9,9 @@ export type LessonBlock =
   | { type: 'checkpoint'; difficulty: string; intro: string };
 
 /** An interactive widget shown inside a lesson (after the block at `after`, default the first). */
-export interface LessonSimulation {
-  kind: 'graph';
-  heading: string;
-  caption: string;
-  after?: number;
-  config: { preset?: string; directed?: boolean; weighted?: boolean; algorithms?: string[] };
-}
+export type LessonSimulation =
+  | { kind: 'graph'; heading: string; caption: string; after?: number; config: { preset?: string; directed?: boolean; weighted?: boolean; algorithms?: string[] } }
+  | { kind: 'automaton'; heading: string; caption: string; after?: number; config: { preset?: string; input?: string } };
 
 export interface Lesson {
   id: string;
@@ -2651,6 +2647,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.automata.dfaTrace',
     title: 'Finite-State Automata (DFAs)',
     summary: 'Machines that read a string one symbol at a time and accept or reject it.',
+    simulation: {
+      kind: 'automaton',
+      heading: 'Run a DFA',
+      caption: 'Type a binary string and press Step to follow the machine one symbol at a time. Use Add transition and Accepting to change the machine, and watch the list of accepted strings change.',
+      config: { preset: 'endsWith01', input: '1001' },
+    },
     blocks: [
       {
         type: 'text',
@@ -2680,6 +2682,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.automata.dfaAnalysis',
     title: 'Analyzing a DFA',
     summary: 'Reachable states, the shortest accepted string, and counting accepted strings.',
+    simulation: {
+      kind: 'automaton',
+      heading: 'A DFA that does arithmetic',
+      caption: 'This machine reads a binary number left to right and tracks its remainder mod 3, so it accepts exactly the multiples of 3. Try 110 (6) and 111 (7).',
+      config: { preset: 'multipleOf3', input: '110' },
+    },
     blocks: [
       {
         type: 'text',
@@ -2708,6 +2716,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.automata.nfaSubset',
     title: 'Nondeterministic Automata and the Subset Construction',
     summary: 'Machines with choices and ε-moves, and how to turn them into DFAs.',
+    simulation: {
+      kind: 'automaton',
+      heading: 'Many paths at once',
+      caption: 'An NFA can be in several states at once. Step through 1101 and watch the set of active states, then open the subset construction to see the equivalent DFA.',
+      config: { preset: 'nfaEnds01', input: '1101' },
+    },
     blocks: [
       {
         type: 'text',
@@ -2764,6 +2778,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.automata.regularExpressions',
     title: 'Regular Expressions',
     summary: 'Describing languages with concatenation, union and the Kleene star.',
+    simulation: {
+      kind: 'automaton',
+      heading: 'From an expression to a machine',
+      caption: 'This NFA with ε-moves accepts (01)* or 1 0*. Try the empty string, 0101, 1000 and 011 and see which paths survive.',
+      config: { preset: 'nfaEpsilon', input: '0101' },
+    },
     blocks: [
       {
         type: 'text',
@@ -3904,6 +3924,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.automata.dfaMinimization',
     title: 'Minimizing a DFA',
     summary: 'Removing unreachable states and merging equivalent ones.',
+    simulation: {
+      kind: 'automaton',
+      heading: 'Merging equivalent states',
+      caption: 'Open Minimization under the drawing to see partition refinement on the equivalent DFA. Add a redundant state and see whether the minimal size changes.',
+      config: { preset: 'contains101', input: '10101' },
+    },
     blocks: [
       {
         type: 'text',

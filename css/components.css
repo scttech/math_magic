@@ -1704,3 +1704,18 @@ input[type='number'] {
 .gs-table th, .gs-table td { border: 1px solid var(--color-border); padding: 0.25rem 0.6rem; text-align: center; min-width: 1.8rem; }
 .gs-table th { background: var(--color-bg); }
 .gs-table td.gs-nonzero { background: #e6edff; font-weight: 700; }
+
+/* Automata stepper additions */
+.as .gs-edge.as-used { stroke: var(--color-success); stroke-width: 4.5; }
+.as-label { font-size: 15px; font-weight: 700; fill: var(--color-text); paint-order: stroke; stroke: var(--color-surface); stroke-width: 4px; }
+.as-inner { fill: none; stroke: var(--color-primary-dark); stroke-width: 2; pointer-events: none; }
+.gs-node.as-accepted circle { fill: #9fe0b8; stroke-width: 4; }
+.as-tape { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin: 0.5rem 0; min-height: 2.2rem; }
+.as-cell { display: inline-block; min-width: 1.8rem; padding: 0.25rem 0.4rem; text-align: center; font: 700 1.1rem monospace; border: 2px solid var(--color-border); border-radius: 6px; background: var(--color-surface); }
+.as-cell.as-read { background: #e6edff; border-color: var(--color-primary); }
+.as-cell.as-just-read { background: #ffe9a8; border-color: #c58a00; }
+.as-cell.as-bad { background: #f9d6d3; border-color: var(--color-error); }
+.as-verdict.as-yes { color: var(--color-success); }
+.as-verdict.as-no { color: var(--color-error); }
+.as details { margin: 0.5rem 0; }
+.as summary { cursor: pointer; font-weight: 600; }

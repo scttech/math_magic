@@ -9,6 +9,7 @@ import { getActiveProfileId } from '../core/profileStore.js';
 import { recordCheckpointCorrect } from '../core/lessonProgress.js';
 import { renderVisual } from '../charts/renderVisual.js';
 import { mountGraphSandbox } from '../simulations/graphSandbox.ts';
+import { mountAutomatonStepper } from '../simulations/automatonStepper.ts';
 import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.js';
 import { pickGoodCelebration, showCelebration } from '../app/celebrations.js';
 
@@ -205,7 +206,9 @@ function renderSimulationBlock(simulation) {
   const section = document.createElement('section');
   section.className = 'lesson-block lesson-simulation card screen-only';
   section.innerHTML = `<h2>Try It: ${escapeHtml(simulation.heading)}</h2><p>${escapeHtml(simulation.caption)}</p><div class="gs-mount"></div>`;
-  if (simulation.kind === 'graph') mountGraphSandbox(section.querySelector('.gs-mount'), simulation.config);
+  const mount = section.querySelector('.gs-mount');
+  if (simulation.kind === 'graph') mountGraphSandbox(mount, simulation.config);
+  else if (simulation.kind === 'automaton') mountAutomatonStepper(mount, simulation.config);
   return section;
 }
 
