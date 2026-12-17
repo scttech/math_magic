@@ -6,8 +6,10 @@ import { generators as quantifierGenerators } from './quantifiers.ts';
 import { generators as inferenceGenerators } from './inference.ts';
 import { generators as setGenerators } from './sets.ts';
 import { generators as functionGenerators } from './functions.ts';
+import { generators as numberTheoryGenerators } from './numberTheory.ts';
+import { generators as inductionGenerators } from './induction.ts';
 
-const allDiscreteGenerators = [...propositionalLogicGenerators, ...quantifierGenerators, ...inferenceGenerators, ...setGenerators, ...functionGenerators];
+const allDiscreteGenerators = [...propositionalLogicGenerators, ...quantifierGenerators, ...inferenceGenerators, ...setGenerators, ...functionGenerators, ...numberTheoryGenerators, ...inductionGenerators];
 
 for (const mod of allDiscreteGenerators) {
   register(mod);

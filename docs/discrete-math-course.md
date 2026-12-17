@@ -32,8 +32,8 @@ MIT course page: https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-sci
 | 2.5 Cardinality of sets | `cardinality` | Planned | Countable and uncountable sets, Cantor's diagonal argument. Gallier ch. 3. |
 | 2.6 Matrices | `matrices` | Planned | Boolean matrix products; feeds relations and graphs. |
 | 3 Algorithms and growth | `algorithms` | Planned | Big-O, comparing growth rates, counting operations. MIT sums and asymptotics. |
-| 4 Number theory and cryptography | `numberTheory` | Planned | Modular arithmetic, gcd and the Euclidean algorithm, congruences, RSA by hand. |
-| 5 Induction and recursion | `induction` | Planned | Induction, strong induction, recursive definitions, structural induction. MIT lectures 2–3. |
+| 4 Number theory and cryptography | `numberTheory` | Built | Remainders and repeated squaring, congruences, gcd/lcm, modular inverses and linear congruences, prime factorization (divisors, φ), binary and hex, RSA by hand. Still to add: the Chinese remainder theorem, Fermat's little theorem. |
+| 5 Induction and recursion | `induction` | Built | Summation formulas, where an inequality starts to hold, recursive sequences, strong induction (postage), recursively defined sets. MIT lectures 2–3. Proofs themselves are not graded: practice is the computation around a proof. Still to add: program correctness. |
 | 6 Counting | `counting` | Planned | Product and sum rules, permutations, combinations, pigeonhole, binomial identities. Levin counting chapter. |
 | 7 Discrete probability | `probability` | Planned | Probability, Bayes' theorem, expected value, variance. MIT probability lectures. |
 | 8 Advanced counting | `recurrences` | Planned | Recurrence relations, divide and conquer, generating functions, inclusion–exclusion. |

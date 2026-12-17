@@ -30,6 +30,8 @@ export const TOPIC_LABELS = {
   inference: 'Rules of Inference',
   sets: 'Sets',
   functions: 'Functions',
+  numberTheory: 'Number Theory',
+  induction: 'Induction & Recursion',
 };
 
 // The registry's "grade" key is either a grade number or a college-level course.

@@ -9,6 +9,8 @@ import { DISCRETE_LESSONS } from '../../../js/core/discreteLessons.ts';
 import { LESSONS, listGradesWithLessons } from '../../../js/core/lessons.js';
 import { gradeLabel, topicLabel } from '../../../js/app/topicLabels.js';
 import { parseFormula, evaluate } from '../../../js/core/propositionalLogic.ts';
+import { mod, modPow, modInverse, gcd, factorize } from '../../../js/generators/discrete/numberTheory.ts';
+import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
 const SEEDS = 120;
@@ -16,16 +18,16 @@ const SEEDS = 120;
 const produce = (generatorModule, difficulty, seed) => generatorModule.generate({ difficulty, rng: createRng(seed * 7919 + difficulty.length) });
 
 QUnit.module('generators/discrete (every generator)', () => {
-  QUnit.test('the course is registered with the topics from chapters 1 and 2', (assert) => {
+  QUnit.test('the course is registered with the topics from chapters 1, 2, 4 and 5', (assert) => {
     assert.ok(listGrades().includes('discrete'));
-    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions']);
+    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction']);
     assert.equal(gradeLabel('discrete'), 'Discrete Mathematics');
     assert.equal(gradeLabel('6'), 'Grade 6');
     for (const topic of listTopics('discrete')) assert.notEqual(topicLabel(topic), topic, `${topic} has a display label`);
   });
 
   QUnit.test('generator ids are unique, namespaced and well formed', (assert) => {
-    assert.ok(generators.length >= 15, `found ${generators.length}`);
+    assert.ok(generators.length >= 27, `found ${generators.length}`);
     assert.equal(new Set(generators.map((g) => g.id)).size, generators.length);
     for (const g of generators) {
       assert.ok(g.id.startsWith(`discrete.${g.topic}.`), g.id);
@@ -192,5 +194,134 @@ QUnit.module('core/discreteLessons', () => {
     assert.deepEqual([...A.filter((x) => !B.includes(x)), ...B.filter((x) => !A.includes(x))].sort(), [1, 2, 5]);
     assert.deepEqual(U.filter((x) => !A.includes(x)), [5, 6]);
     assert.equal(10 + 8 - 3, 15);
+  });
+});
+
+QUnit.module('generators/discrete (number theory and induction)', () => {
+  const nt = getById('discrete.numberTheory.modArithmetic');
+
+  QUnit.test('modular helpers agree with brute force', (assert) => {
+    for (let a = -40; a <= 40; a++) for (let m = 2; m <= 13; m++) assert.equal(mod(a, m), ((a % m) + m) % m);
+    for (let m = 2; m <= 30; m++) {
+      for (let a = 1; a < m; a++) {
+        const inv = modInverse(a, m);
+        if (gcd(a, m) === 1) assert.equal((a * inv) % m, 1, `${a}⁻¹ mod ${m}`);
+        else assert.strictEqual(inv, null);
+      }
+    }
+    for (let a = 2; a < 12; a++) for (let e = 0; e < 20; e++) for (const m of [7, 13, 30]) assert.equal(modPow(a, e, m), Number(BigInt(a) ** BigInt(e) % BigInt(m)));
+    assert.deepEqual(factorize(360), [[2, 3], [3, 2], [5, 1]]);
+    assert.deepEqual(factorize(97), [[97, 1]]);
+  });
+
+  QUnit.test('modArithmetic never gives a negative remainder', (assert) => {
+    for (let seed = 0; seed < 100; seed++) assert.ok(Number(produce(nt, 'medium', seed).answerDisplay) >= 0);
+  });
+
+  QUnit.test('congruenceCheck gives both Yes and No answers at every difficulty', (assert) => {
+    const g = getById('discrete.numberTheory.congruenceCheck');
+    for (const difficulty of ['easy', 'medium', 'hard']) {
+      const answers = new Set(Array.from({ length: 60 }, (_, seed) => produce(g, difficulty, seed).answerDisplay));
+      assert.deepEqual([...answers].sort(), ['No', 'Yes'], difficulty);
+    }
+  });
+
+  QUnit.test('base conversion accepts spaces, prefixes, case and leading zeros', (assert) => {
+    const g = getById('discrete.numberTheory.baseConversion');
+    let sawBinary = false;
+    let sawHex = false;
+    for (let seed = 0; seed < 200 && !(sawBinary && sawHex); seed++) {
+      const p = produce(g, 'medium', seed);
+      if (/^[01]+$/.test(p.answerDisplay) && p.promptText.startsWith('Write')) {
+        sawBinary = true;
+        assert.ok(p.checkAnswer(`0b${p.answerDisplay}`));
+        assert.ok(p.checkAnswer(`00${p.answerDisplay}`));
+        assert.ok(p.checkAnswer(p.answerDisplay.replace(/(.)(?=.)/g, '$1 ')));
+      } else if (p.promptText.includes('hexadecimal (base 16)') && /[A-F0-9]+/.test(p.answerDisplay)) {
+        sawHex = true;
+        assert.ok(p.checkAnswer(p.answerDisplay.toLowerCase()));
+        assert.ok(p.checkAnswer(`0x${p.answerDisplay}`));
+        assert.notOk(p.checkAnswer(`${p.answerDisplay}0`));
+      }
+    }
+    assert.ok(sawBinary && sawHex);
+  });
+
+  QUnit.test('RSA problems use keys where decryption inverts encryption', (assert) => {
+    const g = getById('discrete.numberTheory.rsa');
+    for (let seed = 0; seed < 100; seed++) {
+      const { meta } = produce(g, 'hard', seed);
+      const n = meta.p * meta.q;
+      const phi = (meta.p - 1) * (meta.q - 1);
+      const d = modInverse(meta.e, phi);
+      assert.equal(modPow(modPow(meta.message, meta.e, n), d, n), meta.message, `${meta.p},${meta.q},e=${meta.e},M=${meta.message}`);
+    }
+  });
+
+  QUnit.test("the number theory lessons' hand-worked answers are right", (assert) => {
+    assert.equal(mod(100, 7), 2);
+    assert.equal(mod(-17, 5), 3);
+    assert.equal(mod(47 * 58, 6), 2);
+    assert.equal(modPow(3, 13, 7), 3);
+    assert.equal(gcd(84, 60), 12);
+    assert.equal((12 * 18) / gcd(12, 18), 36);
+    assert.equal(modInverse(3, 7), 5);
+    assert.equal(mod(modInverse(4, 7) * 3, 7), 6);
+    assert.equal(modInverse(7, 40), 23);
+    const [p, e] = [[2, 3], [3, 2], [5, 1]].reduce(([prod, divisors], [pr, ex]) => [prod * pr ** ex, divisors * (ex + 1)], [1, 1]);
+    assert.equal(p, 360);
+    assert.equal(e, 24);
+    assert.equal(4 * 6 * 4, 96);
+    assert.equal((45).toString(2), '101101');
+    assert.equal(parseInt('10110111', 2).toString(16), 'b7');
+    assert.equal(parseInt('1F4', 16), 500);
+    assert.equal(modPow(3, 7, 55), 42);
+    assert.equal(mod(7 * 23, 40), 1);
+    assert.equal(mod(52 - 19, 8) === 0, false);
+    assert.equal(mod(17 - -3, 5), 0);
+    assert.equal(mod(7 * 7 - 4, 9), 0);
+  });
+
+  QUnit.test('summation closed forms match direct addition', (assert) => {
+    for (const family of _induction.SUM_FAMILIES) {
+      for (let n = family.first === 0 ? 0 : 1; n <= 20; n++) {
+        let total = 0;
+        for (let i = family.first; i <= n; i++) total += family.term(i);
+        assert.equal(family.closed(n), total, `${family.name} n=${n}`);
+      }
+    }
+  });
+
+  QUnit.test('inequality starting points are right and sticky', (assert) => {
+    assert.equal(_induction.inequalityStart({ holds: (n) => 2n ** n > n * n }, 1), 5);
+    assert.equal(_induction.inequalityStart(_induction.INEQUALITIES[0], 5), 5);
+    assert.equal(_induction.inequalityStart(_induction.INEQUALITIES[2], 2), 4);
+    for (const [index, kind] of _induction.INEQUALITIES.entries()) {
+      for (let k = kind.params[0]; k <= kind.params[1]; k++) {
+        const n0 = _induction.inequalityStart(kind, k);
+        assert.notOk(kind.holds(BigInt(n0 - 1), BigInt(k)), `kind ${index} k=${k} fails just before n₀`);
+        for (let n = n0; n <= n0 + 30; n++) assert.ok(kind.holds(BigInt(n), BigInt(k)), `kind ${index} k=${k} n=${n}`);
+      }
+    }
+  });
+
+  QUnit.test('recurrences and the lessons’ hand-worked terms', (assert) => {
+    assert.deepEqual(_induction.recurrenceTerms({ kind: 'affine', s0: 2, s1: 0, x: 3, y: -1, k: 3 }), [2, 5, 14, 41]);
+    assert.equal(_induction.recurrenceTerms({ kind: 'fibonacci', s0: 1, s1: 3, x: 0, y: 0, k: 5 })[5], 18);
+    assert.deepEqual(_induction.recurrenceTerms({ kind: 'factorialPlus', s0: 1, s1: 0, x: 0, y: 0, k: 3 }), [1, 2, 5, 16]);
+  });
+
+  QUnit.test('the postage formula ab − a − b matches brute force, and the lesson claims hold', (assert) => {
+    for (const pairs of [[2, 3], [3, 5], [4, 7], [5, 8], [7, 10], [8, 11], [6, 11], [7, 9]]) {
+      const [a, b] = pairs;
+      const can = _induction.reachable([a, b], 200);
+      const largest = can.map((ok, n) => (ok ? -1 : n)).reduce((x, y) => Math.max(x, y));
+      assert.equal(largest, a * b - a - b, `${a},${b}`);
+    }
+    const can = _induction.reachable([4, 7], 30);
+    assert.deepEqual([1, 2, 3, 5, 6, 9, 10, 13, 17].every((n) => !can[n]), true);
+    assert.deepEqual([4, 7, 8, 11, 12, 14, 15, 16, 18, 19, 20, 21].every((n) => can[n]), true);
+    const s = _induction.reachable([3, 5], 30);
+    assert.deepEqual([3, 5, 6, 8, 9, 10, 11, 12, 13].every((n) => s[n]) && !s[7] && !s[4], true);
   });
 });
