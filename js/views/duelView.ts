@@ -6,23 +6,24 @@
 // own progress history — same recordQuizAttempt() every other game uses —
 // which is what lets computeDuelStats()/computeBadges() track win/loss
 // records and duel-specific badges per profile.
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
+import type { ElementCache } from '../core/types.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed } from '../core/rng.ts';
-import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.js';
-import { pickGoodCelebration, showCelebration } from '../app/celebrations.js';
-import { determineWinner } from '../app/duelScoring.js';
-import { listProfiles, getProfile } from '../core/profileStore.js';
-import { getProgress, recordQuizAttempt } from '../core/progressStore.js';
-import { computeDuelStats } from '../core/scoring.js';
-import { makeDiscreteGameTopics } from '../game/discreteTopics.js';
-import { parseNumberSpec } from '../skills/numberSpec.js';
-import { generateProblem as generateAddition, GENERATOR_ID as ADD_ID, MIN_VALUE as ADD_MIN, MAX_VALUE as ADD_MAX } from '../skills/additionFacts.js';
-import { generateProblem as generateSubtraction, GENERATOR_ID as SUB_ID, MIN_VALUE as SUB_MIN, MAX_VALUE as SUB_MAX } from '../skills/subtractionFacts.js';
-import { generateProblem as generateDivision, GENERATOR_ID as DIV_ID, MIN_DIVISOR, MAX_DIVISOR, MIN_QUOTIENT, MAX_QUOTIENT } from '../skills/divisionFacts.js';
-import { generateProblem as generateMultiplication, GENERATOR_ID as MULT_ID, parseFactorSpec } from '../skills/multiplicationTables.js';
-import { generateProblem as generateFractionSimplification, GENERATOR_ID as FRAC_ID, isReducible, MIN_DENOMINATOR as FRAC_MIN, MAX_DENOMINATOR as FRAC_MAX } from '../skills/fractionSimplification.js';
-import { generateProblem as generateMixedNumbers, GENERATOR_ID as MIXED_ID, MIN_DENOMINATOR as MIXED_MIN, MAX_DENOMINATOR as MIXED_MAX } from '../skills/mixedNumbers.js';
+import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.ts';
+import { pickGoodCelebration, showCelebration } from '../app/celebrations.ts';
+import { determineWinner } from '../app/duelScoring.ts';
+import { listProfiles, getProfile } from '../core/profileStore.ts';
+import { getProgress, recordQuizAttempt } from '../core/progressStore.ts';
+import { computeDuelStats } from '../core/scoring.ts';
+import { makeDiscreteGameTopics } from '../game/discreteTopics.ts';
+import { parseNumberSpec } from '../skills/numberSpec.ts';
+import { generateProblem as generateAddition, GENERATOR_ID as ADD_ID, MIN_VALUE as ADD_MIN, MAX_VALUE as ADD_MAX } from '../skills/additionFacts.ts';
+import { generateProblem as generateSubtraction, GENERATOR_ID as SUB_ID, MIN_VALUE as SUB_MIN, MAX_VALUE as SUB_MAX } from '../skills/subtractionFacts.ts';
+import { generateProblem as generateDivision, GENERATOR_ID as DIV_ID, MIN_DIVISOR, MAX_DIVISOR, MIN_QUOTIENT, MAX_QUOTIENT } from '../skills/divisionFacts.ts';
+import { generateProblem as generateMultiplication, GENERATOR_ID as MULT_ID, parseFactorSpec } from '../skills/multiplicationTables.ts';
+import { generateProblem as generateFractionSimplification, GENERATOR_ID as FRAC_ID, isReducible, MIN_DENOMINATOR as FRAC_MIN, MAX_DENOMINATOR as FRAC_MAX } from '../skills/fractionSimplification.ts';
+import { generateProblem as generateMixedNumbers, GENERATOR_ID as MIXED_ID, MIN_DENOMINATOR as MIXED_MIN, MAX_DENOMINATOR as MIXED_MAX } from '../skills/mixedNumbers.ts';
 
 const ROUND_PAUSE_MS = 1400;
 
@@ -42,14 +43,24 @@ const PLAYER_B_KEY_LABELS = ['A', 'S', 'D', 'F'];
 // Fixed default ranges per topic — Duel Mode is "pick a topic and go", not a
 // practice-drill configuration screen, so there's no per-session number-spec
 // input like the solo skill drills have.
-const TOPICS = [
+interface GameTopic {
+  key: string;
+  label: string;
+  generatorId: string;
+  args: any[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  generate: (rng: any, ...args: any[]) => any;
+  renderPrompt: any;
+}
+
+const TOPICS: GameTopic[] = [
   {
     key: 'multiplicationTables',
     label: 'Multiplication Tables (1–12)',
     generatorId: MULT_ID,
     args: [parseFactorSpec('1-12'), parseFactorSpec('1-12')],
     generate: generateMultiplication,
-    renderPrompt: (p) => `${p.promptText} = ?`,
+    renderPrompt: (p: { promptText: string }) => `${p.promptText} = ?`,
   },
   {
     key: 'additionFacts',
@@ -57,7 +68,7 @@ const TOPICS = [
     generatorId: ADD_ID,
     args: [parseNumberSpec('0-12', ADD_MIN, ADD_MAX), parseNumberSpec('0-12', ADD_MIN, ADD_MAX)],
     generate: generateAddition,
-    renderPrompt: (p) => `${p.promptText} = ?`,
+    renderPrompt: (p: { promptText: string }) => `${p.promptText} = ?`,
   },
   {
     key: 'subtractionFacts',
@@ -65,7 +76,7 @@ const TOPICS = [
     generatorId: SUB_ID,
     args: [parseNumberSpec('0-12', SUB_MIN, SUB_MAX), parseNumberSpec('0-12', SUB_MIN, SUB_MAX)],
     generate: generateSubtraction,
-    renderPrompt: (p) => `${p.promptText} = ?`,
+    renderPrompt: (p: { promptText: string }) => `${p.promptText} = ?`,
   },
   {
     key: 'divisionFacts',
@@ -73,15 +84,15 @@ const TOPICS = [
     generatorId: DIV_ID,
     args: [parseNumberSpec('1-12', MIN_DIVISOR, MAX_DIVISOR), parseNumberSpec('1-12', MIN_QUOTIENT, MAX_QUOTIENT)],
     generate: generateDivision,
-    renderPrompt: (p) => `${p.promptText} = ?`,
+    renderPrompt: (p: { promptText: string }) => `${p.promptText} = ?`,
   },
   {
     key: 'fractionSimplification',
     label: 'Fraction Simplification (4–24)',
     generatorId: FRAC_ID,
-    args: [parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX).filter(isReducible)],
+    args: [parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX)!.filter(isReducible)],
     generate: generateFractionSimplification,
-    renderPrompt: (p) => `${p.promptText} = ?`,
+    renderPrompt: (p: { promptText: string }) => `${p.promptText} = ?`,
   },
   {
     key: 'mixedNumbers',
@@ -89,51 +100,52 @@ const TOPICS = [
     generatorId: MIXED_ID,
     args: [parseNumberSpec('2-12', MIXED_MIN, MIXED_MAX)],
     generate: generateMixedNumbers,
-    renderPrompt: (p) => p.promptText,
+    renderPrompt: (p: { promptText: string }) => p.promptText,
   },
 ];
 
-TOPICS.push(...makeDiscreteGameTopics((p) => p.promptText));
+TOPICS.push(...makeDiscreteGameTopics((p: { promptText: string }) => p.promptText));
 
-const els = {};
-let state = null;
+const els: ElementCache = {};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let state: any = null;
 
 function cacheElements() {
-  els.setupSection = document.getElementById('duel-setup');
-  els.activeSection = document.getElementById('duel-active');
-  els.resultsSection = document.getElementById('duel-results');
-  els.topicSelect = document.getElementById('duel-topic-select');
-  els.playerASelect = document.getElementById('duel-player-a-select');
-  els.playerBSelect = document.getElementById('duel-player-b-select');
-  els.playerARecord = document.getElementById('duel-player-a-record');
-  els.playerBRecord = document.getElementById('duel-player-b-record');
-  els.roundsSelect = document.getElementById('duel-rounds-select');
-  els.setupError = document.getElementById('duel-setup-error');
-  els.startBtn = document.getElementById('duel-start-btn');
-  els.roundText = document.getElementById('duel-round-text');
-  els.prompt = document.getElementById('duel-prompt');
-  els.roundBanner = document.getElementById('duel-round-banner');
-  els.playerAName = document.getElementById('duel-player-a-name');
-  els.playerBName = document.getElementById('duel-player-b-name');
-  els.scoreA = document.getElementById('duel-score-a');
-  els.scoreB = document.getElementById('duel-score-b');
-  els.choicesA = document.getElementById('duel-choices-a');
-  els.choicesB = document.getElementById('duel-choices-b');
-  els.winnerBanner = document.getElementById('duel-winner-banner');
-  els.celebrationImage = document.getElementById('duel-celebration-image');
-  els.finalScoreA = document.getElementById('duel-final-score-a');
-  els.finalScoreB = document.getElementById('duel-final-score-b');
-  els.finalRecordA = document.getElementById('duel-final-record-a');
-  els.finalRecordB = document.getElementById('duel-final-record-b');
-  els.retryBtn = document.getElementById('duel-retry-btn');
-  els.backBtn = document.getElementById('duel-back-btn');
+  els.setupSection = document.getElementById('duel-setup') as any;
+  els.activeSection = document.getElementById('duel-active') as any;
+  els.resultsSection = document.getElementById('duel-results') as any;
+  els.topicSelect = document.getElementById('duel-topic-select') as any;
+  els.playerASelect = document.getElementById('duel-player-a-select') as any;
+  els.playerBSelect = document.getElementById('duel-player-b-select') as any;
+  els.playerARecord = document.getElementById('duel-player-a-record') as any;
+  els.playerBRecord = document.getElementById('duel-player-b-record') as any;
+  els.roundsSelect = document.getElementById('duel-rounds-select') as any;
+  els.setupError = document.getElementById('duel-setup-error') as any;
+  els.startBtn = document.getElementById('duel-start-btn') as any;
+  els.roundText = document.getElementById('duel-round-text') as any;
+  els.prompt = document.getElementById('duel-prompt') as any;
+  els.roundBanner = document.getElementById('duel-round-banner') as any;
+  els.playerAName = document.getElementById('duel-player-a-name') as any;
+  els.playerBName = document.getElementById('duel-player-b-name') as any;
+  els.scoreA = document.getElementById('duel-score-a') as any;
+  els.scoreB = document.getElementById('duel-score-b') as any;
+  els.choicesA = document.getElementById('duel-choices-a') as any;
+  els.choicesB = document.getElementById('duel-choices-b') as any;
+  els.winnerBanner = document.getElementById('duel-winner-banner') as any;
+  els.celebrationImage = document.getElementById('duel-celebration-image') as any;
+  els.finalScoreA = document.getElementById('duel-final-score-a') as any;
+  els.finalScoreB = document.getElementById('duel-final-score-b') as any;
+  els.finalRecordA = document.getElementById('duel-final-record-a') as any;
+  els.finalRecordB = document.getElementById('duel-final-record-b') as any;
+  els.retryBtn = document.getElementById('duel-retry-btn') as any;
+  els.backBtn = document.getElementById('duel-back-btn') as any;
 }
 
 function populateTopicSelect() {
   els.topicSelect.innerHTML = TOPICS.map((t) => `<option value="${t.key}">${t.label}</option>`).join('');
 }
 
-function formatRecord(profileId) {
+function formatRecord(profileId: string) {
   const { wins, losses, ties } = computeDuelStats(getProgress(profileId));
   return ties > 0 ? `🏆 ${wins}W – ${losses}L – ${ties}T` : `🏆 ${wins}W – ${losses}L`;
 }
@@ -161,9 +173,9 @@ function updateRecordDisplays() {
   if (els.playerBSelect.value) els.playerBRecord.textContent = formatRecord(els.playerBSelect.value);
 }
 
-function renderGrid(gridEl, choices, keyLabels) {
+function renderGrid(gridEl: any, choices: any, keyLabels: any) {
   gridEl.innerHTML = '';
-  choices.forEach((choice, index) => {
+  choices.forEach((choice: string, index: number) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'choice-btn';
@@ -196,10 +208,10 @@ function startRound() {
   renderGrid(els.choicesB, state.currentProblem.choices, PLAYER_B_KEY_LABELS);
 }
 
-function revealCorrectAnswer(winnerIndex) {
+function revealCorrectAnswer(winnerIndex: any) {
   const correctDisplay = state.currentProblem.answerDisplay;
   [els.choicesA, els.choicesB].forEach((gridEl, playerIndex) => {
-    const buttons = Array.from(gridEl.querySelectorAll('.choice-btn'));
+    const buttons = (Array.from(gridEl.querySelectorAll('.choice-btn')) as any[]);
     for (const btn of buttons) {
       btn.disabled = true;
       const isThisCorrect = state.currentProblem.choices[Number(btn.dataset.index)] === correctDisplay;
@@ -210,7 +222,7 @@ function revealCorrectAnswer(winnerIndex) {
   });
 }
 
-function finishRound(winnerIndex) {
+function finishRound(winnerIndex: any) {
   revealCorrectAnswer(winnerIndex);
 
   if (winnerIndex === null) {
@@ -235,11 +247,11 @@ function finishRound(winnerIndex) {
   }, ROUND_PAUSE_MS);
 }
 
-function handleGridClick(playerIndex, event) {
+function handleGridClick(playerIndex: any, event: Event) {
   if (!state || state.roundOver || state.locked[playerIndex] || els.activeSection.hidden) return;
-  const btn = event.target.closest('.choice-btn');
+  const btn = (event.target as HTMLElement).closest('.choice-btn');
   if (!btn) return;
-  const index = Number(btn.dataset.index);
+  const index = Number((btn as any).dataset.index);
   const chosen = state.currentProblem.choices[index];
   const isCorrect = chosen === state.currentProblem.answerDisplay;
 
@@ -261,15 +273,15 @@ function handleGridClick(playerIndex, event) {
   if (isCorrect) {
     state.roundOver = true;
     btn.classList.add('correct');
-    animateFeedback(btn, true);
+    animateFeedback(btn as HTMLElement, true);
     finishRound(playerIndex);
     return;
   }
 
   state.locked[playerIndex] = true;
-  btn.disabled = true;
+  (btn as any).disabled = true;
   btn.classList.add('incorrect');
-  animateFeedback(btn, false);
+  animateFeedback(btn as HTMLElement, false);
   playIncorrectSound();
 
   if (state.locked[0] && state.locked[1]) {
@@ -278,10 +290,10 @@ function handleGridClick(playerIndex, event) {
   }
 }
 
-function handleKeydown(event) {
+function handleKeydown(event: KeyboardEvent) {
   if (!state || els.activeSection.hidden || event.repeat) return;
   const target = event.target;
-  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+  if (target && ((target as any).tagName === 'INPUT' || (target as any).tagName === 'TEXTAREA')) return;
 
   let playerIndex = null;
   let index = PLAYER_A_CODES.indexOf(event.code);
@@ -297,11 +309,11 @@ function handleKeydown(event) {
   // Routing through the button's own click() (a no-op while disabled) reuses
   // handleGridClick's locked/round-over checks instead of duplicating them.
   const gridEl = playerIndex === 0 ? els.choicesA : els.choicesB;
-  const btn = gridEl.querySelector(`.choice-btn[data-index="${index}"]`);
+  const btn = gridEl.querySelector(`.choice-btn[data-index="${index}"]`) as any;
   if (btn) btn.click();
 }
 
-function outcomeFor(winner, playerKey) {
+function outcomeFor(winner: any, playerKey: any) {
   if (winner === 'tie') return 'tie';
   return winner === playerKey ? 'win' : 'loss';
 }
@@ -370,8 +382,8 @@ function startMatch() {
   els.setupError.hidden = true;
 
   const topic = TOPICS.find((t) => t.key === els.topicSelect.value) || TOPICS[0];
-  const nameA = getProfile(profileAId).name;
-  const nameB = getProfile(profileBId).name;
+  const nameA = getProfile(profileAId)!.name;
+  const nameB = getProfile(profileBId)!.name;
 
   state = {
     topic,
@@ -412,8 +424,8 @@ export function init() {
   populateProfileSelects();
 
   els.startBtn.addEventListener('click', startMatch);
-  els.choicesA.addEventListener('click', (e) => handleGridClick(0, e));
-  els.choicesB.addEventListener('click', (e) => handleGridClick(1, e));
+  els.choicesA.addEventListener('click', (e: Event) => handleGridClick(0, e));
+  els.choicesB.addEventListener('click', (e: Event) => handleGridClick(1, e));
   els.retryBtn.addEventListener('click', startMatch);
   els.backBtn.addEventListener('click', backToSetup);
   els.playerASelect.addEventListener('change', updateRecordDisplays);

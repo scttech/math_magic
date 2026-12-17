@@ -1,5 +1,5 @@
 // The graph sandbox: an interactive drawing of a graph that shows its properties, adjacency matrix and walk counts,
-// and steps through BFS, DFS, Dijkstra, Prim and Kruskal. It is mounted into a lesson by lessonView.js.
+// and steps through BFS, DFS, Dijkstra, Prim and Kruskal. It is mounted into a lesson by lessonView.ts.
 import { ALGORITHM_NAMES, NEEDS_START, PRESET_NAMES, adjacencyMatrix, cloneGraph, componentCount, degrees, eulerStatus, framesFor, hasEdge, isBipartite, labelOf, matrixPower, preset, removeNode, strongComponentCount } from './graphLogic.ts';
 import type { Algorithm, Frame, Graph } from './graphLogic.ts';
 

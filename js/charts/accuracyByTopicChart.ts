@@ -1,12 +1,14 @@
 import * as d3 from 'd3';
-import { topicLabel } from '../app/topicLabels.js';
-import { CHART_COLORS, STATUS_TIERS, accuracyStatus, formatPercent, roundedEndBarPathH, createTooltip, createTableToggle } from './chartTheme.js';
+import { topicLabel } from '../app/topicLabels.ts';
+import { CHART_COLORS, STATUS_TIERS, accuracyStatus, formatPercent, roundedEndBarPathH, createTooltip, createTableToggle } from './chartTheme.ts';
 
 const BAR_THICKNESS = 20;
 const ROW_HEIGHT = 36;
 const MARGIN = { top: 8, right: 56, bottom: 8, left: 190 };
 
-function buildTable(data) {
+export interface TopicAccuracy { topic: string; correct: number; total: number; accuracy: number }
+
+function buildTable(data: TopicAccuracy[]) {
   const table = document.createElement('table');
   table.className = 'results-table chart-table';
   table.innerHTML = `
@@ -21,7 +23,7 @@ function buildTable(data) {
   return table;
 }
 
-export function renderAccuracyByTopicChart(containerEl, data) {
+export function renderAccuracyByTopicChart(containerEl: HTMLElement, data: TopicAccuracy[]) {
   containerEl.innerHTML = '';
   if (data.length === 0) return;
 
@@ -110,7 +112,7 @@ export function renderAccuracyByTopicChart(containerEl, data) {
     })
     .on('pointerleave blur', () => tooltip.hide());
 
-  containerEl.appendChild(svg.node());
+  containerEl.appendChild(svg.node()!);
 
   // Legend for the status tiers, since color here carries an accuracy-tier meaning.
   const legend = document.createElement('div');
@@ -122,5 +124,5 @@ export function renderAccuracyByTopicChart(containerEl, data) {
 
   const table = buildTable(data);
   containerEl.appendChild(table);
-  createTableToggle(containerEl, svg.node(), table);
+  createTableToggle(containerEl, svg.node()!, table);
 }

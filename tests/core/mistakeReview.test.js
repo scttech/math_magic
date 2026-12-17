@@ -1,6 +1,6 @@
 import { register } from '../../js/core/registry.ts';
-import { getProgress } from '../../js/core/progressStore.js';
-import { mistakeKey, collectMistakes, groupMistakesByTopic, markMistakeResolved } from '../../js/core/mistakeReview.js';
+import { getProgress } from '../../js/core/progressStore.ts';
+import { mistakeKey, collectMistakes, groupMistakesByTopic, markMistakeResolved } from '../../js/core/mistakeReview.ts';
 
 // A fake registry module so "registry-resolvable" mistakes can be exercised
 // without touching real grade-6 content (see registry.test.js's own note).

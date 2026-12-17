@@ -1,6 +1,6 @@
 import '../../js/generators/grade5/index.ts';
 import '../../js/generators/grade6/index.ts';
-import { getRecommendedPractice } from '../../js/app/recommendation.js';
+import { getRecommendedPractice } from '../../js/app/recommendation.ts';
 
 function attempt({ grade = '6', topics, problems }) {
   return { attemptId: 'atmp_test', type: 'quiz', grade, topics, difficulty: 'medium', startedAt: '2026-01-01T00:00:00.000Z', completedAt: '2026-01-01T00:05:00.000Z', problems };

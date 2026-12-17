@@ -1,5 +1,5 @@
 // The flow and matching explorer: step through shortest augmenting paths in a capacitated network and see the minimum cut it
-// ends on, or match applicants to jobs and see Hall's and König's certificates. It is mounted into a lesson by lessonView.js.
+// ends on, or match applicants to jobs and see Hall's and König's certificates. It is mounted into a lesson by lessonView.ts.
 import { FLOW_PRESETS, MATCHING_PRESETS, MAX_SIDE, hallViolator, layers, maxFlow, maxMatching, minVertexCover, parseNetwork } from './flowLogic.ts';
 import type { FlowResult, MatchResult, Network } from './flowLogic.ts';
 

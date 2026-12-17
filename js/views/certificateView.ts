@@ -1,30 +1,31 @@
 // Printable "wizard certificate": pick a profile and one of their earned
 // achievements, get a one-page certificate decorated with the same
 // celebration artwork shown on results screens sitewide.
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
-import { listProfiles, getActiveProfileId } from '../core/profileStore.js';
-import { getProgress } from '../core/progressStore.js';
-import { listCertificateAchievements } from '../app/certificateAchievements.js';
-import { pickGoodCelebration } from '../app/celebrations.js';
-import { avatarIconUrl } from '../app/avatars.js';
-import { escapeHtml } from '../app/glossary.js';
+import type { ElementCache } from '../core/types.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
+import { listProfiles, getActiveProfileId } from '../core/profileStore.ts';
+import { getProgress } from '../core/progressStore.ts';
+import { listCertificateAchievements } from '../app/certificateAchievements.ts';
+import { pickGoodCelebration } from '../app/celebrations.ts';
+import { avatarIconUrl } from '../app/avatars.ts';
+import { escapeHtml } from '../app/glossary.ts';
 
-const els = {};
+const els: ElementCache = {};
 
 function cacheElements() {
-  els.profileSelect = document.getElementById('certificate-profile-select');
-  els.noAchievements = document.getElementById('certificate-no-achievements');
-  els.achievementRow = document.getElementById('certificate-achievement-row');
-  els.achievementSelect = document.getElementById('certificate-achievement-select');
-  els.printBtn = document.getElementById('certificate-print-btn');
-  els.shuffleBtn = document.getElementById('certificate-shuffle-btn');
+  els.profileSelect = document.getElementById('certificate-profile-select') as any;
+  els.noAchievements = document.getElementById('certificate-no-achievements') as any;
+  els.achievementRow = document.getElementById('certificate-achievement-row') as any;
+  els.achievementSelect = document.getElementById('certificate-achievement-select') as any;
+  els.printBtn = document.getElementById('certificate-print-btn') as any;
+  els.shuffleBtn = document.getElementById('certificate-shuffle-btn') as any;
 
-  els.sheet = document.getElementById('certificate-sheet');
-  els.image = document.getElementById('certificate-image');
-  els.name = document.getElementById('certificate-name');
-  els.achievementText = document.getElementById('certificate-achievement');
-  els.date = document.getElementById('certificate-date');
+  els.sheet = document.getElementById('certificate-sheet') as any;
+  els.image = document.getElementById('certificate-image') as any;
+  els.name = document.getElementById('certificate-name') as any;
+  els.achievementText = document.getElementById('certificate-achievement') as any;
+  els.date = document.getElementById('certificate-date') as any;
 }
 
 function populateProfileSelect() {
@@ -39,7 +40,7 @@ function populateProfileSelect() {
 // every achievement-select change too and would otherwise reset the very
 // selection the user just made.
 function populateAchievementsForProfile() {
-  const profile = listProfiles().find((p) => p.id === els.profileSelect.value);
+  const profile = listProfiles().find((p) => p.id === els.profileSelect.value)!;
   const achievements = profile ? listCertificateAchievements(getProgress(profile.id)) : [];
 
   els.noAchievements.hidden = achievements.length > 0;
@@ -49,15 +50,15 @@ function populateAchievementsForProfile() {
   els.achievementSelect.innerHTML = achievements.map((a) => `<option value="${a.id}">${escapeHtml(a.label)}</option>`).join('');
 }
 
-function renderCertificate(newArtwork) {
+function renderCertificate(newArtwork: any) {
   if (els.sheet.hidden) return;
 
-  const profile = listProfiles().find((p) => p.id === els.profileSelect.value);
-  const achievements = listCertificateAchievements(getProgress(profile.id));
+  const profile = listProfiles().find((p) => p.id === els.profileSelect.value)!;
+  const achievements = listCertificateAchievements(getProgress(profile.id!));
   const achievement = achievements.find((a) => a.id === els.achievementSelect.value) || achievements[0];
 
-  const avatarImg = profile.avatarIcon ? `<img class="avatar-thumb" src="${avatarIconUrl(profile.avatarIcon)}" alt="" /> ` : '';
-  els.name.innerHTML = `${avatarImg}${escapeHtml(profile.name)}`;
+  const avatarImg = profile.avatarIcon! ? `<img class="avatar-thumb" src="${avatarIconUrl(profile.avatarIcon!)}" alt="" /> ` : '';
+  els.name.innerHTML = `${avatarImg}${escapeHtml(profile.name!)}`;
   els.achievementText.textContent = achievement.label;
   els.date.textContent = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 

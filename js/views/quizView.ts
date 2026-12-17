@@ -1,51 +1,53 @@
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
-import { topicLabel } from '../app/topicLabels.js';
-import { populateGradeSelect, populateTopicCheckboxes, getSelectedTopics, syncSelectAllCheckbox, wireSelectAllToggle } from '../app/topicPicker.js';
-import { buildProblemSet } from '../core/problemSet.js';
+import type { ElementCache, ProblemResult } from '../core/types.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
+import { topicLabel } from '../app/topicLabels.ts';
+import { populateGradeSelect, populateTopicCheckboxes, getSelectedTopics, syncSelectAllCheckbox, wireSelectAllToggle } from '../app/topicPicker.ts';
+import { buildProblemSet } from '../core/problemSet.ts';
 import { randomSeed } from '../core/rng.ts';
-import { getActiveProfileId } from '../core/profileStore.js';
-import { recordQuizAttempt } from '../core/progressStore.js';
-import { hasHelp, buildHelpUrl } from '../core/helpRegistry.js';
+import { getActiveProfileId } from '../core/profileStore.ts';
+import { recordQuizAttempt } from '../core/progressStore.ts';
+import { hasHelp, buildHelpUrl } from '../core/helpRegistry.ts';
 import { formatLabeledPoints } from '../core/problemGenerator.ts';
-import { renderVisual } from '../charts/renderVisual.js';
-import { linkifyGlossaryTerms } from '../app/glossary.js';
-import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.js';
-import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.js';
+import { renderVisual } from '../charts/renderVisual.ts';
+import { linkifyGlossaryTerms } from '../app/glossary.ts';
+import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.ts';
+import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.ts';
 
-const els = {};
-let state = null;
+const els: ElementCache = {};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let state: any = null;
 
 // Bigger than the renderer's own default (280px) since the quiz page has more
 // room to spare than a printed worksheet column does.
 const QUIZ_GRID_SIZE = 340;
 
 function cacheElements() {
-  els.setupSection = document.getElementById('quiz-setup');
-  els.activeSection = document.getElementById('quiz-active');
-  els.resultsSection = document.getElementById('quiz-results');
-  els.gradeSelect = document.getElementById('grade-select');
-  els.selectAllTopics = document.getElementById('select-all-topics');
-  els.topicList = document.getElementById('topic-checkboxes');
-  els.difficultySelect = document.getElementById('difficulty-select');
-  els.countSelect = document.getElementById('count-select');
-  els.startBtn = document.getElementById('start-quiz-btn');
-  els.progressText = document.getElementById('progress-text');
-  els.promptText = document.getElementById('prompt-text');
-  els.multiPointStatus = document.getElementById('multi-point-status');
-  els.helpLink = document.getElementById('help-link');
-  els.gridContainer = document.getElementById('quiz-grid-container');
-  els.answerFieldRow = document.getElementById('answer-field-row');
-  els.answerInput = document.getElementById('answer-input');
-  els.submitBtn = document.getElementById('submit-answer-btn');
-  els.nextBtn = document.getElementById('next-question-btn');
-  els.feedback = document.getElementById('feedback');
-  els.scoreSummary = document.getElementById('score-summary');
-  els.celebrationImage = document.getElementById('quiz-celebration-image');
-  els.topicBreakdown = document.getElementById('topic-breakdown');
-  els.retryBtn = document.getElementById('retry-btn');
-  els.backToSetupBtn = document.getElementById('back-to-setup-btn');
-  els.quizForm = document.getElementById('quiz-answer-form');
+  els.setupSection = document.getElementById('quiz-setup') as any;
+  els.activeSection = document.getElementById('quiz-active') as any;
+  els.resultsSection = document.getElementById('quiz-results') as any;
+  els.gradeSelect = document.getElementById('grade-select') as any;
+  els.selectAllTopics = document.getElementById('select-all-topics') as any;
+  els.topicList = document.getElementById('topic-checkboxes') as any;
+  els.difficultySelect = document.getElementById('difficulty-select') as any;
+  els.countSelect = document.getElementById('count-select') as any;
+  els.startBtn = document.getElementById('start-quiz-btn') as any;
+  els.progressText = document.getElementById('progress-text') as any;
+  els.promptText = document.getElementById('prompt-text') as any;
+  els.multiPointStatus = document.getElementById('multi-point-status') as any;
+  els.helpLink = document.getElementById('help-link') as any;
+  els.gridContainer = document.getElementById('quiz-grid-container') as any;
+  els.answerFieldRow = document.getElementById('answer-field-row') as any;
+  els.answerInput = document.getElementById('answer-input') as any;
+  els.submitBtn = document.getElementById('submit-answer-btn') as any;
+  els.nextBtn = document.getElementById('next-question-btn') as any;
+  els.feedback = document.getElementById('feedback') as any;
+  els.scoreSummary = document.getElementById('score-summary') as any;
+  els.celebrationImage = document.getElementById('quiz-celebration-image') as any;
+  els.topicBreakdown = document.getElementById('topic-breakdown') as any;
+  els.retryBtn = document.getElementById('retry-btn') as any;
+  els.backToSetupBtn = document.getElementById('back-to-setup-btn') as any;
+  els.quizForm = document.getElementById('quiz-answer-form') as any;
 }
 
 function populateTopics() {
@@ -65,14 +67,14 @@ function applyUrlPreselection() {
   const topic = params.get('topic');
   if (!grade && !topic) return;
 
-  if (grade && Array.from(els.gradeSelect.options).some((opt) => opt.value === grade)) {
+  if (grade && Array.from(els.gradeSelect.options).some((opt: any) => opt.value === grade)) {
     els.gradeSelect.value = grade;
     populateTopics();
   }
   if (topic) {
-    const boxes = Array.from(els.topicList.querySelectorAll('input[name="topic"]'));
-    if (boxes.some((box) => box.value === topic)) {
-      for (const box of boxes) box.checked = box.value === topic;
+    const boxes = (Array.from(els.topicList.querySelectorAll('input[name="topic"]')) as any[]);
+    if (boxes.some((box: any) => box.value === topic)) {
+      for (const box of ((boxes) as any[]) as any[]) box.checked = box.value === topic;
       syncSelectAllCheckbox(els.selectAllTopics, els.topicList);
       updateStartEnabled();
     }
@@ -110,15 +112,15 @@ function renderInteractiveGrid() {
     // Plot-and-label several points: placements are sequential (click
     // assigns whichever label hasn't been placed yet) so there's never any
     // ambiguity about which click was meant for which point.
-    const placedPoints = pointLabels.filter((label) => state.placedMarkers[label]).map((label) => ({ ...state.placedMarkers[label], label }));
-    const nextLabel = pointLabels.find((label) => !state.placedMarkers[label]);
+    const placedPoints = pointLabels.filter((label: any) => state.placedMarkers[label]).map((label: any) => ({ ...state.placedMarkers[label], label }));
+    const nextLabel = pointLabels.find((label: any) => !state.placedMarkers[label]);
     renderVisual(els.gridContainer, {
       size: QUIZ_GRID_SIZE,
       ...problem.visual,
       interactive: Boolean(nextLabel),
       points: placedPoints,
       onPlace: nextLabel
-        ? (x, y) => {
+        ? (x: number, y: number) => {
             state.placedMarkers[nextLabel] = { x, y };
             els.submitBtn.disabled = Object.keys(state.placedMarkers).length < pointLabels.length;
             renderInteractiveGrid();
@@ -135,7 +137,7 @@ function renderInteractiveGrid() {
     ...problem.visual,
     interactive: true,
     marker: state.placedMarker,
-    onPlace: (x, y) => {
+    onPlace: (x: number, y: number) => {
       state.placedMarker = { x, y };
       els.submitBtn.disabled = false;
       renderInteractiveGrid();
@@ -189,8 +191,8 @@ function submitAnswer() {
   const pointLabels = problem.visual && problem.visual.pointLabels;
   let userInput;
   if (pointLabels) {
-    const allPlaced = pointLabels.every((label) => state.placedMarkers[label]);
-    userInput = allPlaced ? formatLabeledPoints(pointLabels.map((label) => ({ label, ...state.placedMarkers[label] }))) : '';
+    const allPlaced = pointLabels.every((label: any) => state.placedMarkers[label]);
+    userInput = allPlaced ? formatLabeledPoints(pointLabels.map((label: any) => ({ label, ...state.placedMarkers[label] }))) : '';
   } else if (problem.visual && problem.visual.interactive) {
     userInput = state.placedMarker ? `(${state.placedMarker.x}, ${state.placedMarker.y})` : '';
   } else {
@@ -225,7 +227,7 @@ function submitAnswer() {
       size: QUIZ_GRID_SIZE,
       ...problem.visual,
       interactive: false,
-      points: isCorrect ? pointLabels.map((label) => ({ ...state.placedMarkers[label], label })) : correctPoints,
+      points: isCorrect ? pointLabels.map((label: any) => ({ ...state.placedMarkers[label], label })) : correctPoints,
     });
   } else if (problem.visual && problem.visual.interactive) {
     // Freeze the grid and, if wrong, show the correct point alongside the student's own marker.
@@ -258,13 +260,13 @@ function showResults() {
   els.activeSection.hidden = true;
   els.resultsSection.hidden = false;
 
-  recordQuizAttempt(getActiveProfileId(), {
+  recordQuizAttempt(getActiveProfileId()!, {
     grade: state.grade,
     topics: state.topics,
     difficulty: state.difficulty,
     startedAt: state.startedAt,
     completedAt: new Date().toISOString(),
-    problems: state.results.map(({ generatorId, difficulty, seed, correct, userAnswer, timeMs }) => ({
+    problems: state.results.map(({ generatorId, difficulty, seed, correct, userAnswer, timeMs }: any) => ({
       generatorId,
       difficulty,
       seed,
@@ -275,7 +277,7 @@ function showResults() {
   });
 
   const total = state.results.length;
-  const correct = state.results.filter((r) => r.correct).length;
+  const correct = state.results.filter((r: ProblemResult) => r.correct).length;
   const percent = total === 0 ? 0 : Math.round((correct / total) * 100);
   els.scoreSummary.textContent = `You got ${correct} out of ${total} correct (${percent}%).`;
   showCelebration(els.celebrationImage, pickCelebrationForAccuracy(total === 0 ? 0 : correct / total));
@@ -316,7 +318,7 @@ export function init() {
   els.gradeSelect.addEventListener('change', populateTopics);
   els.topicList.addEventListener('change', updateStartEnabled);
   els.startBtn.addEventListener('click', startQuiz);
-  els.quizForm.addEventListener('submit', (event) => {
+  els.quizForm.addEventListener('submit', (event: Event) => {
     event.preventDefault();
     submitAnswer();
   });

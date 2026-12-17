@@ -1,4 +1,4 @@
-import { listCertificateAchievements } from '../../js/app/certificateAchievements.js';
+import { listCertificateAchievements } from '../../js/app/certificateAchievements.ts';
 
 function progressWith(attempts) {
   return { schemaVersion: 3, attempts, worksheets: [], lessons: {}, resolvedMistakes: {} };

@@ -2,11 +2,13 @@
 // (quizView, worksheetView) call this instead of talking to individual chart
 // modules directly, so adding a new visual type later means one new case
 // here, not a change everywhere a chart gets mounted.
-import { renderCoordinatePlane } from './coordinatePlane.js';
-import { renderDotPlot, renderHistogram, renderBoxPlot } from './dataPlots.js';
-import { renderNumberLine } from './numberLine.js';
+import type { Visual } from '../core/problemGenerator.ts';
+import { renderCoordinatePlane } from './coordinatePlane.ts';
+import { renderDotPlot, renderHistogram, renderBoxPlot } from './dataPlots.ts';
+import { renderNumberLine } from './numberLine.ts';
 
-const RENDERERS = {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const RENDERERS: Record<string, (containerEl: HTMLElement, config: any) => unknown> = {
   coordinatePlane: renderCoordinatePlane,
   dotPlot: renderDotPlot,
   histogram: renderHistogram,
@@ -14,7 +16,7 @@ const RENDERERS = {
   numberLine: renderNumberLine,
 };
 
-export function renderVisual(containerEl, visual) {
+export function renderVisual(containerEl: HTMLElement, visual: Visual) {
   const renderer = RENDERERS[visual.type] || renderCoordinatePlane;
   return renderer(containerEl, visual);
 }

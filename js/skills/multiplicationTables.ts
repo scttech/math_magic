@@ -2,8 +2,9 @@
 // grade/topic registry (registry.ts): it doesn't fit the free-text quiz
 // contract (multiple choice, not typed answers) and isn't scoped to one
 // grade, so it gets its own small module. Progress is still recorded under
-// GENERATOR_ID, which scoring.js's topicOf() resolves via its unregistered-id
+// GENERATOR_ID, which scoring.ts's topicOf() resolves via its unregistered-id
 // fallback (last dot-segment) so it shows up on the dashboard like any topic.
+import type { Rng } from '../core/rng.ts';
 import { randomChoice, randomInt, shuffle } from '../core/rng.ts';
 
 export const GENERATOR_ID = 'skills.multiplicationTables';
@@ -16,7 +17,7 @@ export const MAX_FACTOR = 20;
  * or a mix ("2,5-7"). Returns null if the spec is empty or any token is
  * invalid or outside [MIN_FACTOR, MAX_FACTOR].
  */
-export function parseFactorSpec(spec) {
+export function parseFactorSpec(spec: unknown) {
   if (typeof spec !== 'string') return null;
   const parts = spec
     .trim()
@@ -25,7 +26,7 @@ export function parseFactorSpec(spec) {
     .filter(Boolean);
   if (parts.length === 0) return null;
 
-  const values = new Set();
+  const values = new Set<number>();
   for (const part of parts) {
     const rangeMatch = /^(\d+)\s*-\s*(\d+)$/.exec(part);
     if (rangeMatch) {
@@ -45,12 +46,12 @@ export function parseFactorSpec(spec) {
   return values.size > 0 ? Array.from(values).sort((a, b) => a - b) : null;
 }
 
-function distractorCandidates(a, b, correct) {
+function distractorCandidates(a: number, b: number, correct: number) {
   return [a * (b - 1), a * (b + 1), (a - 1) * b, (a + 1) * b, correct + a, correct - a, correct + b, correct - b, correct + 1, correct - 1];
 }
 
 /** One multiple-choice multiplication problem: a factor from each pool, plus 3 plausible wrong answers. */
-export function generateProblem(rng, factorsA, factorsB) {
+export function generateProblem(rng: Rng, factorsA: number[], factorsB: number[]) {
   const a = randomChoice(rng, factorsA);
   const b = randomChoice(rng, factorsB);
   const correct = a * b;

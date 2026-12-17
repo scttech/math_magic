@@ -1,5 +1,5 @@
 import { createRng } from '../../js/core/rng.ts';
-import { generateProblem } from '../../js/skills/mixedNumbers.js';
+import { generateProblem } from '../../js/skills/mixedNumbers.ts';
 
 QUnit.module('skills/mixedNumbers', () => {
   QUnit.test('generateProblem always produces a genuinely mixed number (nonzero remainder)', (assert) => {

@@ -12,7 +12,10 @@ const BOTTOM_PADDING = 70;
 const LEFT_X = 25; // percent
 const RIGHT_X = 75; // percent
 
-const STATUS_LABEL = { 'not-started': 'Not started', 'in-progress': 'In progress', completed: 'Completed' };
+export type RoadmapStatus = 'not-started' | 'in-progress' | 'completed';
+export interface RoadmapNode { title: string; status: RoadmapStatus; href: string }
+
+const STATUS_LABEL: Record<RoadmapStatus, string> = { 'not-started': 'Not started', 'in-progress': 'In progress', completed: 'Completed' };
 
 // A playful palette pulled from the site's wizard hero image: wand/star gold,
 // the robe's purple, and the swirl of bright numeral colors around it. Each
@@ -21,21 +24,21 @@ const STATUS_LABEL = { 'not-started': 'Not started', 'in-progress': 'In progress
 // own color, so "done" reads the same way everywhere.
 const NODE_COLORS = ['#4a6fd9', '#9b5de5', '#1fb6a6', '#f2994a', '#e8558c', '#3fb950', '#5aa9e6'];
 
-function nodeColor(index) {
+function nodeColor(index: number) {
   return NODE_COLORS[index % NODE_COLORS.length];
 }
 
 let roadmapInstanceCounter = 0;
 
-function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function escapeHtml(str: string) {
+  return str.replace(/[&<>"']/g, (c: string) => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]);
 }
 
-function nodeX(index) {
+function nodeX(index: number) {
   return index % 2 === 0 ? LEFT_X : RIGHT_X;
 }
 
-function nodeY(index) {
+function nodeY(index: number) {
   return TOP_PADDING + index * NODE_SPACING;
 }
 
@@ -45,7 +48,7 @@ function nodeY(index) {
 // control points partway toward the other node's x instead makes the trail
 // peel away sideways right from the start, clearing the label underneath
 // before it has traveled far.
-function segmentPath(x1, y1, x2, y2) {
+function segmentPath(x1: number, y1: number, x2: number, y2: number) {
   const gap = (y2 - y1) * 0.45;
   const cp1x = x1 + (x2 - x1) * 0.45;
   const cp2x = x2 - (x2 - x1) * 0.45;
@@ -56,7 +59,7 @@ function segmentPath(x1, y1, x2, y2) {
  * @param {HTMLElement} containerEl
  * @param {{ title: string, status: 'not-started'|'in-progress'|'completed', href: string }[]} nodes - in path order
  */
-export function renderRoadmap(containerEl, nodes) {
+export function renderRoadmap(containerEl: HTMLElement, nodes: RoadmapNode[]) {
   containerEl.innerHTML = '';
   if (nodes.length === 0) return;
 
@@ -92,7 +95,7 @@ export function renderRoadmap(containerEl, nodes) {
       ${paths}
     </svg>`;
 
-  nodes.forEach(({ title, status, href }, index) => {
+  nodes.forEach(({ title, status, href }, index: number) => {
     const node = document.createElement('a');
     node.className = `lesson-roadmap-node status-${status}`;
     node.href = href;

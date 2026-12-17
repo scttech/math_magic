@@ -1,5 +1,5 @@
 // The automata stepper: draw a DFA or NFA (with ε-moves), run it on a string one symbol at a time, and see its
-// equivalent DFA and minimal form. It is mounted into a lesson by lessonView.js.
+// equivalent DFA and minimal form. It is mounted into a lesson by lessonView.ts.
 import { EPS, MACHINE_PRESETS, cloneMachine, countAccepted, isDeterministic, machinePreset, missingTransitions, refinementRounds, removeState, runFrames, setText, shortestAccepted, stateLabel, subsetConstruction } from './automataLogic.ts';
 import type { Machine, RunFrame } from './automataLogic.ts';
 

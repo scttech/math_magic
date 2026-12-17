@@ -1,5 +1,5 @@
-import { recordCheckpointCorrect, getLessonStatus, getTopicStatus, checkpointBlockIndices } from '../../js/core/lessonProgress.js';
-import { getProgress } from '../../js/core/progressStore.js';
+import { recordCheckpointCorrect, getLessonStatus, getTopicStatus, checkpointBlockIndices } from '../../js/core/lessonProgress.ts';
+import { getProgress } from '../../js/core/progressStore.ts';
 
 const lesson = {
   id: 'test-lesson',

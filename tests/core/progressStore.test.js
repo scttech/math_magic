@@ -1,5 +1,5 @@
-import { getProgress, setProgress, recordQuizAttempt, recordWorksheetGenerated, resetProgress } from '../../js/core/progressStore.js';
-import { CURRENT_SCHEMA_VERSION } from '../../js/core/schemaMigrations.js';
+import { getProgress, setProgress, recordQuizAttempt, recordWorksheetGenerated, resetProgress } from '../../js/core/progressStore.ts';
+import { CURRENT_SCHEMA_VERSION } from '../../js/core/schemaMigrations.ts';
 
 QUnit.module('core/progressStore', (hooks) => {
   hooks.beforeEach(() => localStorage.clear());

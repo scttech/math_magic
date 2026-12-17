@@ -16,7 +16,7 @@ export const CHART_COLORS = {
     good: '#0ca30c',
     warning: '#fab219',
     critical: '#d03b3b',
-  },
+  } as Record<string, string>,
 };
 
 export const STATUS_TIERS = [
@@ -25,16 +25,16 @@ export const STATUS_TIERS = [
   { key: 'critical', label: 'Needs Practice (<60%)', min: -Infinity },
 ];
 
-export function accuracyStatus(accuracy) {
-  return STATUS_TIERS.find((tier) => accuracy >= tier.min).key;
+export function accuracyStatus(accuracy: number) {
+  return (STATUS_TIERS.find((tier) => accuracy >= tier.min) as (typeof STATUS_TIERS)[number]).key;
 }
 
-export function formatPercent(accuracy) {
+export function formatPercent(accuracy: number) {
   return `${Math.round(accuracy * 100)}%`;
 }
 
 /** A rounded-rect path for a horizontal bar: square at the baseline (x0), rounded at the data end (x1). */
-export function roundedEndBarPathH(x0, y0, x1, height, radius) {
+export function roundedEndBarPathH(x0: number, y0: number, x1: number, height: number, radius: number) {
   const h = height;
   const r = Math.min(radius, h / 2, Math.max(0, x1 - x0));
   if (x1 - x0 <= 0) return `M${x0},${y0} h0 v${h} h0 Z`;
@@ -42,13 +42,13 @@ export function roundedEndBarPathH(x0, y0, x1, height, radius) {
 }
 
 /** A single shared tooltip element, reused across a chart's marks. */
-export function createTooltip(containerEl) {
+export function createTooltip(containerEl: HTMLElement) {
   const el = document.createElement('div');
   el.className = 'chart-tooltip';
   el.hidden = true;
   containerEl.appendChild(el);
   return {
-    show(html, x, y) {
+    show(html: string, x: number, y: number) {
       el.innerHTML = html;
       el.style.left = `${x}px`;
       el.style.top = `${y}px`;
@@ -66,7 +66,7 @@ export function createTooltip(containerEl) {
  * `.hidden` is an HTMLElement IDL property and isn't reliably reflected on an
  * <svg> element, so setting it there silently no-ops instead of hiding it.
  */
-export function createTableToggle(containerEl, svgEl, tableEl) {
+export function createTableToggle(containerEl: HTMLElement, svgEl: SVGElement, tableEl: HTMLElement) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'btn secondary chart-table-toggle';

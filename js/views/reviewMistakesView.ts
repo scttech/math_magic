@@ -1,63 +1,65 @@
 // Review Mistakes: drills just the problems a student has gotten wrong
 // before. A reviewable mistake comes in one of two shapes (js/core/
-// mistakeReview.js decides which): a registry generatorId + difficulty +
+// mistakeReview.ts decides which): a registry generatorId + difficulty +
 // seed, regenerated into the exact original problem (full fidelity —
 // free-text/visual input, real checkAnswer(), a help link) the same way the
 // Quiz view and Worksheet answer-key lookup already do; or a grade-agnostic
 // skill/game's own stored promptText/answerDisplay/choices snapshot, shown as
 // a multiple-choice question the same way the skill drills already do.
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
+import type { ElementCache, ProblemResult } from '../core/types.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
 import { createRng } from '../core/rng.ts';
 import { getById } from '../core/registry.ts';
-import { getActiveProfileId } from '../core/profileStore.js';
-import { getProgress, recordQuizAttempt } from '../core/progressStore.js';
-import { collectMistakes, groupMistakesByTopic, markMistakeResolved } from '../core/mistakeReview.js';
-import { hasHelp, buildHelpUrl } from '../core/helpRegistry.js';
-import { renderVisual } from '../charts/renderVisual.js';
-import { linkifyGlossaryTerms } from '../app/glossary.js';
-import { renderShape } from '../skills/shapeRenderer.js';
-import { topicLabel } from '../app/topicLabels.js';
-import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.js';
-import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.js';
+import { getActiveProfileId } from '../core/profileStore.ts';
+import { getProgress, recordQuizAttempt } from '../core/progressStore.ts';
+import { collectMistakes, groupMistakesByTopic, markMistakeResolved } from '../core/mistakeReview.ts';
+import { hasHelp, buildHelpUrl } from '../core/helpRegistry.ts';
+import { renderVisual } from '../charts/renderVisual.ts';
+import { linkifyGlossaryTerms } from '../app/glossary.ts';
+import { renderShape } from '../skills/shapeRenderer.ts';
+import { topicLabel } from '../app/topicLabels.ts';
+import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.ts';
+import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.ts';
 
 const ANSWER_PAUSE_MS = 900;
 const GRID_SIZE = 320;
 const KEY_TO_INDEX = { 1: 0, 2: 1, 3: 2, 4: 3 };
 
-const els = {};
-let state = null;
+const els: ElementCache = {};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let state: any = null;
 
 function cacheElements() {
-  els.setupSection = document.getElementById('review-setup');
-  els.activeSection = document.getElementById('review-active');
-  els.resultsSection = document.getElementById('review-results');
-  els.emptyState = document.getElementById('review-empty');
-  els.summary = document.getElementById('review-summary');
-  els.countText = document.getElementById('review-count-text');
-  els.topicChips = document.getElementById('review-topic-chips');
-  els.startBtn = document.getElementById('review-start-btn');
+  els.setupSection = document.getElementById('review-setup') as any;
+  els.activeSection = document.getElementById('review-active') as any;
+  els.resultsSection = document.getElementById('review-results') as any;
+  els.emptyState = document.getElementById('review-empty') as any;
+  els.summary = document.getElementById('review-summary') as any;
+  els.countText = document.getElementById('review-count-text') as any;
+  els.topicChips = document.getElementById('review-topic-chips') as any;
+  els.startBtn = document.getElementById('review-start-btn') as any;
 
-  els.progressText = document.getElementById('review-progress-text');
-  els.helpLink = document.getElementById('review-help-link');
-  els.promptText = document.getElementById('review-prompt-text');
-  els.shapeDisplay = document.getElementById('review-shape-display');
-  els.gridContainer = document.getElementById('review-grid-container');
-  els.answerForm = document.getElementById('review-answer-form');
-  els.answerFieldRow = document.getElementById('review-answer-field-row');
-  els.answerInput = document.getElementById('review-answer-input');
-  els.submitBtn = document.getElementById('review-submit-btn');
-  els.nextBtn = document.getElementById('review-next-btn');
-  els.choices = document.getElementById('review-choices');
-  els.feedback = document.getElementById('review-feedback');
+  els.progressText = document.getElementById('review-progress-text') as any;
+  els.helpLink = document.getElementById('review-help-link') as any;
+  els.promptText = document.getElementById('review-prompt-text') as any;
+  els.shapeDisplay = document.getElementById('review-shape-display') as any;
+  els.gridContainer = document.getElementById('review-grid-container') as any;
+  els.answerForm = document.getElementById('review-answer-form') as any;
+  els.answerFieldRow = document.getElementById('review-answer-field-row') as any;
+  els.answerInput = document.getElementById('review-answer-input') as any;
+  els.submitBtn = document.getElementById('review-submit-btn') as any;
+  els.nextBtn = document.getElementById('review-next-btn') as any;
+  els.choices = document.getElementById('review-choices') as any;
+  els.feedback = document.getElementById('review-feedback') as any;
 
-  els.celebrationImage = document.getElementById('review-celebration-image');
-  els.scoreSummary = document.getElementById('review-score-summary');
-  els.againBtn = document.getElementById('review-again-btn');
+  els.celebrationImage = document.getElementById('review-celebration-image') as any;
+  els.scoreSummary = document.getElementById('review-score-summary') as any;
+  els.againBtn = document.getElementById('review-again-btn') as any;
 }
 
 function loadSetup() {
-  const progress = getProgress(getActiveProfileId());
+  const progress = getProgress(getActiveProfileId()!);
   const mistakes = collectMistakes(progress);
 
   els.emptyState.hidden = mistakes.length > 0;
@@ -75,7 +77,7 @@ function loadSetup() {
 }
 
 /** Regenerates a registry-based mistake into its exact original problem, or falls back to the stored display snapshot. */
-function buildActiveProblem(mistake) {
+function buildActiveProblem(mistake: any) {
   const mod = getById(mistake.generatorId);
   if (mod) {
     const problem = { ...mod.generate({ difficulty: mistake.difficulty, rng: createRng(mistake.seed) }), seed: mistake.seed };
@@ -110,7 +112,7 @@ function startReview() {
   renderQuestion();
 }
 
-function renderRegistryGrid(interactive) {
+function renderRegistryGrid(interactive: any) {
   const { problem } = state.current;
   renderVisual(els.gridContainer, {
     size: GRID_SIZE,
@@ -118,7 +120,7 @@ function renderRegistryGrid(interactive) {
     interactive,
     marker: state.placedMarker,
     onPlace: interactive
-      ? (x, y) => {
+      ? (x: number, y: number) => {
           state.placedMarker = { x, y };
           els.submitBtn.disabled = false;
           renderRegistryGrid(true);
@@ -127,7 +129,7 @@ function renderRegistryGrid(interactive) {
   });
 }
 
-function renderRegistryQuestion(problem) {
+function renderRegistryQuestion(problem: any) {
   els.choices.hidden = true;
   els.shapeDisplay.hidden = true;
   els.answerForm.hidden = false;
@@ -162,7 +164,7 @@ function renderRegistryQuestion(problem) {
   if (!problem.visual || !problem.visual.interactive) els.answerInput.focus();
 }
 
-function renderSnapshotQuestion(problem) {
+function renderSnapshotQuestion(problem: any) {
   els.answerForm.hidden = true;
   els.gridContainer.hidden = true;
   els.helpLink.hidden = true;
@@ -178,7 +180,7 @@ function renderSnapshotQuestion(problem) {
 
   els.choices.hidden = false;
   els.choices.innerHTML = '';
-  problem.choices.forEach((choice, index) => {
+  problem.choices.forEach((choice: string, index: number) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'choice-btn';
@@ -212,19 +214,19 @@ function renderQuestion() {
   state.questionStartedAt = Date.now();
 }
 
-function recordResult(isCorrect, userAnswer) {
+function recordResult(isCorrect: boolean, userAnswer: any) {
   const mistake = state.mistakes[state.currentIndex];
   const timeMs = Date.now() - state.questionStartedAt;
   state.results.push({ generatorId: mistake.generatorId, difficulty: mistake.difficulty, seed: mistake.seed, correct: isCorrect, userAnswer, timeMs });
   if (isCorrect) {
-    markMistakeResolved(getActiveProfileId(), mistake.key);
+    markMistakeResolved(getActiveProfileId()!, mistake.key);
     playCorrectSound();
   } else {
     playIncorrectSound();
   }
 }
 
-function submitRegistryAnswer(event) {
+function submitRegistryAnswer(event: any) {
   event.preventDefault();
   if (!state || state.current.mode !== 'registry') return;
   const { problem } = state.current;
@@ -260,7 +262,7 @@ function submitRegistryAnswer(event) {
   els.nextBtn.focus();
 }
 
-function selectSnapshotAnswer(index) {
+function selectSnapshotAnswer(index: number) {
   if (!state || state.locked || state.current.mode !== 'snapshot') return;
   const { problem } = state.current;
   if (index < 0 || index >= problem.choices.length) return;
@@ -270,7 +272,7 @@ function selectSnapshotAnswer(index) {
   const isCorrect = chosen === problem.answerDisplay;
   recordResult(isCorrect, chosen);
 
-  const buttons = Array.from(els.choices.querySelectorAll('.choice-btn'));
+  const buttons = (Array.from(els.choices.querySelectorAll('.choice-btn')) as any[]);
   let chosenBtn = null;
   for (const btn of buttons) {
     btn.disabled = true;
@@ -301,8 +303,8 @@ function showResults() {
   els.activeSection.hidden = true;
   els.resultsSection.hidden = false;
 
-  const topics = Array.from(new Set(state.mistakes.flatMap((m) => m.topics)));
-  recordQuizAttempt(getActiveProfileId(), {
+  const topics: string[] = Array.from<string>(new Set<string>(state.mistakes.flatMap((m: any) => m.topics)));
+  recordQuizAttempt(getActiveProfileId()!, {
     type: 'review',
     grade: null,
     topics,
@@ -313,21 +315,21 @@ function showResults() {
   });
 
   const total = state.results.length;
-  const correct = state.results.filter((r) => r.correct).length;
+  const correct = state.results.filter((r: ProblemResult) => r.correct).length;
   const percent = total === 0 ? 0 : Math.round((correct / total) * 100);
   els.scoreSummary.textContent = `You got ${correct} out of ${total} correct (${percent}%).`;
   showCelebration(els.celebrationImage, pickCelebrationForAccuracy(total === 0 ? 0 : correct / total));
 }
 
-function handleChoiceClick(event) {
-  const btn = event.target.closest('.choice-btn');
+function handleChoiceClick(event: Event) {
+  const btn = (event.target as HTMLElement).closest('.choice-btn');
   if (!btn) return;
-  selectSnapshotAnswer(Number(btn.dataset.index));
+  selectSnapshotAnswer(Number((btn as any).dataset.index));
 }
 
-function handleKeydown(event) {
+function handleKeydown(event: KeyboardEvent) {
   if (!state || els.activeSection.hidden || state.current.mode !== 'snapshot') return;
-  const index = KEY_TO_INDEX[event.key];
+  const index = (KEY_TO_INDEX as any)[event.key];
   if (index === undefined) return;
   event.preventDefault();
   selectSnapshotAnswer(index);

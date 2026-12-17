@@ -1,5 +1,5 @@
 import { createRng } from '../../js/core/rng.ts';
-import { generateProblem, isReducible } from '../../js/skills/fractionSimplification.js';
+import { generateProblem, isReducible } from '../../js/skills/fractionSimplification.ts';
 
 function gcd(a, b) {
   return b === 0 ? a : gcd(b, a % b);

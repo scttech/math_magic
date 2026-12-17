@@ -1,23 +1,24 @@
 // Memory Match: flip cards to pair a problem with its answer. No canvas, no
 // special engine — just the same generator contract as Duel Mode and Math
 // Blaster, reused a third way. Deck-building (ensuring every prompt and
-// answer in the deck is unique) lives in js/app/memoryDeck.js, where it's
+// answer in the deck is unique) lives in js/app/memoryDeck.ts, where it's
 // directly unit-testable.
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
+import type { ElementCache, ProblemResult } from '../core/types.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed, shuffle } from '../core/rng.ts';
-import { getActiveProfileId } from '../core/profileStore.js';
-import { recordQuizAttempt } from '../core/progressStore.js';
-import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.js';
-import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.js';
-import { buildDeck } from '../app/memoryDeck.js';
-import { parseNumberSpec } from '../skills/numberSpec.js';
-import { generateProblem as generateAddition, GENERATOR_ID as ADD_ID, MIN_VALUE as ADD_MIN, MAX_VALUE as ADD_MAX } from '../skills/additionFacts.js';
-import { generateProblem as generateSubtraction, GENERATOR_ID as SUB_ID, MIN_VALUE as SUB_MIN, MAX_VALUE as SUB_MAX } from '../skills/subtractionFacts.js';
-import { generateProblem as generateDivision, GENERATOR_ID as DIV_ID, MIN_DIVISOR, MAX_DIVISOR, MIN_QUOTIENT, MAX_QUOTIENT } from '../skills/divisionFacts.js';
-import { generateProblem as generateMultiplication, GENERATOR_ID as MULT_ID, parseFactorSpec } from '../skills/multiplicationTables.js';
-import { generateProblem as generateFractionSimplification, GENERATOR_ID as FRAC_ID, isReducible, MIN_DENOMINATOR as FRAC_MIN, MAX_DENOMINATOR as FRAC_MAX } from '../skills/fractionSimplification.js';
-import { generateProblem as generateMixedNumbers, GENERATOR_ID as MIXED_ID, MIN_DENOMINATOR as MIXED_MIN, MAX_DENOMINATOR as MIXED_MAX } from '../skills/mixedNumbers.js';
+import { getActiveProfileId } from '../core/profileStore.ts';
+import { recordQuizAttempt } from '../core/progressStore.ts';
+import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.ts';
+import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.ts';
+import { buildDeck } from '../app/memoryDeck.ts';
+import { parseNumberSpec } from '../skills/numberSpec.ts';
+import { generateProblem as generateAddition, GENERATOR_ID as ADD_ID, MIN_VALUE as ADD_MIN, MAX_VALUE as ADD_MAX } from '../skills/additionFacts.ts';
+import { generateProblem as generateSubtraction, GENERATOR_ID as SUB_ID, MIN_VALUE as SUB_MIN, MAX_VALUE as SUB_MAX } from '../skills/subtractionFacts.ts';
+import { generateProblem as generateDivision, GENERATOR_ID as DIV_ID, MIN_DIVISOR, MAX_DIVISOR, MIN_QUOTIENT, MAX_QUOTIENT } from '../skills/divisionFacts.ts';
+import { generateProblem as generateMultiplication, GENERATOR_ID as MULT_ID, parseFactorSpec } from '../skills/multiplicationTables.ts';
+import { generateProblem as generateFractionSimplification, GENERATOR_ID as FRAC_ID, isReducible, MIN_DENOMINATOR as FRAC_MIN, MAX_DENOMINATOR as FRAC_MAX } from '../skills/fractionSimplification.ts';
+import { generateProblem as generateMixedNumbers, GENERATOR_ID as MIXED_ID, MIN_DENOMINATOR as MIXED_MIN, MAX_DENOMINATOR as MIXED_MAX } from '../skills/mixedNumbers.ts';
 
 const MISMATCH_PAUSE_MS = 900;
 
@@ -26,38 +27,39 @@ const TOPICS = [
   { key: 'additionFacts', label: 'Addition Facts (0–12)', generatorId: ADD_ID, args: [parseNumberSpec('0-12', ADD_MIN, ADD_MAX), parseNumberSpec('0-12', ADD_MIN, ADD_MAX)], generate: generateAddition },
   { key: 'subtractionFacts', label: 'Subtraction Facts (0–12)', generatorId: SUB_ID, args: [parseNumberSpec('0-12', SUB_MIN, SUB_MAX), parseNumberSpec('0-12', SUB_MIN, SUB_MAX)], generate: generateSubtraction },
   { key: 'divisionFacts', label: 'Division Facts (1–12)', generatorId: DIV_ID, args: [parseNumberSpec('1-12', MIN_DIVISOR, MAX_DIVISOR), parseNumberSpec('1-12', MIN_QUOTIENT, MAX_QUOTIENT)], generate: generateDivision },
-  { key: 'fractionSimplification', label: 'Fraction Simplification (4–24)', generatorId: FRAC_ID, args: [parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX).filter(isReducible)], generate: generateFractionSimplification },
+  { key: 'fractionSimplification', label: 'Fraction Simplification (4–24)', generatorId: FRAC_ID, args: [parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX)!.filter(isReducible)], generate: generateFractionSimplification },
   { key: 'mixedNumbers', label: 'Mixed Numbers & Improper Fractions (2–12)', generatorId: MIXED_ID, args: [parseNumberSpec('2-12', MIXED_MIN, MIXED_MAX)], generate: generateMixedNumbers },
 ];
 
-const els = {};
-let state = null;
+const els: ElementCache = {};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let state: any = null;
 
 function cacheElements() {
-  els.setupSection = document.getElementById('memory-setup');
-  els.activeSection = document.getElementById('memory-active');
-  els.resultsSection = document.getElementById('memory-results');
-  els.topicSelect = document.getElementById('memory-topic-select');
-  els.pairCountSelect = document.getElementById('memory-pair-count-select');
-  els.setupError = document.getElementById('memory-setup-error');
-  els.startBtn = document.getElementById('memory-start-btn');
-  els.movesText = document.getElementById('memory-moves');
-  els.matchedText = document.getElementById('memory-matched');
-  els.board = document.getElementById('memory-board');
-  els.celebrationImage = document.getElementById('memory-celebration-image');
-  els.finalMovesText = document.getElementById('memory-final-moves');
-  els.finalAccuracyText = document.getElementById('memory-final-accuracy');
-  els.retryBtn = document.getElementById('memory-retry-btn');
-  els.backBtn = document.getElementById('memory-back-btn');
+  els.setupSection = document.getElementById('memory-setup') as any;
+  els.activeSection = document.getElementById('memory-active') as any;
+  els.resultsSection = document.getElementById('memory-results') as any;
+  els.topicSelect = document.getElementById('memory-topic-select') as any;
+  els.pairCountSelect = document.getElementById('memory-pair-count-select') as any;
+  els.setupError = document.getElementById('memory-setup-error') as any;
+  els.startBtn = document.getElementById('memory-start-btn') as any;
+  els.movesText = document.getElementById('memory-moves') as any;
+  els.matchedText = document.getElementById('memory-matched') as any;
+  els.board = document.getElementById('memory-board') as any;
+  els.celebrationImage = document.getElementById('memory-celebration-image') as any;
+  els.finalMovesText = document.getElementById('memory-final-moves') as any;
+  els.finalAccuracyText = document.getElementById('memory-final-accuracy') as any;
+  els.retryBtn = document.getElementById('memory-retry-btn') as any;
+  els.backBtn = document.getElementById('memory-back-btn') as any;
 }
 
 function populateTopicSelect() {
   els.topicSelect.innerHTML = TOPICS.map((t) => `<option value="${t.key}">${t.label}</option>`).join('');
 }
 
-function buildCards(problems, shuffleSeed) {
-  const cards = [];
-  problems.forEach((problem, pairId) => {
+function buildCards(problems: any, shuffleSeed: any) {
+  const cards: any[] = [];
+  problems.forEach((problem: any, pairId: any) => {
     cards.push({ pairId, text: problem.promptText, matched: false });
     cards.push({ pairId, text: problem.answerDisplay, matched: false });
   });
@@ -66,7 +68,7 @@ function buildCards(problems, shuffleSeed) {
 
 function renderCards() {
   els.board.innerHTML = '';
-  state.cards.forEach((card, index) => {
+  state.cards.forEach((card: any, index: number) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'memory-card';
@@ -88,7 +90,7 @@ function renderCards() {
 }
 
 function finishGame() {
-  recordQuizAttempt(getActiveProfileId(), {
+  recordQuizAttempt(getActiveProfileId()!, {
     type: 'game',
     grade: null,
     topics: [state.topic.key],
@@ -102,14 +104,14 @@ function finishGame() {
   els.resultsSection.hidden = false;
 
   const total = state.results.length;
-  const correct = state.results.filter((r) => r.correct).length;
+  const correct = state.results.filter((r: ProblemResult) => r.correct).length;
   const accuracy = total === 0 ? 0 : Math.round((correct / total) * 100);
   els.finalMovesText.textContent = `Completed in ${state.moves} move${state.moves === 1 ? '' : 's'}.`;
   els.finalAccuracyText.textContent = `${correct} of ${total} match attempt${total === 1 ? '' : 's'} correct (${accuracy}%).`;
   showCelebration(els.celebrationImage, pickCelebrationForAccuracy(total === 0 ? 0 : correct / total));
 }
 
-function handleCardClick(index) {
+function handleCardClick(index: number) {
   if (state.locked) return;
   const card = state.cards[index];
   if (card.matched || state.flipped.includes(index)) return;

@@ -3,18 +3,19 @@
 // A lesson is "completed" once every checkpoint it contains has been gotten
 // right — checkpoints stay ungated/retry-able, so this is purely a status
 // signal for the roadmap, never a lock on moving ahead.
-import { getProgress, setProgress } from './progressStore.js';
+import type { Lesson } from './discreteLessons.ts';
+import { getProgress, setProgress } from './progressStore.ts';
 
-export function checkpointBlockIndices(lesson) {
-  const indices = [];
-  lesson.blocks.forEach((block, index) => {
+export function checkpointBlockIndices(lesson: Lesson) {
+  const indices: number[] = [];
+  lesson.blocks.forEach((block, index: number) => {
     if (block.type === 'checkpoint') indices.push(index);
   });
   return indices;
 }
 
 /** Marks one checkpoint (by its block index within the lesson) as answered correctly. Idempotent. */
-export function recordCheckpointCorrect(profileId, lessonId, blockIndex) {
+export function recordCheckpointCorrect(profileId: string, lessonId: string, blockIndex: number) {
   const doc = getProgress(profileId);
   const existing = doc.lessons[lessonId]?.checkpointsCorrect || [];
   if (!existing.includes(blockIndex)) {
@@ -25,7 +26,7 @@ export function recordCheckpointCorrect(profileId, lessonId, blockIndex) {
 }
 
 /** @returns {'not-started'|'in-progress'|'completed'} */
-export function getLessonStatus(profileId, lesson) {
+export function getLessonStatus(profileId: string, lesson: Lesson) {
   const totalCheckpoints = checkpointBlockIndices(lesson).length;
   if (totalCheckpoints === 0) return 'not-started';
   const doc = getProgress(profileId);
@@ -36,9 +37,9 @@ export function getLessonStatus(profileId, lesson) {
 }
 
 /** A topic's status rolls up from its lessons: completed only once every lesson is, not-started only if none have begun. */
-export function getTopicStatus(profileId, lessonsInTopic) {
+export function getTopicStatus(profileId: string, lessonsInTopic: Lesson[]) {
   if (lessonsInTopic.length === 0) return 'not-started';
-  const statuses = lessonsInTopic.map((lesson) => getLessonStatus(profileId, lesson));
+  const statuses = lessonsInTopic.map((lesson: Lesson) => getLessonStatus(profileId, lesson));
   if (statuses.every((s) => s === 'completed')) return 'completed';
   if (statuses.some((s) => s === 'completed' || s === 'in-progress')) return 'in-progress';
   return 'not-started';

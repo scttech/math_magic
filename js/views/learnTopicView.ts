@@ -1,13 +1,13 @@
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
-import { getLessonsForTopic } from '../core/lessons.js';
-import { topicLabel, gradeLabel } from '../app/topicLabels.js';
-import { getActiveProfileId } from '../core/profileStore.js';
-import { getLessonStatus } from '../core/lessonProgress.js';
-import { renderRoadmap } from '../app/lessonRoadmap.js';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
+import { getLessonsForTopic } from '../core/lessons.ts';
+import { topicLabel, gradeLabel } from '../app/topicLabels.ts';
+import { getActiveProfileId } from '../core/profileStore.ts';
+import { getLessonStatus } from '../core/lessonProgress.ts';
+import { renderRoadmap } from '../app/lessonRoadmap.ts';
 
-function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function escapeHtml(str: string) {
+  return str.replace(/[&<>"']/g, (c: string) => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]);
 }
 
 export function init() {
@@ -19,20 +19,20 @@ export function init() {
   const lessons = grade && topic ? getLessonsForTopic(grade, topic) : [];
 
   if (lessons.length === 0) {
-    document.getElementById('lesson-roadmap-container').hidden = true;
-    document.getElementById('topic-not-found').hidden = false;
+    document.getElementById('lesson-roadmap-container')!.hidden = true;
+    document.getElementById('topic-not-found')!.hidden = false;
     return;
   }
 
-  const title = `${gradeLabel(grade)} — ${topicLabel(topic)}`;
-  document.title = `Math Magic — ${topicLabel(topic)}`;
-  document.getElementById('topic-title').innerHTML = escapeHtml(title);
+  const title = `${gradeLabel(grade!)} — ${topicLabel(topic!)}`;
+  document.title = `Math Magic — ${topicLabel(topic!)}`;
+  document.getElementById('topic-title')!.innerHTML = escapeHtml(title);
 
   const profileId = getActiveProfileId();
   const nodes = lessons.map((lesson) => ({
     title: lesson.title,
-    status: getLessonStatus(profileId, lesson),
+    status: getLessonStatus(profileId!, lesson),
     href: `lesson.html?id=${encodeURIComponent(lesson.id)}`,
   }));
-  renderRoadmap(document.getElementById('lesson-roadmap-container'), nodes);
+  renderRoadmap(document.getElementById('lesson-roadmap-container') as any, nodes as any);
 }

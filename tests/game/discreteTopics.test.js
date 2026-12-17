@@ -1,7 +1,7 @@
 // The adapter that feeds discrete generators to the multiple-choice games.
 import { createRng } from '../../js/core/rng.ts';
 import { getById } from '../../js/core/registry.ts';
-import { DISCRETE_GAME_TOPICS, makeDiscreteGameTopics } from '../../js/game/discreteTopics.js';
+import { DISCRETE_GAME_TOPICS, makeDiscreteGameTopics } from '../../js/game/discreteTopics.ts';
 
 const topics = makeDiscreteGameTopics(() => {});
 

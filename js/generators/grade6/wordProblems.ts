@@ -1,14 +1,14 @@
 // The single grade-6 "Word Problems" generator. Its actual questions come
-// from templates (built-in ones in wordProblemPatterns.js, plus any the user
+// from templates (built-in ones in wordProblemPatterns.ts, plus any the user
 // added via Settings) rather than from code here — this module just picks one
 // at random each time and hands it to the shared template engine to fill in
 // and score.
 import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { randomChoice } from '../../core/rng.ts';
-import { WORD_PROBLEM_PATTERNS, getPatternById } from '../../core/wordProblemPatterns.js';
-import { listUserTemplatesForPattern } from '../../core/wordProblemTemplateStore.js';
-import { getWordLists } from '../../core/wordListStore.js';
-import { renderTemplate } from '../../core/wordProblemTemplateEngine.js';
+import { WORD_PROBLEM_PATTERNS, getPatternById } from '../../core/wordProblemPatterns.ts';
+import { listUserTemplatesForPattern } from '../../core/wordProblemTemplateStore.ts';
+import { getWordLists } from '../../core/wordListStore.ts';
+import { renderTemplate } from '../../core/wordProblemTemplateEngine.ts';
 
 const GRADE = '6';
 const TOPIC = 'wordProblems';
@@ -16,7 +16,7 @@ const TOPIC = 'wordProblems';
 function allTemplateEntries() {
   const entries = [];
   for (const pattern of WORD_PROBLEM_PATTERNS) {
-    for (const text of pattern.defaultTemplates) {
+    for (const text of pattern.defaultTemplates ?? []) {
       entries.push({ pattern, text });
     }
     for (const userTemplate of listUserTemplatesForPattern(pattern.id)) {

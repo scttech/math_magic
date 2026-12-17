@@ -1,22 +1,23 @@
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
+import type { ElementCache } from '../core/types.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
 import { getById } from '../core/registry.ts';
-import { linkifyGlossaryTerms } from '../app/glossary.js';
+import { linkifyGlossaryTerms } from '../app/glossary.ts';
 
-const els = {};
+const els: ElementCache = {};
 
 function cacheElements() {
-  els.content = document.getElementById('help-content');
-  els.notFound = document.getElementById('help-not-found');
-  els.context = document.getElementById('help-context');
-  els.label = document.getElementById('help-label');
-  els.description = document.getElementById('help-description');
-  els.strategySteps = document.getElementById('help-strategy-steps');
-  els.showWorkedBtn = document.getElementById('show-worked-solution-btn');
-  els.workedSolution = document.getElementById('worked-solution');
-  els.workedSteps = document.getElementById('worked-solution-steps');
-  els.workedAnswer = document.getElementById('worked-solution-answer');
-  els.closeTabBtn = document.getElementById('close-tab-btn');
+  els.content = document.getElementById('help-content') as any;
+  els.notFound = document.getElementById('help-not-found') as any;
+  els.context = document.getElementById('help-context') as any;
+  els.label = document.getElementById('help-label') as any;
+  els.description = document.getElementById('help-description') as any;
+  els.strategySteps = document.getElementById('help-strategy-steps') as any;
+  els.showWorkedBtn = document.getElementById('show-worked-solution-btn') as any;
+  els.workedSolution = document.getElementById('worked-solution') as any;
+  els.workedSteps = document.getElementById('worked-solution-steps') as any;
+  els.workedAnswer = document.getElementById('worked-solution-answer') as any;
+  els.closeTabBtn = document.getElementById('close-tab-btn') as any;
 }
 
 function parseParams() {
@@ -34,7 +35,7 @@ function showNotFound() {
   els.notFound.hidden = false;
 }
 
-function renderHelp(params) {
+function renderHelp(params: any) {
   const generatorModule = getById(params.generatorId);
   if (!generatorModule || typeof generatorModule.explain !== 'function') {
     showNotFound();
@@ -71,7 +72,7 @@ function renderHelp(params) {
 
 export function init() {
   cacheElements();
-  renderNav(null);
+  renderNav(null!);
 
   const params = parseParams();
   if (params.generatorId) {

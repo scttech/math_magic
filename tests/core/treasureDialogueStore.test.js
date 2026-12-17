@@ -5,7 +5,7 @@ import {
   resetCategoryToDefaults,
   DEFAULT_DIALOGUE,
   TREASURE_DIALOGUE_CATEGORIES,
-} from '../../js/core/treasureDialogueStore.js';
+} from '../../js/core/treasureDialogueStore.ts';
 
 QUnit.module('core/treasureDialogueStore', (hooks) => {
   hooks.beforeEach(() => localStorage.clear());

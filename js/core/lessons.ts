@@ -1,13 +1,14 @@
 import { DISCRETE_LESSONS } from './discreteLessons.ts';
+import type { Lesson } from './discreteLessons.ts';
 
 // Tutorial-style lesson content: an ordered list of "blocks" (explanatory
-// text, a hand-worked example, or an interactive checkpoint) that lessonView.js
+// text, a hand-worked example, or an interactive checkpoint) that lessonView.ts
 // renders in sequence. A checkpoint block doesn't carry its own problem logic
 // — it just names a generatorId + difficulty and reuses that generator's real
 // generate()/checkAnswer()/explain(), the same machinery the Quiz and Help
 // pages use, so a lesson can never drift from how its topic is actually
 // scored or explained elsewhere. Only the narrative text here is new content.
-const GRADE_LESSONS = [
+const GRADE_LESSONS: Lesson[] = [
   {
     id: 'grade6-addSubtractFractions',
     grade: '6',
@@ -2898,7 +2899,7 @@ export function listLessons() {
   return LESSONS;
 }
 
-export function getLessonById(id) {
+export function getLessonById(id: string) {
   return LESSONS.find((lesson) => lesson.id === id) || null;
 }
 
@@ -2908,7 +2909,7 @@ export function listGradesWithLessons() {
 }
 
 /** Every topic within a grade that has at least one lesson, in the order those lessons were declared. */
-export function listTopicsForGrade(grade) {
+export function listTopicsForGrade(grade: string) {
   const topics = [];
   const seen = new Set();
   for (const lesson of LESSONS) {
@@ -2922,6 +2923,6 @@ export function listTopicsForGrade(grade) {
 }
 
 /** All lessons for one grade+topic, in the order they were declared (that order is the intended learning path). */
-export function getLessonsForTopic(grade, topic) {
+export function getLessonsForTopic(grade: string, topic: string) {
   return LESSONS.filter((l) => l.grade === grade && l.topic === topic);
 }

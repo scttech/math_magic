@@ -1,6 +1,6 @@
-import { findWorksheetBySeed } from '../../js/core/worksheetLookup.js';
-import { createProfile } from '../../js/core/profileStore.js';
-import { recordWorksheetGenerated } from '../../js/core/progressStore.js';
+import { findWorksheetBySeed } from '../../js/core/worksheetLookup.ts';
+import { createProfile } from '../../js/core/profileStore.ts';
+import { recordWorksheetGenerated } from '../../js/core/progressStore.ts';
 
 QUnit.module('core/worksheetLookup', (hooks) => {
   hooks.beforeEach(() => localStorage.clear());

@@ -2,11 +2,11 @@
 // shows a glossary definition when any .glossary-term button is clicked.
 // Uses one shared DOM node positioned near whichever term was clicked, rather
 // than a per-term tooltip, since only one can be open at a time anyway.
-import { getGlossaryEntry } from './glossary.js';
+import { getGlossaryEntry } from './glossary.ts';
 
 const WIDGET_ID = 'glossary-popover';
 
-function positionPopover(popover, anchorEl) {
+function positionPopover(popover: HTMLElement, anchorEl: HTMLElement) {
   const anchorRect = anchorEl.getBoundingClientRect();
   const popoverRect = popover.getBoundingClientRect();
   const margin = 8;
@@ -26,7 +26,7 @@ function positionPopover(popover, anchorEl) {
 export function mountGlossaryPopover() {
   if (document.getElementById(WIDGET_ID)) return;
 
-  let openAnchor = null;
+  let openAnchor: HTMLElement | null = null;
 
   const popover = document.createElement('div');
   popover.id = WIDGET_ID;
@@ -42,15 +42,15 @@ export function mountGlossaryPopover() {
   `;
   document.body.appendChild(popover);
 
-  const termEl = popover.querySelector('#glossary-popover-term');
-  const definitionEl = popover.querySelector('#glossary-popover-definition');
+  const termEl = popover.querySelector('#glossary-popover-term') as HTMLElement;
+  const definitionEl = popover.querySelector('#glossary-popover-definition') as HTMLElement;
 
   function closePopover() {
     popover.hidden = true;
     openAnchor = null;
   }
 
-  function openPopover(anchorEl, key) {
+  function openPopover(anchorEl: HTMLElement, key: string) {
     const entry = getGlossaryEntry(key);
     if (!entry) return;
     termEl.textContent = entry.term;
@@ -61,16 +61,17 @@ export function mountGlossaryPopover() {
   }
 
   document.addEventListener('click', (event) => {
-    const termBtn = event.target.closest('.glossary-term');
+    const target = event.target as HTMLElement;
+    const termBtn = target.closest<HTMLElement>('.glossary-term');
     if (termBtn) {
       if (openAnchor === termBtn) {
         closePopover();
       } else {
-        openPopover(termBtn, termBtn.dataset.glossaryTerm);
+        openPopover(termBtn, termBtn.dataset.glossaryTerm as string);
       }
       return;
     }
-    if (!popover.hidden && !popover.contains(event.target)) {
+    if (!popover.hidden && !popover.contains(target)) {
       closePopover();
     }
   });
@@ -83,5 +84,5 @@ export function mountGlossaryPopover() {
     if (!popover.hidden && openAnchor) positionPopover(popover, openAnchor);
   });
 
-  popover.querySelector('.glossary-popover-close').addEventListener('click', closePopover);
+  (popover.querySelector('.glossary-popover-close') as HTMLElement).addEventListener('click', closePopover);
 }

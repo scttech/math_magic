@@ -1,12 +1,13 @@
 // Pure aggregation functions over a profile's progress document
 // ({attempts, worksheets}). No DOM, no storage — data in, data out — so
 // they're easy to unit test and reusable anywhere progress needs summarizing.
+import type { ProgressDoc } from './types.ts';
 import { getById } from './registry.ts';
 
 // Falls back to the generatorId's last dot-segment for ids outside the
 // grade/topic registry (e.g. "skills.multiplicationTables" -> "multiplicationTables"),
 // so grade-agnostic skill drills still bucket sensibly instead of showing "unknown".
-function topicOf(generatorId) {
+function topicOf(generatorId: string) {
   const generator = getById(generatorId);
   if (generator) return generator.topic;
   const lastSegment = String(generatorId).split('.').pop();
@@ -20,7 +21,7 @@ function topicOf(generatorId) {
  * aggregations scoped to a date window (e.g. a weekly report), with no
  * separate windowed versions of any of them needed.
  */
-export function filterAttemptsSince(progressData, sinceDate) {
+export function filterAttemptsSince(progressData: ProgressDoc, sinceDate: string | number | Date) {
   const since = sinceDate instanceof Date ? sinceDate : new Date(sinceDate);
   return {
     ...progressData,
@@ -29,8 +30,8 @@ export function filterAttemptsSince(progressData, sinceDate) {
 }
 
 /** Accuracy per topic across all recorded attempts, sorted weakest-first. */
-export function computeAccuracyByTopic(progressData) {
-  const byTopic = new Map();
+export function computeAccuracyByTopic(progressData: ProgressDoc) {
+  const byTopic = new Map<string, { topic: string; correct: number; total: number }>();
   for (const attempt of progressData.attempts) {
     for (const problem of attempt.problems) {
       const topic = topicOf(problem.generatorId);
@@ -45,7 +46,7 @@ export function computeAccuracyByTopic(progressData) {
     .sort((a, b) => a.accuracy - b.accuracy);
 }
 
-function startOfWeek(isoString) {
+function startOfWeek(isoString: string) {
   const d = new Date(isoString);
   const day = d.getUTCDay();
   const mondayOffset = day === 0 ? -6 : 1 - day;
@@ -58,8 +59,8 @@ function startOfWeek(isoString) {
  * Accuracy over time, bucketed by week, optionally scoped to one topic.
  * Returns entries sorted chronologically: { bucketStart (YYYY-MM-DD), correct, total, accuracy }.
  */
-export function computeAccuracyTrend(progressData, { topic = null } = {}) {
-  const buckets = new Map();
+export function computeAccuracyTrend(progressData: ProgressDoc, { topic = null }: { topic?: string | null } = {}) {
+  const buckets = new Map<string, { bucketStart: string; correct: number; total: number }>();
   for (const attempt of progressData.attempts) {
     if (!attempt.completedAt) continue;
     const key = startOfWeek(attempt.completedAt).toISOString().slice(0, 10);
@@ -78,7 +79,7 @@ export function computeAccuracyTrend(progressData, { topic = null } = {}) {
 }
 
 /** Overall summary stats across every attempt/worksheet, for the dashboard's stat tiles. */
-export function computeSummary(progressData) {
+export function computeSummary(progressData: ProgressDoc) {
   const totalAttempts = progressData.attempts.length;
   let totalProblems = 0;
   let totalCorrect = 0;
@@ -101,8 +102,8 @@ export function computeSummary(progressData) {
  * streak still counts (a one-day grace period) so it doesn't look broken
  * before the day is over.
  */
-export function computeStreak(progressData, referenceDate = new Date()) {
-  const days = new Set(progressData.attempts.filter((a) => a.completedAt).map((a) => a.completedAt.slice(0, 10)));
+export function computeStreak(progressData: ProgressDoc, referenceDate = new Date()) {
+  const days = new Set(progressData.attempts.filter((a) => a.completedAt).map((a) => (a.completedAt as string).slice(0, 10)));
   if (days.size === 0) return 0;
 
   const cursor = new Date(Date.UTC(referenceDate.getUTCFullYear(), referenceDate.getUTCMonth(), referenceDate.getUTCDate()));
@@ -123,7 +124,7 @@ export function computeStreak(progressData, referenceDate = new Date()) {
  * (each carrying an `outcome` of 'win'/'loss'/'tie' and, on a win, the
  * opponent's final score) — no separate stored tally to keep in sync.
  */
-export function computeDuelStats(progressData) {
+export function computeDuelStats(progressData: ProgressDoc) {
   const duels = progressData.attempts.filter((a) => a.type === 'duel');
   const wins = duels.filter((d) => d.outcome === 'win').length;
   const losses = duels.filter((d) => d.outcome === 'loss').length;
@@ -143,7 +144,11 @@ export function computeDuelStats(progressData) {
 // A short, fixed list — not a badge engine. Each rule reads the same summary
 // stats + streak (+ duel stats) every caller already has, so adding one is a
 // one-line diff.
-const BADGE_DEFINITIONS = [
+type Summary = ReturnType<typeof computeSummary>;
+type DuelStats = ReturnType<typeof computeDuelStats>;
+type BadgeCheck = (summary: Summary, progressData: ProgressDoc, streak: number, duelStats: DuelStats) => boolean;
+
+const BADGE_DEFINITIONS: Array<{ id: string; label: string; check: BadgeCheck }> = [
   { id: 'first-quiz', label: 'First Quiz', check: (summary) => summary.totalAttempts >= 1 },
   { id: 'five-quizzes', label: '5 Quizzes Completed', check: (summary) => summary.totalAttempts >= 5 },
   { id: 'fifty-problems', label: '50 Problems Answered', check: (summary) => summary.totalProblems >= 50 },
@@ -160,7 +165,7 @@ const BADGE_DEFINITIONS = [
 ];
 
 /** Which of a small, fixed set of badges a profile has earned. */
-export function computeBadges(progressData) {
+export function computeBadges(progressData: ProgressDoc) {
   const summary = computeSummary(progressData);
   const streak = computeStreak(progressData);
   const duelStats = computeDuelStats(progressData);

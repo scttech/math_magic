@@ -1,5 +1,5 @@
 // The modular-arithmetic explorer: a clock for arithmetic mod m, Euclid's algorithm (steps, extended form and a tiling
-// of squares), and powers and orders drawn on the clock. It is mounted into a lesson by lessonView.js.
+// of squares), and powers and orders drawn on the clock. It is mounted into a lesson by lessonView.ts.
 import { classMembers, clockResult, euclidSteps, extendedEuclid, gcd, inverseMod, isPrimitiveRoot, mod, multiplicationMap, orderOf, phi, powerSequence, squareTiling } from './modularLogic.ts';
 import type { ClockOp } from './modularLogic.ts';
 

@@ -1,46 +1,48 @@
 // Printable weekly progress report, covering every profile in this browser
 // on one sheet — meant to be printed/saved as a PDF and sent home. Reuses
-// the existing scoring.js aggregations (computeSummary, computeAccuracyByTopic,
+// the existing scoring.ts aggregations (computeSummary, computeAccuracyByTopic,
 // computeStreak, computeBadges) scoped to the last 7 days via
 // filterAttemptsSince — no new aggregation logic, just a windowed input.
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
-import { listProfiles } from '../core/profileStore.js';
-import { getProgress } from '../core/progressStore.js';
-import { computeSummary, computeAccuracyByTopic, computeStreak, computeBadges, filterAttemptsSince } from '../core/scoring.js';
-import { topicLabel } from '../app/topicLabels.js';
-import { avatarIconUrl } from '../app/avatars.js';
-import { escapeHtml } from '../app/glossary.js';
+import type { ElementCache } from '../core/types.ts';
+import type { Profile, ProgressDoc } from '../core/types.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
+import { listProfiles } from '../core/profileStore.ts';
+import { getProgress } from '../core/progressStore.ts';
+import { computeSummary, computeAccuracyByTopic, computeStreak, computeBadges, filterAttemptsSince } from '../core/scoring.ts';
+import { topicLabel } from '../app/topicLabels.ts';
+import { avatarIconUrl } from '../app/avatars.ts';
+import { escapeHtml } from '../app/glossary.ts';
 
 const DAYS_IN_WINDOW = 7;
 const WEAKEST_TOPICS_SHOWN = 2;
 
-const els = {};
+const els: ElementCache = {};
 
 function cacheElements() {
-  els.emptyState = document.getElementById('report-empty');
-  els.sheet = document.getElementById('report-sheet');
-  els.dateRange = document.getElementById('report-date-range');
-  els.profilesContainer = document.getElementById('report-profiles');
-  els.printBtn = document.getElementById('print-report-btn');
+  els.emptyState = document.getElementById('report-empty') as any;
+  els.sheet = document.getElementById('report-sheet') as any;
+  els.dateRange = document.getElementById('report-date-range') as any;
+  els.profilesContainer = document.getElementById('report-profiles') as any;
+  els.printBtn = document.getElementById('print-report-btn') as any;
 }
 
-function formatDate(date) {
+function formatDate(date: any) {
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 /** Badges earned as of `progress` but not yet earned as of `beforeProgress` (same attempts, minus the window). */
-function newlyEarnedBadges(progress, beforeProgress) {
+function newlyEarnedBadges(progress: ProgressDoc, beforeProgress: any) {
   const now = computeBadges(progress);
   const before = computeBadges(beforeProgress);
   return now.filter((b) => b.earned && !before.find((x) => x.id === b.id)?.earned);
 }
 
-function renderProfileSection(profile, fullProgress, sinceDate) {
+function renderProfileSection(profile: Profile, fullProgress: any, sinceDate: any) {
   const windowed = filterAttemptsSince(fullProgress, sinceDate);
   if (windowed.attempts.length === 0) return null;
 
-  const beforeWindow = { ...fullProgress, attempts: fullProgress.attempts.filter((a) => a.completedAt && new Date(a.completedAt) < sinceDate) };
+  const beforeWindow = { ...fullProgress, attempts: fullProgress.attempts.filter((a: any) => a.completedAt && new Date(a.completedAt) < sinceDate) };
   const summary = computeSummary(windowed);
   const weakest = computeAccuracyByTopic(windowed).slice(0, WEAKEST_TOPICS_SHOWN);
   // Streak is a "consecutive days through today" concept, so it must read the

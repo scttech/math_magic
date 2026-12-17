@@ -1,5 +1,5 @@
 // The Boolean circuit explorer: type an expression, see it as a circuit you can switch on and off, its truth table, its
-// minimal sum of products, and a Karnaugh map with the groups drawn. It is mounted into a lesson by lessonView.js.
+// minimal sum of products, and a Karnaugh map with the groups drawn. It is mounted into a lesson by lessonView.ts.
 import { CIRCUIT_PRESETS, buildCircuit, collectVars, evalCircuit, implicantText, kmapLayout, mintermsOf, minimalCover, parseExpression, sopText, toText, truthTable } from './circuitLogic.ts';
 import type { Ast, Circuit, Implicant } from './circuitLogic.ts';
 

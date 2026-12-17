@@ -22,7 +22,7 @@ export interface LabeledPoint extends Point {
 /** Checks what a student entered. The input is untrusted, so it starts as unknown. */
 export type CheckAnswer = (userInput: unknown) => boolean;
 
-/** An optional picture for a problem. renderVisual.js picks the renderer from `type`. */
+/** An optional picture for a problem. renderVisual.ts picks the renderer from `type`. */
 export interface Visual {
   type: string;
   [option: string]: unknown;
@@ -53,7 +53,7 @@ export interface GenerateParams {
   difficulty: string;
   rng: Rng;
   /** Used by word problems to avoid repeating words. */
-  wordCycle?: unknown;
+  wordCycle?: { next(category: string): string };
 }
 
 /** The Help page's content for one problem. */
@@ -158,7 +158,7 @@ export function numericCheckAnswer(correctAnswer: number, tolerance = 1e-9): Che
 /**
  * Formats a fixed-order set of labeled coordinate points into one canonical
  * string — used for a "plot and label several points" interactive problem
- * (e.g. coordinatePlane.js's plotMultiplePoints), where neither side ever
+ * (e.g. coordinatePlane.ts's plotMultiplePoints), where neither side ever
  * free-parses typed text: the view builds this same string from whatever the
  * student clicked, and checkAnswer (via labeledPointsCheckAnswer) builds it
  * from the correct points, so they only need to compare for equality.

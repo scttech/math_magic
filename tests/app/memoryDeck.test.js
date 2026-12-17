@@ -1,4 +1,4 @@
-import { buildDeck } from '../../js/app/memoryDeck.js';
+import { buildDeck } from '../../js/app/memoryDeck.ts';
 
 function fakeTopic(sequence) {
   let index = 0;

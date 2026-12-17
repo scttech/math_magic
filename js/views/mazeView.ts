@@ -1,5 +1,5 @@
 // Maze Runner: navigate a seeded, procedurally-generated perfect maze
-// (js/game/mazeGenerator.js — every cell reachable, exactly one path between
+// (js/game/mazeGenerator.ts — every cell reachable, exactly one path between
 // any two cells) one step at a time. Most steps into an open passage are
 // free; about QUESTION_CHANCE of them (and every step onto a monster's cell)
 // cost one multiple-choice question from the chosen topic (the same
@@ -9,38 +9,50 @@
 // Monsters are placed only on solvePath()'s cells (excluding the start/goal
 // endpoints) — the maze's single unique route — so every monster is
 // guaranteed to actually be in the player's way, not just random set dressing.
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
+import type { ElementCache, ProblemResult } from '../core/types.ts';
+import type { Maze } from '../game/mazeGenerator.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed, shuffle } from '../core/rng.ts';
-import { getActiveProfileId } from '../core/profileStore.js';
-import { recordQuizAttempt } from '../core/progressStore.js';
-import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.js';
-import { MAZE_ESCAPED_IMAGE, pickEncouragementCelebration, showCelebration } from '../app/celebrations.js';
-import { generateMaze, canMove, stepTo, solvePath } from '../game/mazeGenerator.js';
-import { parseNumberSpec } from '../skills/numberSpec.js';
-import { renderShape } from '../skills/shapeRenderer.js';
-import { makeDiscreteGameTopics } from '../game/discreteTopics.js';
-import { generateProblem as generateAddition, GENERATOR_ID as ADD_ID, MIN_VALUE as ADD_MIN, MAX_VALUE as ADD_MAX } from '../skills/additionFacts.js';
-import { generateProblem as generateSubtraction, GENERATOR_ID as SUB_ID, MIN_VALUE as SUB_MIN, MAX_VALUE as SUB_MAX } from '../skills/subtractionFacts.js';
-import { generateProblem as generateDivision, GENERATOR_ID as DIV_ID, MIN_DIVISOR, MAX_DIVISOR, MIN_QUOTIENT, MAX_QUOTIENT } from '../skills/divisionFacts.js';
-import { generateProblem as generateMultiplication, GENERATOR_ID as MULT_ID, parseFactorSpec } from '../skills/multiplicationTables.js';
-import { generateProblem as generateFractionSimplification, GENERATOR_ID as FRAC_ID, isReducible, MIN_DENOMINATOR as FRAC_MIN, MAX_DENOMINATOR as FRAC_MAX } from '../skills/fractionSimplification.js';
-import { generateProblem as generateMixedNumbers, GENERATOR_ID as MIXED_ID, MIN_DENOMINATOR as MIXED_MIN, MAX_DENOMINATOR as MIXED_MAX } from '../skills/mixedNumbers.js';
-import { generateProblem as generateShapeIdentification, GENERATOR_ID as SHAPE_ID } from '../skills/shapeIdentification.js';
+import { getActiveProfileId } from '../core/profileStore.ts';
+import { recordQuizAttempt } from '../core/progressStore.ts';
+import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.ts';
+import { MAZE_ESCAPED_IMAGE, pickEncouragementCelebration, showCelebration } from '../app/celebrations.ts';
+import { generateMaze, canMove, stepTo, solvePath } from '../game/mazeGenerator.ts';
+import { parseNumberSpec } from '../skills/numberSpec.ts';
+import { renderShape } from '../skills/shapeRenderer.ts';
+import { makeDiscreteGameTopics } from '../game/discreteTopics.ts';
+import { generateProblem as generateAddition, GENERATOR_ID as ADD_ID, MIN_VALUE as ADD_MIN, MAX_VALUE as ADD_MAX } from '../skills/additionFacts.ts';
+import { generateProblem as generateSubtraction, GENERATOR_ID as SUB_ID, MIN_VALUE as SUB_MIN, MAX_VALUE as SUB_MAX } from '../skills/subtractionFacts.ts';
+import { generateProblem as generateDivision, GENERATOR_ID as DIV_ID, MIN_DIVISOR, MAX_DIVISOR, MIN_QUOTIENT, MAX_QUOTIENT } from '../skills/divisionFacts.ts';
+import { generateProblem as generateMultiplication, GENERATOR_ID as MULT_ID, parseFactorSpec } from '../skills/multiplicationTables.ts';
+import { generateProblem as generateFractionSimplification, GENERATOR_ID as FRAC_ID, isReducible, MIN_DENOMINATOR as FRAC_MIN, MAX_DENOMINATOR as FRAC_MAX } from '../skills/fractionSimplification.ts';
+import { generateProblem as generateMixedNumbers, GENERATOR_ID as MIXED_ID, MIN_DENOMINATOR as MIXED_MIN, MAX_DENOMINATOR as MIXED_MAX } from '../skills/mixedNumbers.ts';
+import { generateProblem as generateShapeIdentification, GENERATOR_ID as SHAPE_ID } from '../skills/shapeIdentification.ts';
 
 const ANSWER_PAUSE_MS = 700;
 const CELL_PX = { 6: 52, 8: 42, 10: 36 };
 const QUESTION_CHANCE = 0.3;
 const ENEMY_COUNT = { 6: 3, 8: 5, 10: 8 };
 
-function textPrompt(suffix) {
-  return (container, p) => {
+function textPrompt(suffix?: string) {
+  return (container: HTMLElement, p: { promptText: string }) => {
     container.className = 'equation-display';
     container.textContent = suffix ? `${p.promptText} ${suffix}` : p.promptText;
   };
 }
 
-const TOPICS = [
+interface GameTopic {
+  key: string;
+  label: string;
+  generatorId: string;
+  args: any[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  generate: (rng: any, ...args: any[]) => any;
+  renderPrompt: any;
+}
+
+const TOPICS: GameTopic[] = [
   {
     key: 'multiplicationTables',
     label: 'Multiplication Tables (1–12)',
@@ -77,7 +89,7 @@ const TOPICS = [
     key: 'fractionSimplification',
     label: 'Fraction Simplification (4–24)',
     generatorId: FRAC_ID,
-    args: [parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX).filter(isReducible)],
+    args: [parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX)!.filter(isReducible)],
     generate: generateFractionSimplification,
     renderPrompt: textPrompt('= ?'),
   },
@@ -95,7 +107,7 @@ const TOPICS = [
     generatorId: SHAPE_ID,
     args: [['2D', '3D']],
     generate: generateShapeIdentification,
-    renderPrompt: (container, p) => {
+    renderPrompt: (container: HTMLElement, p: { shapeId: string }) => {
       container.className = 'equation-display shape-display';
       renderShape(container, p.shapeId, 100);
     },
@@ -104,34 +116,35 @@ const TOPICS = [
 
 TOPICS.push(...makeDiscreteGameTopics(textPrompt()));
 
-const els = {};
-let state = null;
+const els: ElementCache = {};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let state: any = null;
 
 function cacheElements() {
-  els.setupSection = document.getElementById('maze-setup');
-  els.activeSection = document.getElementById('maze-active');
-  els.resultsSection = document.getElementById('maze-results');
-  els.topicSelect = document.getElementById('maze-topic-select');
-  els.sizeSelect = document.getElementById('maze-size-select');
-  els.livesSelect = document.getElementById('maze-lives-select');
-  els.startBtn = document.getElementById('maze-start-btn');
-  els.movesText = document.getElementById('maze-moves');
-  els.enemiesText = document.getElementById('maze-enemies');
-  els.livesText = document.getElementById('maze-lives');
-  els.grid = document.getElementById('maze-grid');
-  els.upBtn = document.getElementById('maze-up-btn');
-  els.downBtn = document.getElementById('maze-down-btn');
-  els.leftBtn = document.getElementById('maze-left-btn');
-  els.rightBtn = document.getElementById('maze-right-btn');
-  els.problemPanel = document.getElementById('maze-problem-panel');
-  els.prompt = document.getElementById('maze-prompt');
-  els.choices = document.getElementById('maze-choices');
-  els.resultBanner = document.getElementById('maze-result-banner');
-  els.celebrationImage = document.getElementById('maze-celebration-image');
-  els.finalMovesText = document.getElementById('maze-final-moves');
-  els.finalAccuracyText = document.getElementById('maze-final-accuracy');
-  els.retryBtn = document.getElementById('maze-retry-btn');
-  els.backBtn = document.getElementById('maze-back-btn');
+  els.setupSection = document.getElementById('maze-setup') as any;
+  els.activeSection = document.getElementById('maze-active') as any;
+  els.resultsSection = document.getElementById('maze-results') as any;
+  els.topicSelect = document.getElementById('maze-topic-select') as any;
+  els.sizeSelect = document.getElementById('maze-size-select') as any;
+  els.livesSelect = document.getElementById('maze-lives-select') as any;
+  els.startBtn = document.getElementById('maze-start-btn') as any;
+  els.movesText = document.getElementById('maze-moves') as any;
+  els.enemiesText = document.getElementById('maze-enemies') as any;
+  els.livesText = document.getElementById('maze-lives') as any;
+  els.grid = document.getElementById('maze-grid') as any;
+  els.upBtn = document.getElementById('maze-up-btn') as any;
+  els.downBtn = document.getElementById('maze-down-btn') as any;
+  els.leftBtn = document.getElementById('maze-left-btn') as any;
+  els.rightBtn = document.getElementById('maze-right-btn') as any;
+  els.problemPanel = document.getElementById('maze-problem-panel') as any;
+  els.prompt = document.getElementById('maze-prompt') as any;
+  els.choices = document.getElementById('maze-choices') as any;
+  els.resultBanner = document.getElementById('maze-result-banner') as any;
+  els.celebrationImage = document.getElementById('maze-celebration-image') as any;
+  els.finalMovesText = document.getElementById('maze-final-moves') as any;
+  els.finalAccuracyText = document.getElementById('maze-final-accuracy') as any;
+  els.retryBtn = document.getElementById('maze-retry-btn') as any;
+  els.backBtn = document.getElementById('maze-back-btn') as any;
 }
 
 function populateTopicSelect() {
@@ -140,7 +153,7 @@ function populateTopicSelect() {
 
 function renderMaze() {
   const { maze, playerX, playerY } = state;
-  const cellPx = CELL_PX[maze.width] || 40;
+  const cellPx = (CELL_PX as any)[maze.width] || 40;
   els.grid.style.gridTemplateColumns = `repeat(${maze.width}, ${cellPx}px)`;
   els.grid.style.gridTemplateRows = `repeat(${maze.height}, ${cellPx}px)`;
   els.grid.innerHTML = '';
@@ -195,7 +208,7 @@ function showProblem() {
 
   state.topic.renderPrompt(els.prompt, state.currentProblem);
   els.choices.innerHTML = '';
-  state.currentProblem.choices.forEach((choice, index) => {
+  state.currentProblem.choices.forEach((choice: string, index: number) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'choice-btn';
@@ -214,7 +227,7 @@ function showProblem() {
 }
 
 /** Moves the player onto (x, y), updates the HUD/grid, and reports whether that reached the goal. */
-function applyMove(x, y) {
+function applyMove(x: number, y: number) {
   state.playerX = x;
   state.playerY = y;
   state.moves += 1;
@@ -223,7 +236,7 @@ function applyMove(x, y) {
   return x === state.maze.goal.x && y === state.maze.goal.y;
 }
 
-function attemptMove(direction) {
+function attemptMove(direction: any) {
   if (!state || state.answering || els.activeSection.hidden) return;
   if (!canMove(state.maze, state.playerX, state.playerY, direction)) return;
 
@@ -245,8 +258,8 @@ function attemptMove(direction) {
   showProblem();
 }
 
-function finishGame(won) {
-  recordQuizAttempt(getActiveProfileId(), {
+function finishGame(won: any) {
+  recordQuizAttempt(getActiveProfileId()!, {
     type: 'game',
     grade: null,
     topics: [state.topic.key],
@@ -260,7 +273,7 @@ function finishGame(won) {
   els.resultsSection.hidden = false;
 
   const total = state.results.length;
-  const correct = state.results.filter((r) => r.correct).length;
+  const correct = state.results.filter((r: ProblemResult) => r.correct).length;
   const accuracy = total === 0 ? 0 : Math.round((correct / total) * 100);
   els.resultBanner.textContent = won ? '🎉 You escaped the maze!' : '💀 Out of hits!';
   showCelebration(els.celebrationImage, won ? MAZE_ESCAPED_IMAGE : pickEncouragementCelebration());
@@ -268,13 +281,13 @@ function finishGame(won) {
   els.finalAccuracyText.textContent = `${correct} of ${total} answer${total === 1 ? '' : 's'} correct (${accuracy}%).`;
 }
 
-function handleChoiceClick(event) {
-  const btn = event.target.closest('.choice-btn');
+function handleChoiceClick(event: Event) {
+  const btn = (event.target as HTMLElement).closest('.choice-btn');
   if (!btn || !state.answering) return;
-  handleAnswer(Number(btn.dataset.index), btn);
+  handleAnswer(Number((btn as any).dataset.index), btn);
 }
 
-function handleAnswer(index, chosenBtn) {
+function handleAnswer(index: number, chosenBtn: any) {
   const problem = state.currentProblem;
   const chosen = problem.choices[index];
   const isCorrect = chosen === problem.answerDisplay;
@@ -292,7 +305,7 @@ function handleAnswer(index, chosenBtn) {
     shapeId: problem.shapeId,
   });
 
-  const buttons = Array.from(els.choices.querySelectorAll('.choice-btn'));
+  const buttons = (Array.from(els.choices.querySelectorAll('.choice-btn')) as any[]);
   for (const btn of buttons) {
     btn.disabled = true;
     if (Number(btn.dataset.index) === index) {
@@ -334,15 +347,15 @@ function handleAnswer(index, chosenBtn) {
   }, ANSWER_PAUSE_MS);
 }
 
-function handleKeydown(event) {
+function handleKeydown(event: KeyboardEvent) {
   if (!state || els.activeSection.hidden) return;
   const target = event.target;
-  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
+  if (target && ((target as any).tagName === 'INPUT' || (target as any).tagName === 'TEXTAREA' || (target as any).tagName === 'SELECT')) return;
 
   if (state.answering) {
     const digit = Number(event.key);
     if (digit >= 1 && digit <= state.currentProblem.choices.length) {
-      const btn = els.choices.querySelector(`.choice-btn[data-index="${digit - 1}"]`);
+      const btn = els.choices.querySelector(`.choice-btn[data-index="${digit - 1}"]`) as any;
       if (btn) btn.click();
     }
     return;
@@ -365,7 +378,7 @@ function startGame() {
   // Enemies sit only on the maze's single start-to-goal path (excluding the
   // endpoints), so every one placed is guaranteed to actually block the way.
   const interior = solvePath(maze).slice(1, -1);
-  const enemyCells = shuffle(createRng(baseSeed + 2_000_000), interior).slice(0, ENEMY_COUNT[size] || 0);
+  const enemyCells = shuffle(createRng(baseSeed + 2_000_000), interior).slice(0, (ENEMY_COUNT as any)[size] || 0);
 
   state = {
     topic,

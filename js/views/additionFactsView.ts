@@ -1,9 +1,11 @@
-import '../app/init.js';
-import { initSkillRunner } from '../app/skillRunner.js';
-import { parseNumberSpec } from '../skills/numberSpec.js';
-import { generateProblem, GENERATOR_ID, MIN_VALUE, MAX_VALUE } from '../skills/additionFacts.js';
+import '../app/init.ts';
+import type { ElementCache } from '../core/types.ts';
+import type { SkillProblem } from '../app/skillRunner.ts';
+import { initSkillRunner } from '../app/skillRunner.ts';
+import { parseNumberSpec } from '../skills/numberSpec.ts';
+import { generateProblem, GENERATOR_ID, MIN_VALUE, MAX_VALUE } from '../skills/additionFacts.ts';
 
-function validateSetup(els) {
+function validateSetup(els: ElementCache) {
   const addendsA = parseNumberSpec(els.firstInput.value, MIN_VALUE, MAX_VALUE);
   const addendsB = parseNumberSpec(els.secondInput.value, MIN_VALUE, MAX_VALUE);
   if (!addendsA || !addendsB) {
@@ -12,7 +14,7 @@ function validateSetup(els) {
   return { label: `${els.firstInput.value.trim()} + ${els.secondInput.value.trim()}`, args: [addendsA, addendsB] };
 }
 
-function renderPrompt(container, problem) {
+function renderPrompt(container: HTMLElement, problem: SkillProblem) {
   container.textContent = `${problem.promptText} = ?`;
 }
 

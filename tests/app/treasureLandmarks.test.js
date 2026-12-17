@@ -1,5 +1,5 @@
 import { createRng } from '../../js/core/rng.ts';
-import { LANDMARKS, createLandmarkSequence } from '../../js/app/treasureLandmarks.js';
+import { LANDMARKS, createLandmarkSequence } from '../../js/app/treasureLandmarks.ts';
 
 QUnit.module('app/treasureLandmarks', () => {
   QUnit.test('every landmark has a name and an icon', (assert) => {

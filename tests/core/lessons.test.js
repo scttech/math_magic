@@ -3,7 +3,7 @@ import '../../js/generators/grade6/index.ts';
 import '../../js/generators/discrete/index.ts';
 import { createRng } from '../../js/core/rng.ts';
 import { getById } from '../../js/core/registry.ts';
-import { LESSONS, listLessons, getLessonById, listGradesWithLessons, listTopicsForGrade, getLessonsForTopic } from '../../js/core/lessons.js';
+import { LESSONS, listLessons, getLessonById, listGradesWithLessons, listTopicsForGrade, getLessonsForTopic } from '../../js/core/lessons.ts';
 import { addFractions, mulFractions, divFractions, reduceFraction, formatFraction, formatMixedNumber, roundTo, gcd } from '../../js/core/problemGenerator.ts';
 
 function lcm(a, b) {

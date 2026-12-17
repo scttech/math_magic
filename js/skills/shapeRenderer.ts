@@ -9,15 +9,15 @@ const VIEWBOX_SIZE = 160;
 const CX = VIEWBOX_SIZE / 2;
 const CY = VIEWBOX_SIZE / 2;
 
-function polygon(points) {
+function polygon(points: string) {
   return `<polygon points="${points}" fill="none" stroke="${STROKE}" stroke-width="${STROKE_WIDTH}" stroke-linejoin="round" />`;
 }
 
-function line(x1, y1, x2, y2, extra = '') {
+function line(x1: number, y1: number, x2: number, y2: number, extra = '') {
   return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${STROKE}" stroke-width="${STROKE_WIDTH}" ${extra} />`;
 }
 
-function regularPolygonPoints(sides, cx, cy, radius) {
+function regularPolygonPoints(sides: number, cx: number, cy: number, radius: number) {
   const pts = [];
   for (let i = 0; i < sides; i++) {
     const angle = (-90 + (360 / sides) * i) * (Math.PI / 180);
@@ -72,7 +72,7 @@ function drawParallelogram() {
 
 // --- 3D shapes (simple isometric-style line art) ------------------------------
 
-function drawBox(frontW, frontH, dx, dy) {
+function drawBox(frontW: number, frontH: number, dx: number, dy: number) {
   const x0 = CX - frontW / 2 - dx / 2;
   const y0 = CY - frontH / 2 - dy / 2 + 10;
   const flx = x0;
@@ -150,7 +150,7 @@ function drawSquarePyramid() {
   return base + edges;
 }
 
-const DRAWERS = {
+const DRAWERS: Record<string, () => string> = {
   triangle: drawTriangle,
   square: drawSquare,
   rectangle: drawRectangle,
@@ -173,7 +173,7 @@ const DRAWERS = {
 
 export const SHAPE_IDS = Object.keys(DRAWERS);
 
-export function renderShape(containerEl, shapeId, displaySize = VIEWBOX_SIZE) {
+export function renderShape(containerEl: HTMLElement, shapeId: string, displaySize = VIEWBOX_SIZE) {
   const drawer = DRAWERS[shapeId];
   containerEl.innerHTML = drawer
     ? `<svg viewBox="0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}" width="${displaySize}" height="${displaySize}" role="img" aria-label="A geometric shape to identify">${drawer()}</svg>`

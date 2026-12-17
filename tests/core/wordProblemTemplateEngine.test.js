@@ -1,5 +1,5 @@
 import { createRng } from '../../js/core/rng.ts';
-import { parseTags, validateTemplateText, renderTemplate, generateMixedNumber, generateAmount, ENTITY_TYPES } from '../../js/core/wordProblemTemplateEngine.js';
+import { parseTags, validateTemplateText, renderTemplate, generateMixedNumber, generateAmount, ENTITY_TYPES } from '../../js/core/wordProblemTemplateEngine.ts';
 
 QUnit.module('core/wordProblemTemplateEngine', () => {
   QUnit.test('ENTITY_TYPES lists the three entity placeholder types', (assert) => {

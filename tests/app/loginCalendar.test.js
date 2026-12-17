@@ -1,4 +1,4 @@
-import { buildMonthGrid, WEEKDAY_LABELS } from '../../js/app/loginCalendar.js';
+import { buildMonthGrid, WEEKDAY_LABELS } from '../../js/app/loginCalendar.ts';
 
 QUnit.module('app/loginCalendar', () => {
   QUnit.test('WEEKDAY_LABELS has exactly 7 entries starting with Sunday', (assert) => {

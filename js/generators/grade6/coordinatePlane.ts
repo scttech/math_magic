@@ -8,7 +8,7 @@
 // with sides parallel to the axes, same as polygonSideLength already does.
 // Unlike every other grade-6 topic, these
 // problems carry a `visual` field describing a coordinate grid to render
-// (see js/charts/coordinatePlane.js) — quizView.js and worksheetView.js both
+// (see js/charts/coordinatePlane.ts) — quizView.ts and worksheetView.ts both
 // know how to mount one. `compositeArea` graphs an L-shaped region built
 // from two differently-sized rectangles (one big, one cut from a corner),
 // the harder decompose-and-subtract step up from rectangleArea, drawn as one
@@ -29,7 +29,7 @@
 // scaleArea() below. Every one of those generators still does its random
 // picking in plain integer *grid-square* units exactly as before, then
 // scales the result once at the end; the renderer (js/charts/
-// coordinatePlane.js) takes the same number of grid squares as always and
+// coordinatePlane.ts) takes the same number of grid squares as always and
 // just labels/positions them using the real (scaled) values. identifyQuadrant
 // and the two interactive plot-by-clicking generators intentionally stay
 // integer-only: quadrant identification doesn't depend on scale, and
@@ -420,7 +420,7 @@ const rightTriangleArea: ProblemGeneratorModule = {
     const base = randomInt(rng, 2, maxLeg);
     let height = randomInt(rng, 2, maxLeg);
     // At easy/medium, keep the area a whole number — a half-unit answer is
-    // introduced gradually, same reasoning areaSurfaceVolume.js's own
+    // introduced gradually, same reasoning areaSurfaceVolume.ts's own
     // triangle-area generator already uses.
     if (!allowHalf && (base * height) % 2 !== 0) height += 1;
     const x0 = randomInt(rng, -range, range - base);

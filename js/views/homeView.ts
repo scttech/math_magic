@@ -1,13 +1,13 @@
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
-import { getActiveProfile } from '../core/profileStore.js';
-import { getProgress } from '../core/progressStore.js';
-import { computeStreak, computeBadges } from '../core/scoring.js';
-import { getRecommendedPractice } from '../app/recommendation.js';
-import { getContinueLearning } from '../app/continueLearning.js';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
+import { getActiveProfile } from '../core/profileStore.ts';
+import { getProgress } from '../core/progressStore.ts';
+import { computeStreak, computeBadges } from '../core/scoring.ts';
+import { getRecommendedPractice } from '../app/recommendation.ts';
+import { getContinueLearning } from '../app/continueLearning.ts';
 
 function renderProgressBanner() {
-  const banner = document.getElementById('progress-banner');
+  const banner = document.getElementById('progress-banner') as any;
   if (!banner) return;
 
   const profile = getActiveProfile();
@@ -43,7 +43,7 @@ function renderProgressBanner() {
 }
 
 function renderRecommendedPractice() {
-  const card = document.getElementById('recommended-practice');
+  const card = document.getElementById('recommended-practice') as any;
   if (!card) return;
 
   const profile = getActiveProfile();
@@ -53,15 +53,15 @@ function renderRecommendedPractice() {
   if (!recommendation) return;
 
   const percent = Math.round(recommendation.accuracy * 100);
-  document.getElementById('recommended-practice-text').textContent =
+  document.getElementById('recommended-practice-text')!.textContent =
     `You've gotten ${percent}% correct on ${recommendation.label} lately — a little more practice here could help.`;
-  document.getElementById('recommended-practice-link').href = recommendation.url;
+  (document.getElementById('recommended-practice-link') as HTMLAnchorElement).href = recommendation.url;
   card.hidden = false;
 }
 
 function renderLearnCard() {
-  const textEl = document.getElementById('learn-card-text');
-  const linkEl = document.getElementById('learn-card-link');
+  const textEl = document.getElementById('learn-card-text') as any;
+  const linkEl = document.getElementById('learn-card-link') as any;
   if (!textEl || !linkEl) return;
 
   const profile = getActiveProfile();

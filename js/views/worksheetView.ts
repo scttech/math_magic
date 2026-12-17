@@ -1,49 +1,50 @@
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
-import { topicLabel, gradeLabel } from '../app/topicLabels.js';
-import { populateGradeSelect, populateTopicCheckboxes, getSelectedTopics, syncSelectAllCheckbox, wireSelectAllToggle } from '../app/topicPicker.js';
-import { buildProblemSet } from '../core/problemSet.js';
+import type { ElementCache } from '../core/types.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
+import { topicLabel, gradeLabel } from '../app/topicLabels.ts';
+import { populateGradeSelect, populateTopicCheckboxes, getSelectedTopics, syncSelectAllCheckbox, wireSelectAllToggle } from '../app/topicPicker.ts';
+import { buildProblemSet } from '../core/problemSet.ts';
 import { randomSeed } from '../core/rng.ts';
-import { getActiveProfileId } from '../core/profileStore.js';
-import { recordWorksheetGenerated } from '../core/progressStore.js';
-import { findWorksheetBySeed } from '../core/worksheetLookup.js';
-import { renderVisual } from '../charts/renderVisual.js';
-import { linkifyGlossaryTerms } from '../app/glossary.js';
+import { getActiveProfileId } from '../core/profileStore.ts';
+import { recordWorksheetGenerated } from '../core/progressStore.ts';
+import { findWorksheetBySeed } from '../core/worksheetLookup.ts';
+import { renderVisual } from '../charts/renderVisual.ts';
+import { linkifyGlossaryTerms } from '../app/glossary.ts';
 
-const els = {};
-let currentSeed = null;
+const els: ElementCache = {};
+let currentSeed: any = null;
 
 function cacheElements() {
-  els.setupSection = document.getElementById('worksheet-setup');
-  els.lookupSection = document.getElementById('worksheet-lookup');
-  els.outputSection = document.getElementById('worksheet-output');
-  els.gradeSelect = document.getElementById('grade-select');
-  els.selectAllTopics = document.getElementById('select-all-topics');
-  els.topicList = document.getElementById('topic-checkboxes');
-  els.difficultySelect = document.getElementById('difficulty-select');
-  els.countSelect = document.getElementById('count-select');
-  els.generateBtn = document.getElementById('generate-worksheet-btn');
-  els.worksheetMeta = document.getElementById('worksheet-meta');
-  els.worksheetProblems = document.getElementById('worksheet-problems');
-  els.answerKeyTitle = document.getElementById('answer-key-title');
-  els.worksheetAnswers = document.getElementById('worksheet-answers');
-  els.answerKeyOutput = document.getElementById('answer-key-output');
-  els.printBtn = document.getElementById('print-btn');
-  els.toggleAnswerKeyBtn = document.getElementById('toggle-answer-key-btn');
-  els.editSettingsBtn = document.getElementById('edit-settings-btn');
+  els.setupSection = document.getElementById('worksheet-setup') as any;
+  els.lookupSection = document.getElementById('worksheet-lookup') as any;
+  els.outputSection = document.getElementById('worksheet-output') as any;
+  els.gradeSelect = document.getElementById('grade-select') as any;
+  els.selectAllTopics = document.getElementById('select-all-topics') as any;
+  els.topicList = document.getElementById('topic-checkboxes') as any;
+  els.difficultySelect = document.getElementById('difficulty-select') as any;
+  els.countSelect = document.getElementById('count-select') as any;
+  els.generateBtn = document.getElementById('generate-worksheet-btn') as any;
+  els.worksheetMeta = document.getElementById('worksheet-meta') as any;
+  els.worksheetProblems = document.getElementById('worksheet-problems') as any;
+  els.answerKeyTitle = document.getElementById('answer-key-title') as any;
+  els.worksheetAnswers = document.getElementById('worksheet-answers') as any;
+  els.answerKeyOutput = document.getElementById('answer-key-output') as any;
+  els.printBtn = document.getElementById('print-btn') as any;
+  els.toggleAnswerKeyBtn = document.getElementById('toggle-answer-key-btn') as any;
+  els.editSettingsBtn = document.getElementById('edit-settings-btn') as any;
 
-  els.showLookupLink = document.getElementById('show-lookup-link');
-  els.lookupBackLink = document.getElementById('lookup-back-link');
-  els.lookupSeedInput = document.getElementById('lookup-seed-input');
-  els.lookupFindBtn = document.getElementById('lookup-find-btn');
-  els.lookupStatus = document.getElementById('lookup-status');
-  els.lookupManualFields = document.getElementById('lookup-manual-fields');
-  els.lookupGradeSelect = document.getElementById('lookup-grade-select');
-  els.lookupSelectAllTopics = document.getElementById('lookup-select-all-topics');
-  els.lookupTopicList = document.getElementById('lookup-topic-checkboxes');
-  els.lookupDifficultySelect = document.getElementById('lookup-difficulty-select');
-  els.lookupCountSelect = document.getElementById('lookup-count-select');
-  els.lookupGenerateBtn = document.getElementById('lookup-generate-btn');
+  els.showLookupLink = document.getElementById('show-lookup-link') as any;
+  els.lookupBackLink = document.getElementById('lookup-back-link') as any;
+  els.lookupSeedInput = document.getElementById('lookup-seed-input') as any;
+  els.lookupFindBtn = document.getElementById('lookup-find-btn') as any;
+  els.lookupStatus = document.getElementById('lookup-status') as any;
+  els.lookupManualFields = document.getElementById('lookup-manual-fields') as any;
+  els.lookupGradeSelect = document.getElementById('lookup-grade-select') as any;
+  els.lookupSelectAllTopics = document.getElementById('lookup-select-all-topics') as any;
+  els.lookupTopicList = document.getElementById('lookup-topic-checkboxes') as any;
+  els.lookupDifficultySelect = document.getElementById('lookup-difficulty-select') as any;
+  els.lookupCountSelect = document.getElementById('lookup-count-select') as any;
+  els.lookupGenerateBtn = document.getElementById('lookup-generate-btn') as any;
 }
 
 function populateTopics() {
@@ -56,7 +57,7 @@ function updateGenerateEnabled() {
   els.generateBtn.disabled = getSelectedTopics(els.topicList).length === 0;
 }
 
-function difficultyLabel(difficulty) {
+function difficultyLabel(difficulty: any) {
   return difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
 }
 
@@ -69,43 +70,43 @@ function generateWorksheet() {
 
   const problems = buildProblemSet({ grade, topics, difficulty, count, seed: currentSeed });
   renderWorksheet({ grade, topics, difficulty, problems });
-  recordWorksheetGenerated(getActiveProfileId(), { grade, topics, difficulty, problemCount: count, seed: currentSeed });
+  recordWorksheetGenerated(getActiveProfileId()!, { grade, topics, difficulty, problemCount: count, seed: currentSeed });
 
   showOutput({ answerKeyVisible: false });
 }
 
-function renderWorksheet({ grade, topics, difficulty, problems }) {
+function renderWorksheet({ grade, topics, difficulty, problems }: any) {
   const topicNames = topics.map(topicLabel).join(', ');
   els.worksheetMeta.textContent = `${gradeLabel(grade)} · ${topicNames} · ${difficultyLabel(difficulty)} · Worksheet #${currentSeed}`;
   els.answerKeyTitle.textContent = `Answer Key — Worksheet #${currentSeed}`;
 
   els.worksheetProblems.innerHTML = problems
-    .map((p, i) => {
+    .map((p: any, i: any) => {
       const gridHtml = p.visual ? `<div class="coordinate-plane-grid" id="worksheet-grid-${i}"></div>` : '';
       return `<li><span class="problem-text">${linkifyGlossaryTerms(p.promptText)}</span>${gridHtml}<span class="answer-blank"></span></li>`;
     })
     .join('');
 
   els.worksheetAnswers.innerHTML = problems
-    .map((p, i) => {
+    .map((p: any, i: any) => {
       const answerGridHtml = p.visual && p.visual.answerVisual ? `<div class="coordinate-plane-grid" id="worksheet-answer-grid-${i}"></div>` : '';
       return `<li>${p.answerDisplay}${answerGridHtml}</li>`;
     })
     .join('');
 
-  problems.forEach((p, i) => {
+  problems.forEach((p: any, i: any) => {
     if (!p.visual) return;
     // Interactive problems (e.g. plotting a point) print as a blank grid to fill in by hand; every other
     // visual problem shows the same populated grid on paper as it does on screen, since it's read-only there too.
     const problemVisual = p.visual.interactive ? { type: p.visual.type, range: p.visual.range, quadrant1: p.visual.quadrant1 } : p.visual;
-    renderVisual(document.getElementById(`worksheet-grid-${i}`), problemVisual);
+    renderVisual(document.getElementById(`worksheet-grid-${i}`) as any, problemVisual);
     if (p.visual.answerVisual) {
-      renderVisual(document.getElementById(`worksheet-answer-grid-${i}`), p.visual.answerVisual);
+      renderVisual(document.getElementById(`worksheet-answer-grid-${i}`) as any, p.visual.answerVisual);
     }
   });
 }
 
-function showOutput({ answerKeyVisible }) {
+function showOutput({ answerKeyVisible }: any) {
   els.setupSection.hidden = true;
   els.lookupSection.hidden = true;
   els.outputSection.hidden = false;
@@ -126,14 +127,14 @@ function editSettings() {
 // --- Looking up a past worksheet's answer key --------------------------------
 
 /** Parses a worksheet-number input into the non-negative integer seed it represents, or null if invalid. */
-function parseSeedInput(raw) {
+function parseSeedInput(raw: any) {
   const trimmed = (raw || '').trim().replace(/^#/, '');
   if (!/^\d+$/.test(trimmed)) return null;
   const seed = Number(trimmed);
   return Number.isSafeInteger(seed) ? seed : null;
 }
 
-function showLookupStatus(message, kind) {
+function showLookupStatus(message: any, kind: any) {
   els.lookupStatus.hidden = false;
   els.lookupStatus.className = `feedback ${kind}`;
   els.lookupStatus.textContent = message;
@@ -222,11 +223,11 @@ export function init() {
 
   wireSelectAllToggle(els.lookupSelectAllTopics, els.lookupTopicList);
   els.lookupGradeSelect.addEventListener('change', populateLookupTopics);
-  els.showLookupLink.addEventListener('click', (event) => {
+  els.showLookupLink.addEventListener('click', (event: Event) => {
     event.preventDefault();
     showLookup();
   });
-  els.lookupBackLink.addEventListener('click', (event) => {
+  els.lookupBackLink.addEventListener('click', (event: Event) => {
     event.preventDefault();
     backToSetupFromLookup();
   });

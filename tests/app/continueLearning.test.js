@@ -1,6 +1,6 @@
-import { listLessons } from '../../js/core/lessons.js';
-import { checkpointBlockIndices, recordCheckpointCorrect } from '../../js/core/lessonProgress.js';
-import { getContinueLearning } from '../../js/app/continueLearning.js';
+import { listLessons } from '../../js/core/lessons.ts';
+import { checkpointBlockIndices, recordCheckpointCorrect } from '../../js/core/lessonProgress.ts';
+import { getContinueLearning } from '../../js/app/continueLearning.ts';
 
 QUnit.module('app/continueLearning', (hooks) => {
   hooks.beforeEach(() => localStorage.clear());

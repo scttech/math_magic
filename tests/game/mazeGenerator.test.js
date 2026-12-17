@@ -1,5 +1,5 @@
 import { createRng } from '../../js/core/rng.ts';
-import { generateMaze, canMove, stepTo, solvePath } from '../../js/game/mazeGenerator.js';
+import { generateMaze, canMove, stepTo, solvePath } from '../../js/game/mazeGenerator.ts';
 
 function reachableCount(maze) {
   const seen = new Set([`${maze.start.x},${maze.start.y}`]);

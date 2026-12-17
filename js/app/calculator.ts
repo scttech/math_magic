@@ -1,10 +1,19 @@
 // A small floating basic calculator, available on every page (mounted once by
-// nav.js). Deliberately not a full-screen overlay — it's a compact panel
+// nav.ts). Deliberately not a full-screen overlay — it's a compact panel
 // anchored to a toggle button in the corner, so students can check their work
 // without losing their place on the page.
 const WIDGET_ID = 'calculator-widget';
 
-const KEY_ROWS = [
+interface CalculatorKey {
+  label: string;
+  digit?: string;
+  op?: string;
+  action?: string;
+  variant?: string;
+  ariaLabel?: string;
+}
+
+const KEY_ROWS: CalculatorKey[][] = [
   [
     { label: 'C', action: 'clear', variant: 'op' },
     { label: '⌫', action: 'backspace', variant: 'op', ariaLabel: 'Backspace' },
@@ -37,14 +46,14 @@ const KEY_ROWS = [
   ],
 ];
 
-function formatDisplay(value) {
+function formatDisplay(value: number) {
   if (!Number.isFinite(value)) return 'Error';
   // Round away long floating-point tails (e.g. 0.1 + 0.2) without truncating real precision.
   const rounded = Math.round(value * 1e9) / 1e9;
   return String(rounded);
 }
 
-function compute(a, b, op) {
+function compute(a: number, b: number, op: string | null) {
   switch (op) {
     case 'add':
       return a + b;
@@ -83,7 +92,7 @@ function buildKeysHtml() {
 export function mountCalculator() {
   if (document.getElementById(WIDGET_ID)) return;
 
-  const state = { display: '0', pending: null, operator: null, overwrite: true };
+  const state: { display: string; pending: number | null; operator: string | null; overwrite: boolean } = { display: '0', pending: null, operator: null, overwrite: true };
 
   const root = document.createElement('div');
   root.id = WIDGET_ID;
@@ -111,13 +120,13 @@ export function mountCalculator() {
   root.append(toggleBtn, panel);
   document.body.appendChild(root);
 
-  const displayEl = panel.querySelector('.calculator-display');
+  const displayEl = panel.querySelector('.calculator-display') as HTMLElement;
 
   function render() {
     displayEl.textContent = state.display;
   }
 
-  function inputDigit(digit) {
+  function inputDigit(digit: string) {
     if (state.overwrite) {
       state.display = digit === '.' ? '0.' : digit;
       state.overwrite = false;
@@ -129,10 +138,10 @@ export function mountCalculator() {
     render();
   }
 
-  function applyOperator(op) {
+  function applyOperator(op: string) {
     const current = parseFloat(state.display);
     if (state.operator && !state.overwrite) {
-      state.pending = compute(state.pending, current, state.operator);
+      state.pending = compute(state.pending as number, current, state.operator);
       state.display = formatDisplay(state.pending);
     } else {
       state.pending = current;
@@ -145,7 +154,7 @@ export function mountCalculator() {
   function equals() {
     if (state.operator == null) return;
     const current = parseFloat(state.display);
-    state.pending = compute(state.pending, current, state.operator);
+    state.pending = compute(state.pending as number, current, state.operator);
     state.display = formatDisplay(state.pending);
     state.operator = null;
     state.overwrite = true;
@@ -192,10 +201,10 @@ export function mountCalculator() {
   }
 
   toggleBtn.addEventListener('click', () => (panel.hidden ? openPanel() : closePanel()));
-  panel.querySelector('.calculator-close').addEventListener('click', closePanel);
+  (panel.querySelector('.calculator-close') as HTMLElement).addEventListener('click', closePanel);
 
   panel.addEventListener('click', (event) => {
-    const btn = event.target.closest('button');
+    const btn = (event.target as HTMLElement).closest('button');
     if (!btn) return;
     if (btn.dataset.digit !== undefined) {
       inputDigit(btn.dataset.digit);

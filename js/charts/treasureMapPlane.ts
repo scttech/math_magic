@@ -1,10 +1,10 @@
 // Treasure-map-themed coordinate grid for Coordinate Treasure Hunt, kept
-// fully independent of js/charts/coordinatePlane.js (shared by the Quiz
+// fully independent of js/charts/coordinatePlane.ts (shared by the Quiz
 // view, the Worksheet Builder, and Lesson checkpoints) — a parchment
 // background, ink-brown gridlines, a red "X" for an unconfirmed guess, and a
 // big landmark emoji for a confirmed find can diverge freely here with zero
 // risk of changing how those other surfaces look. Same d3-based approach and
-// scale math as coordinatePlane.js, just simplified to only what this one
+// scale math as coordinatePlane.ts, just simplified to only what this one
 // game needs (no polygon/segment/multi-point support).
 import * as d3 from 'd3';
 
@@ -29,7 +29,17 @@ const PARCHMENT_GRADIENT_ID = 'treasure-map-parchment-gradient';
  * @param {{x:number,y:number,icon:string}|null} [config.revealIcon] - a confirmed landmark, drawn as a big emoji
  * @param {(x:number, y:number) => void} [config.onPlace]
  */
-export function renderTreasureMap(containerEl, config) {
+export interface TreasureMapConfig {
+  range?: number;
+  quadrant1?: boolean;
+  size?: number;
+  interactive?: boolean;
+  marker?: { x: number; y: number } | null;
+  revealIcon?: { x: number; y: number; icon: string } | null;
+  onPlace?: ((x: number, y: number) => void) | null;
+}
+
+export function renderTreasureMap(containerEl: HTMLElement, config: TreasureMapConfig) {
   containerEl.innerHTML = '';
   const { range = 10, quadrant1 = false, size = 280, interactive = false, marker = null, revealIcon = null, onPlace = null } = config;
   const minVal = quadrant1 ? 0 : -range;
@@ -220,6 +230,6 @@ export function renderTreasureMap(containerEl, config) {
       .text(revealIcon.icon);
   }
 
-  containerEl.appendChild(svg.node());
-  return svg.node();
+  containerEl.appendChild(svg.node()!);
+  return svg.node()!;
 }

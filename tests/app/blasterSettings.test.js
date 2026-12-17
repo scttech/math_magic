@@ -1,4 +1,4 @@
-import { getBubbleCount, setBubbleCount, MIN_BUBBLE_COUNT, MAX_BUBBLE_COUNT, DEFAULT_BUBBLE_COUNT } from '../../js/app/blasterSettings.js';
+import { getBubbleCount, setBubbleCount, MIN_BUBBLE_COUNT, MAX_BUBBLE_COUNT, DEFAULT_BUBBLE_COUNT } from '../../js/app/blasterSettings.ts';
 
 QUnit.module('app/blasterSettings', (hooks) => {
   hooks.beforeEach(() => localStorage.clear());

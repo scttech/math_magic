@@ -4,14 +4,16 @@
 // fact-fluency drills (addition/subtraction/division) so adding one doesn't
 // mean copying ~150 lines of event wiring again. Only setup validation,
 // problem generation, and how a question is displayed differ between skills.
-import { renderNav } from './nav.js';
+import type { ElementCache, ProblemResult } from '../core/types.ts';
+import type { Rng } from '../core/rng.ts';
+import { renderNav } from './nav.ts';
 import { createRng, randomSeed } from '../core/rng.ts';
-import { getActiveProfileId } from '../core/profileStore.js';
-import { recordQuizAttempt } from '../core/progressStore.js';
-import { playCorrectSound, playIncorrectSound, animateFeedback } from './feedbackFx.js';
-import { pickCelebrationForAccuracy, showCelebration } from './celebrations.js';
+import { getActiveProfileId } from '../core/profileStore.ts';
+import { recordQuizAttempt } from '../core/progressStore.ts';
+import { playCorrectSound, playIncorrectSound, animateFeedback } from './feedbackFx.ts';
+import { pickCelebrationForAccuracy, showCelebration } from './celebrations.ts';
 
-const KEY_TO_INDEX = { 1: 0, 2: 1, 3: 2, 4: 3 };
+const KEY_TO_INDEX: Record<string, number> = { 1: 0, 2: 1, 3: 2, 4: 3 };
 
 const BLITZ_SECONDS = 60;
 // A large pre-generated pool rather than true lazy generation — simpler, and
@@ -36,12 +38,48 @@ const BLITZ_PROBLEM_BUFFER = 300;
  * @param {(problem: Object) => string} config.notCorrectText - feedback shown on a wrong answer.
  * @param {number} [config.answerPauseMs]
  */
-export function initSkillRunner(config) {
+/** A multiple-choice problem from a skill module's generateProblem(); skills attach their own fields (a, b, shapeId, ...). */
+export interface SkillProblem {
+  promptText: string;
+  answerDisplay: string;
+  choices: string[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  [field: string]: any;
+}
+
+export interface SkillRunnerConfig {
+  elementIds: Record<string, string>;
+  navPage: string;
+  generatorId: string;
+  topics: string[];
+  validateSetup: (els: ElementCache) => { error?: string; label?: string; args?: unknown[] };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  generateProblem: (rng: Rng, ...args: any[]) => SkillProblem;
+  renderPrompt: (container: HTMLElement, problem: SkillProblem) => void;
+  notCorrectText: (problem: SkillProblem) => string;
+  answerPauseMs?: number;
+}
+
+interface SkillRunState {
+  label: string;
+  problems: Array<SkillProblem & { seed: number }>;
+  currentIndex: number;
+  results: ProblemResult[];
+  startedAt: string;
+  questionStartedAt: number;
+  locked: boolean;
+  /** Seconds left in a Blitz run; unused (0) otherwise. */
+  timeRemaining: number;
+}
+
+export function initSkillRunner(config: SkillRunnerConfig) {
   const { elementIds, navPage, generatorId, topics, validateSetup, generateProblem, renderPrompt, notCorrectText, answerPauseMs = 800 } = config;
 
-  const els = {};
-  let state = null;
-  let blitzIntervalId = null;
+  const els: ElementCache = {};
+  let state: SkillRunState | null = null;
+  /** The run in progress; only called from handlers that exist while a run is active. */
+  const st = () => state as SkillRunState;
+  let blitzIntervalId: ReturnType<typeof setInterval> | null = null;
 
   function cacheElements() {
     for (const [key, id] of Object.entries(elementIds)) {
@@ -57,15 +95,15 @@ export function initSkillRunner(config) {
   }
 
   function updateTimerText() {
-    if (els.timerText) els.timerText.textContent = `⏱ ${state.timeRemaining}s left`;
+    if (els.timerText) els.timerText.textContent = `⏱ ${st().timeRemaining}s left`;
   }
 
   function startBlitzTimer() {
     updateTimerText();
     blitzIntervalId = setInterval(() => {
-      state.timeRemaining -= 1;
+      st().timeRemaining -= 1;
       updateTimerText();
-      if (state.timeRemaining <= 0) showResults();
+      if (st().timeRemaining <= 0) showResults();
     }, 1000);
   }
 
@@ -85,19 +123,19 @@ export function initSkillRunner(config) {
     for (let i = 0; i < count; i++) {
       const seed = baseSeed + i;
       const rng = createRng(seed);
-      problems.push({ ...generateProblem(rng, ...setup.args), seed });
+      problems.push({ ...generateProblem(rng, ...(setup.args as unknown[])), seed });
     }
 
     clearBlitzTimer();
     state = {
-      label: setup.label,
+      label: setup.label as string,
       problems,
       currentIndex: 0,
       results: [],
       startedAt: new Date().toISOString(),
       questionStartedAt: 0,
       locked: false,
-      timeRemaining: isBlitz ? BLITZ_SECONDS : null,
+      timeRemaining: isBlitz ? BLITZ_SECONDS : 0,
     };
 
     if (els.timerText) els.timerText.hidden = !isBlitz;
@@ -110,15 +148,15 @@ export function initSkillRunner(config) {
   }
 
   function renderQuestion() {
-    const problem = state.problems[state.currentIndex];
-    els.progressText.textContent = `Question ${state.currentIndex + 1} of ${state.problems.length}`;
+    const problem = st().problems[st().currentIndex];
+    els.progressText.textContent = `Question ${st().currentIndex + 1} of ${st().problems.length}`;
     renderPrompt(els.promptContainer, problem);
     els.feedback.hidden = true;
     els.feedback.className = 'feedback';
-    state.locked = false;
+    st().locked = false;
 
     els.choices.innerHTML = '';
-    problem.choices.forEach((choice, index) => {
+    problem.choices.forEach((choice, index: number) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'choice-btn';
@@ -133,20 +171,20 @@ export function initSkillRunner(config) {
       els.choices.appendChild(btn);
     });
 
-    state.questionStartedAt = Date.now();
+    st().questionStartedAt = Date.now();
   }
 
-  function selectAnswer(index) {
-    if (!state || state.locked || els.activeSection.hidden) return;
-    const problem = state.problems[state.currentIndex];
+  function selectAnswer(index: number) {
+    if (!state || st().locked || els.activeSection.hidden) return;
+    const problem = st().problems[st().currentIndex];
     if (index < 0 || index >= problem.choices.length) return;
 
-    state.locked = true;
+    st().locked = true;
     const chosen = problem.choices[index];
     const isCorrect = chosen === problem.answerDisplay;
-    const timeMs = Date.now() - state.questionStartedAt;
+    const timeMs = Date.now() - st().questionStartedAt;
 
-    state.results.push({
+    st().results.push({
       generatorId,
       difficulty: null,
       seed: problem.seed,
@@ -158,8 +196,8 @@ export function initSkillRunner(config) {
       choices: problem.choices,
     });
 
-    const buttons = Array.from(els.choices.querySelectorAll('.choice-btn'));
-    let chosenBtn = null;
+    const buttons = Array.from((els.choices as HTMLElement).querySelectorAll<HTMLButtonElement>('.choice-btn'));
+    let chosenBtn: HTMLElement | null = null;
     for (const btn of buttons) {
       btn.disabled = true;
       if (btn.dataset.index === String(index)) {
@@ -176,7 +214,7 @@ export function initSkillRunner(config) {
 
     if (isCorrect) playCorrectSound();
     else playIncorrectSound();
-    animateFeedback(chosenBtn, isCorrect);
+    animateFeedback(chosenBtn as HTMLElement, isCorrect);
     animateFeedback(els.feedback, isCorrect);
 
     setTimeout(advance, answerPauseMs);
@@ -188,8 +226,8 @@ export function initSkillRunner(config) {
     // pending — when that stray call lands, results are already showing, so
     // just ignore it rather than resurrecting a new question behind the scenes.
     if (!state || !els.resultsSection.hidden) return;
-    state.currentIndex += 1;
-    if (state.currentIndex < state.problems.length) {
+    st().currentIndex += 1;
+    if (st().currentIndex < st().problems.length) {
       renderQuestion();
     } else {
       showResults();
@@ -201,18 +239,18 @@ export function initSkillRunner(config) {
     els.activeSection.hidden = true;
     els.resultsSection.hidden = false;
 
-    recordQuizAttempt(getActiveProfileId(), {
+    recordQuizAttempt(getActiveProfileId() as string, {
       type: 'skill',
       grade: null,
       topics,
-      difficulty: state.label,
-      startedAt: state.startedAt,
+      difficulty: st().label,
+      startedAt: st().startedAt,
       completedAt: new Date().toISOString(),
-      problems: state.results,
+      problems: st().results,
     });
 
-    const total = state.results.length;
-    const correct = state.results.filter((r) => r.correct).length;
+    const total = st().results.length;
+    const correct = st().results.filter((r) => r.correct).length;
     const percent = total === 0 ? 0 : Math.round((correct / total) * 100);
     els.scoreSummary.textContent = `You got ${correct} out of ${total} correct (${percent}%).`;
     showCelebration(els.celebrationImage, pickCelebrationForAccuracy(total === 0 ? 0 : correct / total));
@@ -226,13 +264,13 @@ export function initSkillRunner(config) {
     els.setupSection.hidden = false;
   }
 
-  function handleChoiceClick(event) {
-    const btn = event.target.closest('.choice-btn');
+  function handleChoiceClick(event: Event) {
+    const btn = (event.target as HTMLElement).closest<HTMLElement>('.choice-btn');
     if (!btn) return;
     selectAnswer(Number(btn.dataset.index));
   }
 
-  function handleKeydown(event) {
+  function handleKeydown(event: KeyboardEvent) {
     if (els.activeSection.hidden) return;
     const index = KEY_TO_INDEX[event.key];
     if (index === undefined) return;

@@ -2,18 +2,19 @@
 // key per profile. Reads always run the document through migrate() so a
 // schema bump is applied transparently, even to data written by an older
 // version of the site.
-import { migrate, CURRENT_SCHEMA_VERSION } from './schemaMigrations.js';
-import { generateId } from './id.js';
+import type { Attempt, ProgressDoc, WorksheetRecord } from './types.ts';
+import { migrate, CURRENT_SCHEMA_VERSION } from './schemaMigrations.ts';
+import { generateId } from './id.ts';
 
-function progressKey(profileId) {
+function progressKey(profileId: string) {
   return `mathmagic.progress.${profileId}`;
 }
 
-function emptyDoc() {
+function emptyDoc(): ProgressDoc {
   return { schemaVersion: CURRENT_SCHEMA_VERSION, attempts: [], worksheets: [], lessons: {}, resolvedMistakes: {}, loginDates: [] };
 }
 
-export function getProgress(profileId) {
+export function getProgress(profileId: string): ProgressDoc {
   try {
     const raw = localStorage.getItem(progressKey(profileId));
     if (!raw) return emptyDoc();
@@ -23,7 +24,7 @@ export function getProgress(profileId) {
   }
 }
 
-export function setProgress(profileId, doc) {
+export function setProgress(profileId: string, doc: Partial<ProgressDoc>) {
   const migrated = migrate(doc);
   localStorage.setItem(progressKey(profileId), JSON.stringify(migrated));
   return migrated;
@@ -33,17 +34,17 @@ export function setProgress(profileId, doc) {
 // `opponentName`, `score`/`opponentScore`) pass straight through, so a new
 // attempt type can carry its own data without this function growing another
 // named parameter every time.
-export function recordQuizAttempt(profileId, { type = 'quiz', ...fields }) {
+export function recordQuizAttempt(profileId: string, { type = 'quiz', ...fields }: Partial<Attempt>) {
   const doc = getProgress(profileId);
-  const attempt = { attemptId: generateId('atmp'), type, ...fields };
+  const attempt: Attempt = { attemptId: generateId('atmp'), type, problems: [], ...fields };
   doc.attempts.push(attempt);
   setProgress(profileId, doc);
   return attempt;
 }
 
-export function recordWorksheetGenerated(profileId, { grade, topics, difficulty, problemCount, seed, createdAt }) {
+export function recordWorksheetGenerated(profileId: string, { grade, topics, difficulty, problemCount, seed, createdAt }: Omit<WorksheetRecord, 'worksheetId' | 'createdAt'> & { createdAt?: string }) {
   const doc = getProgress(profileId);
-  const worksheet = {
+  const worksheet: WorksheetRecord = {
     worksheetId: generateId('wksh'),
     createdAt: createdAt || new Date().toISOString(),
     grade,
@@ -57,6 +58,6 @@ export function recordWorksheetGenerated(profileId, { grade, topics, difficulty,
   return worksheet;
 }
 
-export function resetProgress(profileId) {
+export function resetProgress(profileId: string) {
   localStorage.removeItem(progressKey(profileId));
 }

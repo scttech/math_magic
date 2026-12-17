@@ -1,11 +1,12 @@
-// Every page's nav includes this, so importing init.js here guarantees the
+// Every page's nav includes this, so importing init.ts here guarantees the
 // content registry and active profile are bootstrapped even on pages that
 // forget to import it directly.
-import '../app/init.js';
-import { getActiveProfile } from '../core/profileStore.js';
-import { avatarIconUrl } from './avatars.js';
-import { mountCalculator } from './calculator.js';
-import { mountGlossaryPopover } from './glossaryPopover.js';
+import type { Profile } from '../core/types.ts';
+import '../app/init.ts';
+import { getActiveProfile } from '../core/profileStore.ts';
+import { avatarIconUrl } from './avatars.ts';
+import { mountCalculator } from './calculator.ts';
+import { mountGlossaryPopover } from './glossaryPopover.ts';
 
 const LINKS = [
   { href: 'index.html', label: 'Home' },
@@ -24,29 +25,29 @@ const LINKS = [
 // both, so hrefs are resolved relative to wherever it's currently mounted.
 const inPagesDir = /\/pages\//.test(location.pathname);
 
-function resolveHref(href) {
+function resolveHref(href: string) {
   if (href === 'index.html') return inPagesDir ? '../index.html' : href;
   return inPagesDir ? href : `pages/${href}`;
 }
 
-function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function escapeHtml(str: string) {
+  return str.replace(/[&<>"']/g, (c: string) => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]);
 }
 
-function navLinksHtml(activeHref) {
+function navLinksHtml(activeHref: string) {
   return LINKS.map((link) => {
     const isActive = link.href === activeHref;
     return `<li><a href="${resolveHref(link.href)}"${isActive ? ' class="active" aria-current="page"' : ''}>${link.label}</a></li>`;
   }).join('');
 }
 
-function profileHtml(profile) {
+function profileHtml(profile: Profile | null) {
   if (!profile) return '';
   const avatar = profile.avatarIcon ? `<img class="avatar-thumb" src="${avatarIconUrl(profile.avatarIcon)}" alt="" />` : '\u{1F464} ';
   return `<a href="${resolveHref('profiles.html')}" class="nav-profile">${avatar}${escapeHtml(profile.name)}</a>`;
 }
 
-export function renderNav(activeHref) {
+export function renderNav(activeHref: string) {
   mountCalculator();
   mountGlossaryPopover();
 

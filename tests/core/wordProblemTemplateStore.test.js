@@ -1,4 +1,4 @@
-import { addUserTemplate, listUserTemplates, listUserTemplatesForPattern, deleteUserTemplate } from '../../js/core/wordProblemTemplateStore.js';
+import { addUserTemplate, listUserTemplates, listUserTemplatesForPattern, deleteUserTemplate } from '../../js/core/wordProblemTemplateStore.ts';
 
 const VALID_TEXT =
   '<person> has <mixed_number:start> pounds of <food> at home, then buys an additional <mixed_number:gained> pounds at the store. <person> consumes <mixed_number:consumed> pounds of <food> over the week. How many pounds of <food> does <person> have left?';

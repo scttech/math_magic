@@ -1,6 +1,6 @@
 import { createRng } from '../../js/core/rng.ts';
-import { SHAPES, generateProblem } from '../../js/skills/shapeIdentification.js';
-import { SHAPE_IDS, renderShape } from '../../js/skills/shapeRenderer.js';
+import { SHAPES, generateProblem } from '../../js/skills/shapeIdentification.ts';
+import { SHAPE_IDS, renderShape } from '../../js/skills/shapeRenderer.ts';
 
 QUnit.module('skills/shapeIdentification', () => {
   QUnit.test('every drawable shape has exactly one SHAPES entry, with a readable name and a 2D/3D category', (assert) => {

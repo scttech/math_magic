@@ -1,4 +1,4 @@
-import { migrate, CURRENT_SCHEMA_VERSION } from '../../js/core/schemaMigrations.js';
+import { migrate, CURRENT_SCHEMA_VERSION } from '../../js/core/schemaMigrations.ts';
 
 QUnit.module('core/schemaMigrations', () => {
   QUnit.test('migrate(undefined) returns a well-formed empty document', (assert) => {

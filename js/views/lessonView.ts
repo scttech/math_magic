@@ -1,43 +1,45 @@
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
-import { getLessonById } from '../core/lessons.js';
+import type { ElementCache } from '../core/types.ts';
+import type { Lesson } from '../core/discreteLessons.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
+import { getLessonById } from '../core/lessons.ts';
 import { getById } from '../core/registry.ts';
 import { createRng, randomSeed } from '../core/rng.ts';
-import { linkifyGlossaryTerms, escapeHtml } from '../app/glossary.js';
-import { topicLabel } from '../app/topicLabels.js';
-import { getActiveProfileId } from '../core/profileStore.js';
-import { recordCheckpointCorrect } from '../core/lessonProgress.js';
-import { renderVisual } from '../charts/renderVisual.js';
+import { linkifyGlossaryTerms, escapeHtml } from '../app/glossary.ts';
+import { topicLabel } from '../app/topicLabels.ts';
+import { getActiveProfileId } from '../core/profileStore.ts';
+import { recordCheckpointCorrect } from '../core/lessonProgress.ts';
+import { renderVisual } from '../charts/renderVisual.ts';
 import { mountGraphSandbox } from '../simulations/graphSandbox.ts';
 import { mountAutomatonStepper } from '../simulations/automatonStepper.ts';
 import { mountModularExplorer } from '../simulations/modularExplorer.ts';
 import { mountCircuitExplorer } from '../simulations/circuitExplorer.ts';
 import { mountFlowExplorer } from '../simulations/flowExplorer.ts';
-import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.js';
-import { pickGoodCelebration, showCelebration } from '../app/celebrations.js';
+import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.ts';
+import { pickGoodCelebration, showCelebration } from '../app/celebrations.ts';
 
 const CHECKPOINT_GRID_SIZE = 300;
 
-const els = {};
+const els: ElementCache = {};
 
 function cacheElements() {
-  els.backLink = document.getElementById('lesson-back-link');
-  els.title = document.getElementById('lesson-title');
-  els.summary = document.getElementById('lesson-summary');
-  els.blocksContainer = document.getElementById('lesson-blocks');
-  els.notFound = document.getElementById('lesson-not-found');
-  els.printBtn = document.getElementById('print-lesson-btn');
+  els.backLink = document.getElementById('lesson-back-link') as any;
+  els.title = document.getElementById('lesson-title') as any;
+  els.summary = document.getElementById('lesson-summary') as any;
+  els.blocksContainer = document.getElementById('lesson-blocks') as any;
+  els.notFound = document.getElementById('lesson-not-found') as any;
+  els.printBtn = document.getElementById('print-lesson-btn') as any;
 }
 
 // A body entry is normally one paragraph. If it has several lines, the lines
 // that start with "- " become a bullet list, and any other lines are
 // paragraphs: "Lead-in:\n- first\n- second" is a lead-in plus two bullets.
-function renderBodyEntry(entry) {
+function renderBodyEntry(entry: any) {
   const parts = [];
-  let items = [];
+  let items: any = [];
   const flush = () => {
     if (items.length) {
-      const lis = items.map((item) => '<li>' + linkifyGlossaryTerms(item) + '</li>').join('');
+      const lis = items.map((item: any) => '<li>' + linkifyGlossaryTerms(item) + '</li>').join('');
       parts.push('<ul>' + lis + '</ul>');
     }
     items = [];
@@ -53,25 +55,25 @@ function renderBodyEntry(entry) {
   return parts.join('');
 }
 
-function renderTextBlock(block) {
+function renderTextBlock(block: any) {
   const section = document.createElement('section');
   section.className = 'lesson-block lesson-text';
   section.innerHTML = `<h2>${escapeHtml(block.heading)}</h2>${block.body.map(renderBodyEntry).join('')}`;
   return section;
 }
 
-function renderExampleBlock(block) {
+function renderExampleBlock(block: any) {
   const section = document.createElement('section');
   section.className = 'lesson-block lesson-example';
   section.innerHTML = `
     <h3>${escapeHtml(block.heading)}</h3>
     <p class="lesson-example-prompt">${escapeHtml(block.prompt)}</p>
-    <ol>${block.steps.map((step) => `<li>${linkifyGlossaryTerms(step)}</li>`).join('')}</ol>
+    <ol>${block.steps.map((step: any) => `<li>${linkifyGlossaryTerms(step)}</li>`).join('')}</ol>
     <p class="lesson-example-answer">Answer: ${escapeHtml(block.answerDisplay)}</p>`;
   return section;
 }
 
-function renderCheckpointBlock(lesson, block, blockIndex, onCorrect) {
+function renderCheckpointBlock(lesson: Lesson, block: any, blockIndex: any, onCorrect: any) {
   const section = document.createElement('section');
   section.className = 'lesson-block lesson-checkpoint card';
   section.innerHTML = `
@@ -91,19 +93,19 @@ function renderCheckpointBlock(lesson, block, blockIndex, onCorrect) {
     <button type="button" class="btn secondary checkpoint-retry-btn" hidden>Try Another</button>`;
 
   const generatorModule = getById(lesson.generatorId);
-  const promptEl = section.querySelector('.checkpoint-prompt');
-  const gridContainer = section.querySelector('.checkpoint-grid-container');
-  const form = section.querySelector('.checkpoint-form');
-  const answerRow = section.querySelector('.checkpoint-answer-row');
-  const input = section.querySelector('.checkpoint-input');
-  const submitBtn = form.querySelector('button[type="submit"]');
-  const feedbackEl = section.querySelector('.checkpoint-feedback');
-  const explainBtn = section.querySelector('.checkpoint-explain-btn');
-  const explanationEl = section.querySelector('.checkpoint-explanation');
-  const retryBtn = section.querySelector('.checkpoint-retry-btn');
+  const promptEl = section.querySelector('.checkpoint-prompt') as any;
+  const gridContainer = section.querySelector('.checkpoint-grid-container') as any;
+  const form = section.querySelector('.checkpoint-form') as any;
+  const answerRow = section.querySelector('.checkpoint-answer-row') as any;
+  const input = section.querySelector('.checkpoint-input') as any;
+  const submitBtn = form.querySelector('button[type="submit"]') as any;
+  const feedbackEl = section.querySelector('.checkpoint-feedback') as any;
+  const explainBtn = section.querySelector('.checkpoint-explain-btn') as any;
+  const explanationEl = section.querySelector('.checkpoint-explanation') as any;
+  const retryBtn = section.querySelector('.checkpoint-retry-btn') as any;
 
-  let currentProblem = null;
-  let placedMarker = null;
+  let currentProblem: any = null;
+  let placedMarker: any = null;
 
   function renderInteractiveGrid() {
     renderVisual(gridContainer, {
@@ -111,7 +113,7 @@ function renderCheckpointBlock(lesson, block, blockIndex, onCorrect) {
       ...currentProblem.visual,
       interactive: true,
       marker: placedMarker,
-      onPlace: (x, y) => {
+      onPlace: (x: number, y: number) => {
         placedMarker = { x, y };
         submitBtn.disabled = false;
         renderInteractiveGrid();
@@ -120,7 +122,7 @@ function renderCheckpointBlock(lesson, block, blockIndex, onCorrect) {
   }
 
   function newProblem() {
-    currentProblem = generatorModule.generate({ difficulty: block.difficulty, rng: createRng(randomSeed()) });
+    currentProblem = generatorModule!.generate({ difficulty: block.difficulty, rng: createRng(randomSeed()) });
     placedMarker = null;
     promptEl.innerHTML = linkifyGlossaryTerms(currentProblem.promptText);
 
@@ -153,14 +155,14 @@ function renderCheckpointBlock(lesson, block, blockIndex, onCorrect) {
     if (!currentProblem.visual || !currentProblem.visual.interactive) input.focus({ preventScroll: true });
   }
 
-  form.addEventListener('submit', (event) => {
+  form.addEventListener('submit', (event: Event) => {
     event.preventDefault();
     const isInteractive = currentProblem.visual && currentProblem.visual.interactive;
     const userInput = isInteractive ? (placedMarker ? `(${placedMarker.x}, ${placedMarker.y})` : '') : input.value.trim();
     if (!userInput) return;
     const isCorrect = currentProblem.checkAnswer(userInput);
     if (isCorrect) {
-      recordCheckpointCorrect(getActiveProfileId(), lesson.id, blockIndex);
+      recordCheckpointCorrect(getActiveProfileId()!, lesson.id, blockIndex);
       onCorrect();
     }
 
@@ -187,8 +189,8 @@ function renderCheckpointBlock(lesson, block, blockIndex, onCorrect) {
   });
 
   explainBtn.addEventListener('click', () => {
-    if (typeof generatorModule.explain !== 'function') return;
-    const { strategy, workedSteps, finalAnswerDisplay } = generatorModule.explain(currentProblem.meta);
+    if (typeof generatorModule!.explain !== 'function') return;
+    const { strategy, workedSteps, finalAnswerDisplay } = generatorModule!.explain!(currentProblem.meta)!;
     explanationEl.innerHTML = `
       <p><strong>Steps to solve:</strong></p>
       <ol>${strategy.map((s) => `<li>${linkifyGlossaryTerms(s)}</li>`).join('')}</ol>
@@ -205,11 +207,11 @@ function renderCheckpointBlock(lesson, block, blockIndex, onCorrect) {
   return section;
 }
 
-function renderSimulationBlock(simulation) {
+function renderSimulationBlock(simulation: any) {
   const section = document.createElement('section');
   section.className = 'lesson-block lesson-simulation card screen-only';
   section.innerHTML = `<h2>Try It: ${escapeHtml(simulation.heading)}</h2><p>${escapeHtml(simulation.caption)}</p><div class="gs-mount"></div>`;
-  const mount = section.querySelector('.gs-mount');
+  const mount = section.querySelector('.gs-mount') as any;
   if (simulation.kind === 'graph') mountGraphSandbox(mount, simulation.config);
   else if (simulation.kind === 'automaton') mountAutomatonStepper(mount, simulation.config);
   else if (simulation.kind === 'modular') mountModularExplorer(mount, simulation.config);
@@ -218,7 +220,7 @@ function renderSimulationBlock(simulation) {
   return section;
 }
 
-function renderLesson(lesson) {
+function renderLesson(lesson: Lesson) {
   els.backLink.href = `learn-topic.html?grade=${encodeURIComponent(lesson.grade)}&topic=${encodeURIComponent(lesson.topic)}`;
   els.title.textContent = lesson.title;
   els.summary.textContent = lesson.summary;
@@ -238,9 +240,9 @@ function renderLesson(lesson) {
     <h2>Ready to practice more?</h2>
     <p class="progress-text">Keep going with a full ${escapeHtml(topicLabel(lesson.topic))} quiz.</p>
     <a class="btn" href="quiz.html?grade=${encodeURIComponent(lesson.grade)}&topic=${encodeURIComponent(lesson.topic)}">Practice This Topic</a>`;
-  const ctaCelebrationImage = cta.querySelector('.celebration-image');
+  const ctaCelebrationImage = cta.querySelector('.celebration-image') as any;
 
-  function maybeCelebrate(blockIndex) {
+  function maybeCelebrate(blockIndex: any) {
     correctlyAnswered.add(blockIndex);
     if (ctaCelebrationImage.hidden && correctlyAnswered.size >= checkpointCount) {
       showCelebration(ctaCelebrationImage, pickGoodCelebration());
@@ -273,7 +275,7 @@ export function init() {
   els.printBtn.addEventListener('click', () => window.print());
 
   const params = new URLSearchParams(window.location.search);
-  const lesson = getLessonById(params.get('id'));
+  const lesson = getLessonById(params.get('id')!);
   if (!lesson) {
     showNotFound();
     return;

@@ -1,9 +1,11 @@
-import '../app/init.js';
-import { initSkillRunner } from '../app/skillRunner.js';
-import { parseNumberSpec } from '../skills/numberSpec.js';
-import { generateProblem, GENERATOR_ID, MIN_DENOMINATOR, MAX_DENOMINATOR } from '../skills/mixedNumbers.js';
+import '../app/init.ts';
+import type { ElementCache } from '../core/types.ts';
+import type { SkillProblem } from '../app/skillRunner.ts';
+import { initSkillRunner } from '../app/skillRunner.ts';
+import { parseNumberSpec } from '../skills/numberSpec.ts';
+import { generateProblem, GENERATOR_ID, MIN_DENOMINATOR, MAX_DENOMINATOR } from '../skills/mixedNumbers.ts';
 
-function validateSetup(els) {
+function validateSetup(els: ElementCache) {
   const denominators = parseNumberSpec(els.denominatorInput.value, MIN_DENOMINATOR, MAX_DENOMINATOR);
   if (!denominators) {
     return { error: `Enter a valid number or range for the denominator(s), e.g. "5" or "2-10" (${MIN_DENOMINATOR}-${MAX_DENOMINATOR} only).` };
@@ -11,7 +13,7 @@ function validateSetup(els) {
   return { label: els.denominatorInput.value.trim(), args: [denominators] };
 }
 
-function renderPrompt(container, problem) {
+function renderPrompt(container: HTMLElement, problem: SkillProblem) {
   container.textContent = problem.promptText;
 }
 

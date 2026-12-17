@@ -1,9 +1,9 @@
 import '../../../js/generators/grade5/index.ts';
 import { createRng } from '../../../js/core/rng.ts';
 import { generators } from '../../../js/generators/grade5/wordProblems.ts';
-import { addUserTemplate } from '../../../js/core/wordProblemTemplateStore.js';
-import { hasHelp, buildHelpUrl } from '../../../js/core/helpRegistry.js';
-import { getPatternById } from '../../../js/core/wordProblemPatterns.js';
+import { addUserTemplate } from '../../../js/core/wordProblemTemplateStore.ts';
+import { hasHelp, buildHelpUrl } from '../../../js/core/helpRegistry.ts';
+import { getPatternById } from '../../../js/core/wordProblemPatterns.ts';
 
 const wordProblemGenerator = generators[0];
 

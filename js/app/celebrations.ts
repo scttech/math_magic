@@ -24,7 +24,7 @@ const ENCOURAGEMENT_IMAGES = [
 export const MAZE_ESCAPED_IMAGE = new URL('../../assets/images/celebrations/maze-escaped.png', import.meta.url).href;
 export const GOOD_ACCURACY_THRESHOLD = 0.7;
 
-function randomFrom(pool) {
+function randomFrom(pool: string[]) {
   return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
 }
 
@@ -39,7 +39,7 @@ export function pickEncouragementCelebration() {
 }
 
 /** The usual case: pick a tier from an accuracy fraction in [0, 1]. */
-export function pickCelebrationForAccuracy(accuracy) {
+export function pickCelebrationForAccuracy(accuracy: number) {
   return accuracy >= GOOD_ACCURACY_THRESHOLD ? pickGoodCelebration() : pickEncouragementCelebration();
 }
 
@@ -48,12 +48,12 @@ export function pickCelebrationForAccuracy(accuracy) {
  * encouragement tier, a win or tie is treated as good — there's no accuracy
  * percentage to threshold against the way a quiz or skill drill has.
  */
-export function pickCelebrationForOutcome(outcome) {
+export function pickCelebrationForOutcome(outcome: string) {
   return outcome === 'loss' ? pickEncouragementCelebration() : pickGoodCelebration();
 }
 
 /** Shows `src` in `imgEl`, or hides it entirely if there's nothing to show. */
-export function showCelebration(imgEl, src) {
+export function showCelebration(imgEl: HTMLImageElement, src: string | null) {
   if (!imgEl) return;
   if (!src) {
     imgEl.hidden = true;

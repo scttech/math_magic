@@ -1,7 +1,7 @@
 // Generic machinery for word-problem templates: parsing <tag> placeholders out
 // of author-written text, validating a template against a pattern's required
 // roles, and rendering a template into a concrete problem. Grade/content-agnostic
-// on purpose — the grade-6 word problem patterns (js/core/wordProblemPatterns.js)
+// on purpose — the grade-6 word problem patterns (js/core/wordProblemPatterns.ts)
 // and the Settings template editor both build on this.
 //
 // Tag syntax: <type> or <type:name>.
@@ -16,28 +16,30 @@
 //     the author wrote in the tag itself (e.g. <random_number_2_to_12:quantity>).
 //     Use <mixed_number> for fraction-style quantities (pounds, etc.) and
 //     <amount> for decimal quantities like prices, where "$7 2/3" would be wrong.
+import type { Rng } from './rng.ts';
 import { randomInt, randomChoice } from './rng.ts';
+import type { PatternRole, PatternValues, WordProblemPattern } from './wordProblemPatterns.ts';
 import { reduceFraction, formatMixedNumber, roundTo } from './problemGenerator.ts';
 
 export const ENTITY_TYPES = ['person', 'food', 'object'];
 
 // Default <mixed_number> ranges by difficulty, matching the generosity of the
 // site's existing fraction generators (js/generators/grade6/fractionsDecimals.ts).
-const MIXED_NUMBER_RANGES = {
+const MIXED_NUMBER_RANGES: Record<string, { maxWhole: number; denominators: number[] }> = {
   easy: { maxWhole: 6, denominators: [2, 3, 4, 5, 6] },
   medium: { maxWhole: 9, denominators: [2, 3, 4, 5, 6, 8, 10] },
   hard: { maxWhole: 12, denominators: [2, 3, 4, 5, 6, 8, 9, 10, 12] },
 };
 
 // Default <amount> ranges by difficulty — a decimal value (e.g. a price), always to the cent.
-const AMOUNT_RANGES = {
+const AMOUNT_RANGES: Record<string, { min: number; max: number }> = {
   easy: { min: 1, max: 9 },
   medium: { min: 1, max: 20 },
   hard: { min: 1, max: 50 },
 };
 
 /** A random improper-fraction value (usable with formatMixedNumber) sized for the given difficulty. */
-export function generateMixedNumber(rng, difficulty) {
+export function generateMixedNumber(rng: Rng, difficulty: string) {
   const { maxWhole, denominators } = MIXED_NUMBER_RANGES[difficulty] || MIXED_NUMBER_RANGES.medium;
   const whole = randomInt(rng, 1, maxWhole);
   const den = randomChoice(rng, denominators);
@@ -46,7 +48,7 @@ export function generateMixedNumber(rng, difficulty) {
 }
 
 /** A random decimal value (2 places, e.g. a price) sized for the given difficulty. */
-export function generateAmount(rng, difficulty) {
+export function generateAmount(rng: Rng, difficulty: string) {
   const { min, max } = AMOUNT_RANGES[difficulty] || AMOUNT_RANGES.medium;
   const cents = randomInt(rng, min * 100, max * 100);
   return roundTo(cents / 100, 2);
@@ -55,9 +57,19 @@ export function generateAmount(rng, difficulty) {
 const TAG_RE = /<([^<>]+)>/g;
 
 /** Every <tag> occurrence in text, in order, with its parsed type/name/range. */
-export function parseTags(text) {
-  const results = [];
-  let match;
+export interface ParsedTag {
+  raw: string;
+  index: number;
+  base: string;
+  type: string;
+  name: string | null;
+  min: number | null;
+  max: number | null;
+}
+
+export function parseTags(text: string) {
+  const results: ParsedTag[] = [];
+  let match: RegExpExecArray | null;
   TAG_RE.lastIndex = 0;
   while ((match = TAG_RE.exec(text))) {
     const inner = match[1];
@@ -78,7 +90,7 @@ export function parseTags(text) {
   return results;
 }
 
-function roleTagText(role) {
+function roleTagText(role: PatternRole) {
   if (role.type === 'random_number') {
     const [min, max] = role.exampleRange || [1, 10];
     return `random_number_${min}_to_${max}:${role.name}`;
@@ -90,8 +102,8 @@ function roleTagText(role) {
  * Check template text for tag-syntax problems and, if a pattern is given,
  * confirm every role the pattern requires is present. Returns { valid, errors }.
  */
-export function validateTemplateText(text, pattern) {
-  const errors = [];
+export function validateTemplateText(text: string, pattern?: WordProblemPattern | null) {
+  const errors: string[] = [];
   const trimmed = (text || '').trim();
   if (trimmed.length < 10) {
     errors.push('Template text is too short.');
@@ -105,7 +117,7 @@ export function validateTemplateText(text, pattern) {
 
   for (const tag of tags) {
     if (tag.type === 'random_number') {
-      if (!Number.isInteger(tag.min) || !Number.isInteger(tag.max) || tag.min >= tag.max) {
+      if (tag.min === null || tag.max === null || !Number.isInteger(tag.min) || !Number.isInteger(tag.max) || tag.min >= tag.max) {
         errors.push(`Invalid tag <${tag.base}>: needs an increasing whole-number range, e.g. <random_number_1_to_10>.`);
       }
       if (!tag.name) {
@@ -145,10 +157,10 @@ export function validateTemplateText(text, pattern) {
  * back to a plain random pick from `wordLists`, for one-off callers like the
  * Settings template preview that have no batch to cycle across.
  */
-export function renderTemplate({ text, pattern, rng, difficulty, wordLists, wordCycle }) {
+export function renderTemplate({ text, pattern, rng, difficulty, wordLists, wordCycle }: { text: string; pattern: WordProblemPattern; rng: Rng; difficulty: string; wordLists: Record<string, string[]>; wordCycle?: { next(category: string): string } | null }) {
   const tags = parseTags(text);
-  const entityValues = {};
-  const rawValues = {};
+  const entityValues: Record<string, string> = {};
+  const rawValues: PatternValues = {};
 
   for (const tag of tags) {
     if (ENTITY_TYPES.includes(tag.type)) {
@@ -157,15 +169,15 @@ export function renderTemplate({ text, pattern, rng, difficulty, wordLists, word
         entityValues[key] = wordCycle ? wordCycle.next(tag.type) : randomChoice(rng, wordLists[tag.type]);
       }
     } else if (tag.type === 'mixed_number') {
-      if (!(tag.name in rawValues)) {
+      if (tag.name !== null && !(tag.name in rawValues)) {
         rawValues[tag.name] = generateMixedNumber(rng, difficulty);
       }
     } else if (tag.type === 'amount') {
-      if (!(tag.name in rawValues)) {
+      if (tag.name !== null && !(tag.name in rawValues)) {
         rawValues[tag.name] = generateAmount(rng, difficulty);
       }
     } else if (tag.type === 'random_number') {
-      if (!(tag.name in rawValues)) {
+      if (tag.name !== null && tag.min !== null && tag.max !== null && !(tag.name in rawValues)) {
         rawValues[tag.name] = randomInt(rng, tag.min, tag.max);
       }
     }
@@ -181,11 +193,11 @@ export function renderTemplate({ text, pattern, rng, difficulty, wordLists, word
     if (ENTITY_TYPES.includes(tag.type)) {
       promptText += entityValues[`${tag.type}:${tag.name || 'default'}`];
     } else if (tag.type === 'mixed_number') {
-      promptText += formatMixedNumber(values[tag.name]);
+      promptText += formatMixedNumber(values[tag.name as string]);
     } else if (tag.type === 'amount') {
-      promptText += Number(values[tag.name]).toFixed(2);
+      promptText += Number(values[tag.name as string]).toFixed(2);
     } else if (tag.type === 'random_number') {
-      promptText += String(values[tag.name]);
+      promptText += String(values[tag.name as string]);
     } else {
       promptText += tag.raw;
     }

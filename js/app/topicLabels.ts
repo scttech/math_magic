@@ -1,7 +1,7 @@
 // Human-readable topic names, shared by the Quiz and Worksheet Builder UIs.
 // The registry only knows topic *keys* (e.g. "fractionsDecimals"); this is
 // the one place that maps a key to display text.
-export const TOPIC_LABELS = {
+export const TOPIC_LABELS: Record<string, string> = {
   placeValueDecimals: 'Place Value & Decimals',
   multiDigitArithmetic: 'Multi-Digit Arithmetic',
   orderOfOperations: 'Order of Operations & Patterns',
@@ -11,7 +11,6 @@ export const TOPIC_LABELS = {
   fractionsDecimals: 'Fractions & Decimals',
   ratiosProportions: 'Ratios & Proportions',
   negativeNumbers: 'Negative Numbers',
-  numberTheory: 'Long Division & Number Theory',
   expressionsEquations: 'Expressions & Equations',
   areaSurfaceVolume: 'Area, Surface Area & Volume',
   statistics: 'Statistics',
@@ -48,15 +47,15 @@ export const TOPIC_LABELS = {
 };
 
 // The registry's "grade" key is either a grade number or a college-level course.
-export const COURSE_LABELS = {
+export const COURSE_LABELS: Record<string, string> = {
   discrete: 'Discrete Mathematics',
 };
 
 /** Display name for a registry grade key: "Grade 6", or the course name such as "Discrete Mathematics". */
-export function gradeLabel(gradeKey) {
+export function gradeLabel(gradeKey: string) {
   return COURSE_LABELS[gradeKey] || `Grade ${gradeKey}`;
 }
 
-export function topicLabel(topicKey) {
+export function topicLabel(topicKey: string) {
   return TOPIC_LABELS[topicKey] || topicKey;
 }

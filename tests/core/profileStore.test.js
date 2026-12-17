@@ -9,8 +9,8 @@ import {
   getActiveProfileId,
   setActiveProfileId,
   getActiveProfile,
-} from '../../js/core/profileStore.js';
-import { recordQuizAttempt, getProgress } from '../../js/core/progressStore.js';
+} from '../../js/core/profileStore.ts';
+import { recordQuizAttempt, getProgress } from '../../js/core/progressStore.ts';
 
 QUnit.module('core/profileStore', (hooks) => {
   hooks.beforeEach(() => localStorage.clear());

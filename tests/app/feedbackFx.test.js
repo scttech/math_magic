@@ -1,4 +1,4 @@
-import { isSoundEnabled, setSoundEnabled } from '../../js/app/feedbackFx.js';
+import { isSoundEnabled, setSoundEnabled } from '../../js/app/feedbackFx.ts';
 
 QUnit.module('app/feedbackFx', (hooks) => {
   hooks.beforeEach(() => localStorage.clear());

@@ -1,9 +1,11 @@
-import '../app/init.js';
-import { initSkillRunner } from '../app/skillRunner.js';
-import { parseNumberSpec } from '../skills/numberSpec.js';
-import { generateProblem, GENERATOR_ID, MIN_DENOMINATOR, MAX_DENOMINATOR, isReducible } from '../skills/fractionSimplification.js';
+import '../app/init.ts';
+import type { ElementCache } from '../core/types.ts';
+import type { SkillProblem } from '../app/skillRunner.ts';
+import { initSkillRunner } from '../app/skillRunner.ts';
+import { parseNumberSpec } from '../skills/numberSpec.ts';
+import { generateProblem, GENERATOR_ID, MIN_DENOMINATOR, MAX_DENOMINATOR, isReducible } from '../skills/fractionSimplification.ts';
 
-function validateSetup(els) {
+function validateSetup(els: ElementCache) {
   const parsed = parseNumberSpec(els.denominatorInput.value, MIN_DENOMINATOR, MAX_DENOMINATOR);
   const denominators = parsed ? parsed.filter(isReducible) : null;
   if (!denominators || denominators.length === 0) {
@@ -12,7 +14,7 @@ function validateSetup(els) {
   return { label: els.denominatorInput.value.trim(), args: [denominators] };
 }
 
-function renderPrompt(container, problem) {
+function renderPrompt(container: HTMLElement, problem: SkillProblem) {
   container.textContent = `${problem.promptText} = ?`;
 }
 

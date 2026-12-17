@@ -1,14 +1,15 @@
 // Grade-agnostic addition-fact drill — same architecture as
-// multiplicationTables.js (multiple choice, outside the grade/topic registry).
+// multiplicationTables.ts (multiple choice, outside the grade/topic registry).
+import type { Rng } from '../core/rng.ts';
 import { randomChoice } from '../core/rng.ts';
-import { buildChoiceSet } from './numericChoices.js';
+import { buildChoiceSet } from './numericChoices.ts';
 
 export const GENERATOR_ID = 'skills.additionFacts';
 export const MIN_VALUE = 0;
 export const MAX_VALUE = 50;
 
 /** One multiple-choice addition problem: an addend from each pool, plus 3 plausible wrong answers. */
-export function generateProblem(rng, addendsA, addendsB) {
+export function generateProblem(rng: Rng, addendsA: number[], addendsB: number[]) {
   const a = randomChoice(rng, addendsA);
   const b = randomChoice(rng, addendsB);
   const correct = a + b;

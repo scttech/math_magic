@@ -1,7 +1,7 @@
 // Math Blaster: a canvas arcade game reusing the exact same generator
 // contract the skill drills use. Each topic's own choices array (already
 // shuffled, already exactly one correct answer) becomes the falling
-// asteroids; if the Settings bubble-count is set above 4, blasterEngine.js's
+// asteroids; if the Settings bubble-count is set above 4, blasterEngine.ts's
 // buildBubbleChoices() tops it up with more distractors harvested from
 // further calls to the same generator, rather than a second "plausible wrong
 // answer" scheme living here. Each topic's renderPrompt draws into the
@@ -9,34 +9,45 @@
 // topics, or the existing SVG shape renderer for shapeIdentification ("Shape
 // Catch": name the falling asteroid that matches the shape shown, reusing
 // shapeIdentification's own choices array of names).
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
+import type { ElementCache, ProblemResult } from '../core/types.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed } from '../core/rng.ts';
-import { getActiveProfileId } from '../core/profileStore.js';
-import { recordQuizAttempt } from '../core/progressStore.js';
-import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.js';
-import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.js';
-import { createBlasterGame, buildBubbleChoices } from '../game/blasterEngine.js';
-import { getBubbleCount } from '../app/blasterSettings.js';
-import { makeDiscreteGameTopics } from '../game/discreteTopics.js';
-import { parseNumberSpec } from '../skills/numberSpec.js';
-import { renderShape } from '../skills/shapeRenderer.js';
-import { generateProblem as generateAddition, GENERATOR_ID as ADD_ID, MIN_VALUE as ADD_MIN, MAX_VALUE as ADD_MAX } from '../skills/additionFacts.js';
-import { generateProblem as generateSubtraction, GENERATOR_ID as SUB_ID, MIN_VALUE as SUB_MIN, MAX_VALUE as SUB_MAX } from '../skills/subtractionFacts.js';
-import { generateProblem as generateDivision, GENERATOR_ID as DIV_ID, MIN_DIVISOR, MAX_DIVISOR, MIN_QUOTIENT, MAX_QUOTIENT } from '../skills/divisionFacts.js';
-import { generateProblem as generateMultiplication, GENERATOR_ID as MULT_ID, parseFactorSpec } from '../skills/multiplicationTables.js';
-import { generateProblem as generateFractionSimplification, GENERATOR_ID as FRAC_ID, isReducible, MIN_DENOMINATOR as FRAC_MIN, MAX_DENOMINATOR as FRAC_MAX } from '../skills/fractionSimplification.js';
-import { generateProblem as generateMixedNumbers, GENERATOR_ID as MIXED_ID, MIN_DENOMINATOR as MIXED_MIN, MAX_DENOMINATOR as MIXED_MAX } from '../skills/mixedNumbers.js';
-import { generateProblem as generateShapeIdentification, GENERATOR_ID as SHAPE_ID } from '../skills/shapeIdentification.js';
+import { getActiveProfileId } from '../core/profileStore.ts';
+import { recordQuizAttempt } from '../core/progressStore.ts';
+import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.ts';
+import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.ts';
+import { createBlasterGame, buildBubbleChoices } from '../game/blasterEngine.ts';
+import { getBubbleCount } from '../app/blasterSettings.ts';
+import { makeDiscreteGameTopics } from '../game/discreteTopics.ts';
+import { parseNumberSpec } from '../skills/numberSpec.ts';
+import { renderShape } from '../skills/shapeRenderer.ts';
+import { generateProblem as generateAddition, GENERATOR_ID as ADD_ID, MIN_VALUE as ADD_MIN, MAX_VALUE as ADD_MAX } from '../skills/additionFacts.ts';
+import { generateProblem as generateSubtraction, GENERATOR_ID as SUB_ID, MIN_VALUE as SUB_MIN, MAX_VALUE as SUB_MAX } from '../skills/subtractionFacts.ts';
+import { generateProblem as generateDivision, GENERATOR_ID as DIV_ID, MIN_DIVISOR, MAX_DIVISOR, MIN_QUOTIENT, MAX_QUOTIENT } from '../skills/divisionFacts.ts';
+import { generateProblem as generateMultiplication, GENERATOR_ID as MULT_ID, parseFactorSpec } from '../skills/multiplicationTables.ts';
+import { generateProblem as generateFractionSimplification, GENERATOR_ID as FRAC_ID, isReducible, MIN_DENOMINATOR as FRAC_MIN, MAX_DENOMINATOR as FRAC_MAX } from '../skills/fractionSimplification.ts';
+import { generateProblem as generateMixedNumbers, GENERATOR_ID as MIXED_ID, MIN_DENOMINATOR as MIXED_MIN, MAX_DENOMINATOR as MIXED_MAX } from '../skills/mixedNumbers.ts';
+import { generateProblem as generateShapeIdentification, GENERATOR_ID as SHAPE_ID } from '../skills/shapeIdentification.ts';
 
-function textPrompt(suffix) {
-  return (container, p) => {
+function textPrompt(suffix?: string) {
+  return (container: HTMLElement, p: { promptText: string }) => {
     container.className = 'equation-display';
     container.textContent = suffix ? `${p.promptText} ${suffix}` : p.promptText;
   };
 }
 
-const TOPICS = [
+interface GameTopic {
+  key: string;
+  label: string;
+  generatorId: string;
+  args: any[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  generate: (rng: any, ...args: any[]) => any;
+  renderPrompt: any;
+}
+
+const TOPICS: GameTopic[] = [
   {
     key: 'multiplicationTables',
     label: 'Multiplication Tables (1–12)',
@@ -73,7 +84,7 @@ const TOPICS = [
     key: 'fractionSimplification',
     label: 'Fraction Simplification (4–24)',
     generatorId: FRAC_ID,
-    args: [parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX).filter(isReducible)],
+    args: [parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX)!.filter(isReducible)],
     generate: generateFractionSimplification,
     renderPrompt: textPrompt('= ?'),
   },
@@ -91,7 +102,7 @@ const TOPICS = [
     generatorId: SHAPE_ID,
     args: [['2D', '3D']],
     generate: generateShapeIdentification,
-    renderPrompt: (container, p) => {
+    renderPrompt: (container: HTMLElement, p: { shapeId: string }) => {
       container.className = 'equation-display shape-display';
       renderShape(container, p.shapeId, 140);
     },
@@ -100,38 +111,39 @@ const TOPICS = [
 
 TOPICS.push(...makeDiscreteGameTopics(textPrompt()));
 
-const els = {};
-let game = null;
+const els: ElementCache = {};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let game: any = null;
 
 function cacheElements() {
-  els.setupSection = document.getElementById('blaster-setup');
-  els.activeSection = document.getElementById('blaster-active');
-  els.resultsSection = document.getElementById('blaster-results');
-  els.topicSelect = document.getElementById('blaster-topic-select');
-  els.livesSelect = document.getElementById('blaster-lives-select');
-  els.launchBtn = document.getElementById('blaster-launch-btn');
-  els.canvasContainer = document.getElementById('blaster-canvas-container');
-  els.canvas = document.getElementById('blaster-canvas');
-  els.prompt = document.getElementById('blaster-prompt');
-  els.scoreText = document.getElementById('blaster-score');
-  els.livesText = document.getElementById('blaster-lives');
-  els.celebrationImage = document.getElementById('blaster-celebration-image');
-  els.finalScoreText = document.getElementById('blaster-final-score');
-  els.finalAccuracyText = document.getElementById('blaster-final-accuracy');
-  els.retryBtn = document.getElementById('blaster-retry-btn');
-  els.backBtn = document.getElementById('blaster-back-btn');
+  els.setupSection = document.getElementById('blaster-setup') as any;
+  els.activeSection = document.getElementById('blaster-active') as any;
+  els.resultsSection = document.getElementById('blaster-results') as any;
+  els.topicSelect = document.getElementById('blaster-topic-select') as any;
+  els.livesSelect = document.getElementById('blaster-lives-select') as any;
+  els.launchBtn = document.getElementById('blaster-launch-btn') as any;
+  els.canvasContainer = document.getElementById('blaster-canvas-container') as any;
+  els.canvas = document.getElementById('blaster-canvas') as any;
+  els.prompt = document.getElementById('blaster-prompt') as any;
+  els.scoreText = document.getElementById('blaster-score') as any;
+  els.livesText = document.getElementById('blaster-lives') as any;
+  els.celebrationImage = document.getElementById('blaster-celebration-image') as any;
+  els.finalScoreText = document.getElementById('blaster-final-score') as any;
+  els.finalAccuracyText = document.getElementById('blaster-final-accuracy') as any;
+  els.retryBtn = document.getElementById('blaster-retry-btn') as any;
+  els.backBtn = document.getElementById('blaster-back-btn') as any;
 }
 
 function populateTopicSelect() {
   els.topicSelect.innerHTML = TOPICS.map((t) => `<option value="${t.key}">${t.label}</option>`).join('');
 }
 
-function showResults(score, results) {
+function showResults(score: any, results: any) {
   els.activeSection.hidden = true;
   els.resultsSection.hidden = false;
 
   const total = results.length;
-  const correct = results.filter((r) => r.correct).length;
+  const correct = results.filter((r: ProblemResult) => r.correct).length;
   const accuracy = total === 0 ? 0 : Math.round((correct / total) * 100);
   els.finalScoreText.textContent = `Score: ${score}`;
   els.finalAccuracyText.textContent = `${correct} of ${total} shots on target (${accuracy}%).`;
@@ -147,7 +159,7 @@ function launchGame() {
   const baseSeed = randomSeed();
   const layoutRng = createRng(baseSeed + 1_000_000); // separate stream from problem seeds, used only for visual jitter
   const startedAt = new Date().toISOString();
-  const results = [];
+  const results: any[] = [];
   let roundIndex = 0;
 
   function getNextProblem() {
@@ -197,7 +209,7 @@ function launchGame() {
       animateFeedback(els.canvasContainer, isCorrect);
     },
     onGameOver: ({ score }) => {
-      recordQuizAttempt(getActiveProfileId(), {
+      recordQuizAttempt(getActiveProfileId()!, {
         type: 'game',
         grade: null,
         topics: [topic.key],

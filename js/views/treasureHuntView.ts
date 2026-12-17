@@ -1,63 +1,65 @@
 // Coordinate Treasure Hunt: a timed-feeling (lives-based) game built almost
 // entirely from existing pieces — the real "Plotting Points" curriculum
-// generators (grade5/6 coordinatePlane.js), via the registry, drawn with
-// their own treasure-map-themed renderer (js/charts/treasureMapPlane.js,
-// independent of the shared js/charts/coordinatePlane.js so this game's
+// generators (grade5/6 coordinatePlane.ts), via the registry, drawn with
+// their own treasure-map-themed renderer (js/charts/treasureMapPlane.ts,
+// independent of the shared js/charts/coordinatePlane.ts so this game's
 // pirate styling can't regress the Quiz view/Worksheet Builder/Lessons).
-// Prompts name a random landmark (js/app/treasureLandmarks.js) instead of a
+// Prompts name a random landmark (js/app/treasureLandmarks.ts) instead of a
 // plain "X marks the spot", and a skippable two-slide intro (dialogue drawn
-// from js/core/treasureDialogueStore.js) plays before setup.
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
+// from js/core/treasureDialogueStore.ts) plays before setup.
+import type { ElementCache, ProblemResult } from '../core/types.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed } from '../core/rng.ts';
 import { getById } from '../core/registry.ts';
-import { getActiveProfileId } from '../core/profileStore.js';
-import { recordQuizAttempt } from '../core/progressStore.js';
-import { renderTreasureMap } from '../charts/treasureMapPlane.js';
-import { createLandmarkSequence } from '../app/treasureLandmarks.js';
-import { getDialogueLines } from '../core/treasureDialogueStore.js';
-import { playCorrectSound, playIncorrectSound, animateFeedback, isSoundEnabled } from '../app/feedbackFx.js';
-import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.js';
+import { getActiveProfileId } from '../core/profileStore.ts';
+import { recordQuizAttempt } from '../core/progressStore.ts';
+import { renderTreasureMap } from '../charts/treasureMapPlane.ts';
+import { createLandmarkSequence } from '../app/treasureLandmarks.ts';
+import { getDialogueLines } from '../core/treasureDialogueStore.ts';
+import { playCorrectSound, playIncorrectSound, animateFeedback, isSoundEnabled } from '../app/feedbackFx.ts';
+import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.ts';
 
 const GRID_SIZE = 320;
 const ROUND_PAUSE_MS = 1200;
 const INTRO_SLIDES = ['ship', 'map'];
 
-const els = {};
-let state = null;
+const els: ElementCache = {};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let state: any = null;
 
 function cacheElements() {
-  els.introSection = document.getElementById('treasure-intro');
-  els.introSlides = Array.from(document.querySelectorAll('.treasure-intro-slide'));
-  els.introSpeechBubbles = Array.from(document.querySelectorAll('.treasure-speech-bubble'));
-  els.introNextBtn = document.getElementById('treasure-intro-next-btn');
-  els.introStartBtn = document.getElementById('treasure-intro-start-btn');
-  els.introSkipBtns = Array.from(document.querySelectorAll('.treasure-intro-skip-btn'));
-  els.introMusic = document.getElementById('treasure-intro-music');
+  els.introSection = document.getElementById('treasure-intro') as any;
+  els.introSlides = Array.from(document.querySelectorAll<HTMLElement>('.treasure-intro-slide'));
+  els.introSpeechBubbles = Array.from(document.querySelectorAll<HTMLElement>('.treasure-speech-bubble'));
+  els.introNextBtn = document.getElementById('treasure-intro-next-btn') as any;
+  els.introStartBtn = document.getElementById('treasure-intro-start-btn') as any;
+  els.introSkipBtns = Array.from(document.querySelectorAll<HTMLElement>('.treasure-intro-skip-btn'));
+  els.introMusic = document.getElementById('treasure-intro-music') as any;
 
-  els.setupSection = document.getElementById('treasure-setup');
-  els.activeSection = document.getElementById('treasure-active');
-  els.resultsSection = document.getElementById('treasure-results');
-  els.gradeSelect = document.getElementById('treasure-grade-select');
-  els.difficultySelect = document.getElementById('treasure-difficulty-select');
-  els.roundsSelect = document.getElementById('treasure-rounds-select');
-  els.livesSelect = document.getElementById('treasure-lives-select');
-  els.startBtn = document.getElementById('treasure-start-btn');
-  els.roundText = document.getElementById('treasure-round-text');
-  els.prompt = document.getElementById('treasure-prompt');
-  els.scoreText = document.getElementById('treasure-score');
-  els.livesText = document.getElementById('treasure-lives');
-  els.gridContainer = document.getElementById('treasure-grid-container');
-  els.celebrationImage = document.getElementById('treasure-celebration-image');
-  els.finalScoreText = document.getElementById('treasure-final-score');
-  els.finalAccuracyText = document.getElementById('treasure-final-accuracy');
-  els.retryBtn = document.getElementById('treasure-retry-btn');
-  els.backBtn = document.getElementById('treasure-back-btn');
+  els.setupSection = document.getElementById('treasure-setup') as any;
+  els.activeSection = document.getElementById('treasure-active') as any;
+  els.resultsSection = document.getElementById('treasure-results') as any;
+  els.gradeSelect = document.getElementById('treasure-grade-select') as any;
+  els.difficultySelect = document.getElementById('treasure-difficulty-select') as any;
+  els.roundsSelect = document.getElementById('treasure-rounds-select') as any;
+  els.livesSelect = document.getElementById('treasure-lives-select') as any;
+  els.startBtn = document.getElementById('treasure-start-btn') as any;
+  els.roundText = document.getElementById('treasure-round-text') as any;
+  els.prompt = document.getElementById('treasure-prompt') as any;
+  els.scoreText = document.getElementById('treasure-score') as any;
+  els.livesText = document.getElementById('treasure-lives') as any;
+  els.gridContainer = document.getElementById('treasure-grid-container') as any;
+  els.celebrationImage = document.getElementById('treasure-celebration-image') as any;
+  els.finalScoreText = document.getElementById('treasure-final-score') as any;
+  els.finalAccuracyText = document.getElementById('treasure-final-accuracy') as any;
+  els.retryBtn = document.getElementById('treasure-retry-btn') as any;
+  els.backBtn = document.getElementById('treasure-back-btn') as any;
 }
 
 // --- Skippable intro ----------------------------------------------------
 
-function randomFrom(pool) {
+function randomFrom(pool: string[]) {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -76,10 +78,10 @@ function stopIntroMusic() {
   els.introMusic.currentTime = 0;
 }
 
-function showIntroSlide(index) {
+function showIntroSlide(index: number) {
   const category = INTRO_SLIDES[index];
   const lines = getDialogueLines();
-  els.introSlides.forEach((slide, i) => {
+  els.introSlides.forEach((slide: any, i: any) => {
     slide.hidden = i !== index;
   });
   if (els.introSpeechBubbles[index]) els.introSpeechBubbles[index].textContent = randomFrom(lines[category]);
@@ -104,7 +106,7 @@ function startIntro() {
   tryPlayIntroMusic();
 }
 
-function renderGrid({ marker = null, revealIcon = null, interactive = false } = {}) {
+function renderGrid({ marker = null, revealIcon = null, interactive = false }: { marker?: any; revealIcon?: any; interactive?: boolean } = {}) {
   renderTreasureMap(els.gridContainer, {
     size: GRID_SIZE,
     range: state.currentProblem.visual.range,
@@ -119,7 +121,7 @@ function renderGrid({ marker = null, revealIcon = null, interactive = false } = 
 function startRound() {
   const seed = state.baseSeed + state.roundIndex;
   const rng = createRng(seed);
-  const problem = getById(state.generatorId).generate({ difficulty: state.difficulty, rng });
+  const problem = getById(state.generatorId)!.generate({ difficulty: state.difficulty, rng });
   // Drawn from a separate, whole-game sequence (not the per-round rng above)
   // so landmarks don't repeat until every one has shown up once.
   const landmark = state.landmarkSequence.next();
@@ -135,7 +137,7 @@ function startRound() {
 }
 
 function finishGame() {
-  recordQuizAttempt(getActiveProfileId(), {
+  recordQuizAttempt(getActiveProfileId()!, {
     type: 'game',
     grade: state.grade,
     topics: ['coordinatePlane'],
@@ -149,7 +151,7 @@ function finishGame() {
   els.resultsSection.hidden = false;
 
   const total = state.results.length;
-  const correct = state.results.filter((r) => r.correct).length;
+  const correct = state.results.filter((r: ProblemResult) => r.correct).length;
   const accuracy = total === 0 ? 0 : Math.round((correct / total) * 100);
   els.finalScoreText.textContent = `Treasures found: ${state.score} of ${state.totalRounds}`;
   els.finalAccuracyText.textContent = `${correct} of ${total} guess${total === 1 ? '' : 'es'} correct (${accuracy}%).`;
@@ -162,7 +164,7 @@ function nextRoundOrFinish() {
   else startRound();
 }
 
-function handlePlace(x, y) {
+function handlePlace(x: number, y: number) {
   const problem = state.currentProblem;
   const isCorrect = problem.checkAnswer(`(${x}, ${y})`);
   state.results.push({ generatorId: state.generatorId, difficulty: state.difficulty, seed: problem.seed, correct: isCorrect, userAnswer: `(${x}, ${y})`, timeMs: 0 });

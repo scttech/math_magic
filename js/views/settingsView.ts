@@ -1,13 +1,14 @@
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
-import { getWordLists, addWord, removeWord, setWordList, resetCategoryToDefaults, WORD_LIST_CATEGORIES } from '../core/wordListStore.js';
-import { WORD_PROBLEM_PATTERNS, getPatternById } from '../core/wordProblemPatterns.js';
-import { listUserTemplatesForPattern, addUserTemplate, deleteUserTemplate } from '../core/wordProblemTemplateStore.js';
-import { validateTemplateText, renderTemplate } from '../core/wordProblemTemplateEngine.js';
+import type { ElementCache } from '../core/types.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
+import { getWordLists, addWord, removeWord, setWordList, resetCategoryToDefaults, WORD_LIST_CATEGORIES } from '../core/wordListStore.ts';
+import { WORD_PROBLEM_PATTERNS, getPatternById } from '../core/wordProblemPatterns.ts';
+import { listUserTemplatesForPattern, addUserTemplate, deleteUserTemplate } from '../core/wordProblemTemplateStore.ts';
+import { validateTemplateText, renderTemplate } from '../core/wordProblemTemplateEngine.ts';
 import { createRng, randomSeed } from '../core/rng.ts';
-import { isSoundEnabled, setSoundEnabled } from '../app/feedbackFx.js';
-import { getBubbleCount, setBubbleCount } from '../app/blasterSettings.js';
-import { getDialogueLines, addDialogueLine, removeDialogueLine, resetCategoryToDefaults as resetDialogueCategory, TREASURE_DIALOGUE_CATEGORIES } from '../core/treasureDialogueStore.js';
+import { isSoundEnabled, setSoundEnabled } from '../app/feedbackFx.ts';
+import { getBubbleCount, setBubbleCount } from '../app/blasterSettings.ts';
+import { getDialogueLines, addDialogueLine, removeDialogueLine, resetCategoryToDefaults as resetDialogueCategory, TREASURE_DIALOGUE_CATEGORIES } from '../core/treasureDialogueStore.ts';
 
 const CATEGORY_LABELS = { person: 'People', food: 'Foods', object: 'Objects' };
 const TREASURE_CATEGORY_LABELS = { ship: 'Pirate Ship (Slide 1)', map: 'Treasure Map (Slide 2)' };
@@ -24,32 +25,32 @@ const PASTE_HINT = {
 };
 
 /** Splits pasted text into individual words on commas and/or newlines. */
-function parsePastedList(text) {
+function parsePastedList(text: any) {
   return (text || '')
     .split(/[,\n]+/)
-    .map((w) => w.trim())
+    .map((w: any) => w.trim())
     .filter(Boolean);
 }
 
-const els = {};
+const els: ElementCache = {};
 
-function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function escapeHtml(str: string) {
+  return str.replace(/[&<>"']/g, (c: string) => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]);
 }
 
 function cacheElements() {
-  els.soundEnabledToggle = document.getElementById('sound-enabled-toggle');
-  els.blasterBubbleCountSelect = document.getElementById('blaster-bubble-count-select');
-  els.treasureDialogueGroups = document.getElementById('treasure-dialogue-groups');
-  els.wordListGroups = document.getElementById('word-list-groups');
-  els.templateList = document.getElementById('template-list');
-  els.patternSelect = document.getElementById('template-pattern-select');
-  els.patternReference = document.getElementById('pattern-reference');
-  els.templateText = document.getElementById('template-text-input');
-  els.templateError = document.getElementById('template-error');
-  els.previewBtn = document.getElementById('template-preview-btn');
-  els.saveBtn = document.getElementById('template-save-btn');
-  els.previewBox = document.getElementById('template-preview');
+  els.soundEnabledToggle = document.getElementById('sound-enabled-toggle') as any;
+  els.blasterBubbleCountSelect = document.getElementById('blaster-bubble-count-select') as any;
+  els.treasureDialogueGroups = document.getElementById('treasure-dialogue-groups') as any;
+  els.wordListGroups = document.getElementById('word-list-groups') as any;
+  els.templateList = document.getElementById('template-list') as any;
+  els.patternSelect = document.getElementById('template-pattern-select') as any;
+  els.patternReference = document.getElementById('pattern-reference') as any;
+  els.templateText = document.getElementById('template-text-input') as any;
+  els.templateError = document.getElementById('template-error') as any;
+  els.previewBtn = document.getElementById('template-preview-btn') as any;
+  els.saveBtn = document.getElementById('template-save-btn') as any;
+  els.previewBox = document.getElementById('template-preview') as any;
 }
 
 // --- Word lists -------------------------------------------------------
@@ -68,18 +69,18 @@ function renderWordLists() {
       .join('');
     return `
       <fieldset class="word-list-group">
-        <legend>${CATEGORY_LABELS[category]}</legend>
+        <legend>${(CATEGORY_LABELS as any)[category]}</legend>
         <div class="chip-list">${chips}</div>
         <form class="add-word-form" data-category="${category}">
-          <input type="text" class="add-word-input" autocomplete="off" placeholder="Add a ${CATEGORY_SINGULAR[category]}" />
+          <input type="text" class="add-word-input" autocomplete="off" placeholder="Add a ${(CATEGORY_SINGULAR as any)[category]}" />
           <button type="submit" class="btn secondary">Add</button>
           <button type="button" class="btn secondary reset-category-btn" data-category="${category}">Reset to Defaults</button>
         </form>
         <details class="paste-list-details">
           <summary>Paste a list to replace this one</summary>
           <form class="paste-list-form" data-category="${category}">
-            <p class="progress-text">${PASTE_HINT[category]}</p>
-            <textarea class="paste-list-input" rows="3" placeholder="${PASTE_PLACEHOLDER[category]}"></textarea>
+            <p class="progress-text">${(PASTE_HINT as any)[category]}</p>
+            <textarea class="paste-list-input" rows="3" placeholder="${(PASTE_PLACEHOLDER as any)[category]}"></textarea>
             <button type="submit" class="btn secondary">Replace List</button>
           </form>
         </details>
@@ -87,42 +88,42 @@ function renderWordLists() {
   }).join('');
 }
 
-function handleWordListGroupsClick(event) {
-  const removeBtn = event.target.closest('.chip-remove');
+function handleWordListGroupsClick(event: Event) {
+  const removeBtn = (event.target as HTMLElement).closest('.chip-remove');
   if (removeBtn) {
-    removeWord(removeBtn.dataset.category, removeBtn.dataset.word);
+    removeWord((removeBtn as any).dataset.category, (removeBtn as any).dataset.word);
     renderWordLists();
     return;
   }
-  const resetBtn = event.target.closest('.reset-category-btn');
+  const resetBtn = (event.target as HTMLElement).closest('.reset-category-btn');
   if (resetBtn) {
-    const label = CATEGORY_LABELS[resetBtn.dataset.category];
+    const label = (CATEGORY_LABELS as any)[(resetBtn as any).dataset.category];
     if (window.confirm(`Reset "${label}" to the default list? Any words you added or removed in this category will be lost.`)) {
-      resetCategoryToDefaults(resetBtn.dataset.category);
+      resetCategoryToDefaults((resetBtn as any).dataset.category);
       renderWordLists();
     }
   }
 }
 
-function handleWordListGroupsSubmit(event) {
-  const addForm = event.target.closest('.add-word-form');
+function handleWordListGroupsSubmit(event: Event) {
+  const addForm = (event.target as HTMLElement).closest('.add-word-form');
   if (addForm) {
     event.preventDefault();
-    const input = addForm.querySelector('.add-word-input');
+    const input = addForm.querySelector('.add-word-input') as any;
     if (!input.value.trim()) return;
-    addWord(addForm.dataset.category, input.value);
+    addWord((addForm as any).dataset.category, input.value);
     renderWordLists();
     return;
   }
 
-  const pasteForm = event.target.closest('.paste-list-form');
+  const pasteForm = (event.target as HTMLElement).closest('.paste-list-form');
   if (pasteForm) {
     event.preventDefault();
-    const textarea = pasteForm.querySelector('.paste-list-input');
+    const textarea = pasteForm.querySelector('.paste-list-input') as any;
     const words = parsePastedList(textarea.value);
     if (words.length === 0) return;
-    const category = pasteForm.dataset.category;
-    const label = CATEGORY_LABELS[category];
+    const category = (pasteForm as any).dataset.category;
+    const label = (CATEGORY_LABELS as any)[category];
     if (window.confirm(`Replace the entire "${label}" list with what you just pasted? This removes everything currently in the list.`)) {
       setWordList(category, words);
       renderWordLists();
@@ -146,7 +147,7 @@ function renderTreasureDialogue() {
       .join('');
     return `
       <fieldset class="dialogue-line-group">
-        <legend>${TREASURE_CATEGORY_LABELS[category]}</legend>
+        <legend>${(TREASURE_CATEGORY_LABELS as any)[category]}</legend>
         <ul class="dialogue-line-list">${items}</ul>
         <form class="add-dialogue-form" data-category="${category}">
           <textarea class="add-dialogue-input" rows="2" placeholder="Add a new line of pirate dialogue..."></textarea>
@@ -159,30 +160,30 @@ function renderTreasureDialogue() {
   }).join('');
 }
 
-function handleTreasureDialogueClick(event) {
-  const removeBtn = event.target.closest('.dialogue-line-remove');
+function handleTreasureDialogueClick(event: Event) {
+  const removeBtn = (event.target as HTMLElement).closest('.dialogue-line-remove');
   if (removeBtn) {
-    removeDialogueLine(removeBtn.dataset.category, removeBtn.dataset.line);
+    removeDialogueLine((removeBtn as any).dataset.category, (removeBtn as any).dataset.line);
     renderTreasureDialogue();
     return;
   }
-  const resetBtn = event.target.closest('.reset-dialogue-btn');
+  const resetBtn = (event.target as HTMLElement).closest('.reset-dialogue-btn');
   if (resetBtn) {
-    const label = TREASURE_CATEGORY_LABELS[resetBtn.dataset.category];
+    const label = (TREASURE_CATEGORY_LABELS as any)[(resetBtn as any).dataset.category];
     if (window.confirm(`Reset "${label}" dialogue to the default lines? Any lines you added or removed in this category will be lost.`)) {
-      resetDialogueCategory(resetBtn.dataset.category);
+      resetDialogueCategory((resetBtn as any).dataset.category);
       renderTreasureDialogue();
     }
   }
 }
 
-function handleTreasureDialogueSubmit(event) {
-  const addForm = event.target.closest('.add-dialogue-form');
+function handleTreasureDialogueSubmit(event: Event) {
+  const addForm = (event.target as HTMLElement).closest('.add-dialogue-form');
   if (!addForm) return;
   event.preventDefault();
-  const textarea = addForm.querySelector('.add-dialogue-input');
+  const textarea = addForm.querySelector('.add-dialogue-input') as any;
   if (!textarea.value.trim()) return;
-  addDialogueLine(addForm.dataset.category, textarea.value);
+  addDialogueLine((addForm as any).dataset.category, textarea.value);
   renderTreasureDialogue();
 }
 
@@ -190,7 +191,7 @@ function handleTreasureDialogueSubmit(event) {
 
 function renderTemplateList() {
   els.templateList.innerHTML = WORD_PROBLEM_PATTERNS.map((pattern) => {
-    const builtIns = pattern.defaultTemplates
+    const builtIns = pattern.defaultTemplates!
       .map((text) => `<li class="template-item"><span class="badge">Built-in</span> ${escapeHtml(text)}</li>`)
       .join('');
     const userOnes = listUserTemplatesForPattern(pattern.id)
@@ -210,14 +211,14 @@ function renderTemplateList() {
   }).join('');
 }
 
-function handleTemplateListClick(event) {
-  const deleteBtn = event.target.closest('.delete-template-btn');
+function handleTemplateListClick(event: Event) {
+  const deleteBtn = (event.target as HTMLElement).closest('.delete-template-btn');
   if (!deleteBtn) return;
-  deleteUserTemplate(deleteBtn.dataset.id);
+  deleteUserTemplate((deleteBtn as any).dataset.id);
   renderTemplateList();
 }
 
-function roleTagExample(role) {
+function roleTagExample(role: any) {
   if (role.type === 'random_number') {
     const [min, max] = role.exampleRange || [1, 10];
     return `&lt;random_number_${min}_to_${max}:${role.name}&gt;`;
@@ -236,7 +237,7 @@ function renderPatternReference() {
     <p>${escapeHtml(pattern.description)}</p>
     <p>Required tags for this problem type (you can also use <code>&lt;person&gt;</code>, <code>&lt;food&gt;</code>, or <code>&lt;object&gt;</code> anywhere for flavor):</p>
     <ul>${roleItems}</ul>
-    <p class="progress-text">Example: ${escapeHtml(pattern.defaultTemplates[0])}</p>`;
+    <p class="progress-text">Example: ${escapeHtml(pattern.defaultTemplates![0]!)}</p>`;
 }
 
 function populatePatternSelect() {
@@ -244,7 +245,7 @@ function populatePatternSelect() {
   renderPatternReference();
 }
 
-function showTemplateError(message) {
+function showTemplateError(message: any) {
   els.templateError.textContent = message;
   els.templateError.hidden = false;
 }
@@ -266,7 +267,7 @@ function handlePreview() {
 
   const rng = createRng(randomSeed());
   const wordLists = getWordLists();
-  const { promptText, answerDisplay } = renderTemplate({ text: text.trim(), pattern, rng, difficulty: 'medium', wordLists });
+  const { promptText, answerDisplay } = renderTemplate({ text: text.trim(), pattern, rng, difficulty: 'medium', wordLists } as any);
   els.previewBox.hidden = false;
   els.previewBox.innerHTML = `<p><strong>Preview:</strong> ${escapeHtml(promptText)}</p><p class="progress-text">Answer: ${escapeHtml(answerDisplay)}</p>`;
 }
@@ -280,7 +281,7 @@ function handleSave() {
     els.previewBox.hidden = true;
     hideTemplateError();
     renderTemplateList();
-  } catch (err) {
+  } catch (err: any) {
     showTemplateError(err.message);
   }
 }

@@ -1,5 +1,5 @@
 import { createRng } from '../../js/core/rng.ts';
-import { buildChoiceSet } from '../../js/skills/numericChoices.js';
+import { buildChoiceSet } from '../../js/skills/numericChoices.ts';
 
 QUnit.module('skills/numericChoices', () => {
   QUnit.test('returns 4 unique choices including the correct answer, for many seeds and candidate shapes', (assert) => {

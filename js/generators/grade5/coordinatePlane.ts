@@ -1,5 +1,5 @@
 // 5.G.A: the coordinate plane, restricted to the first quadrant (unlike grade
-// 6, which covers all four). Reuses js/charts/coordinatePlane.js with its
+// 6, which covers all four). Reuses js/charts/coordinatePlane.ts with its
 // `quadrant1` flag. Deliberately shares the "coordinatePlane" topic key with
 // the grade-6 module — same concept, same display label, scoped per grade.
 import { randomInt } from '../../core/rng.ts';

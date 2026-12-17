@@ -1,5 +1,7 @@
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
+import type { ElementCache } from '../core/types.ts';
+import type { Profile } from '../core/types.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
 import {
   listProfiles,
   createProfile,
@@ -8,29 +10,29 @@ import {
   setProfileAvatar,
   getActiveProfileId,
   setActiveProfileId,
-} from '../core/profileStore.js';
-import { downloadExport, parseImportText, mergeImportedDocument } from '../core/importExport.js';
-import { AVATAR_ICONS, avatarIconUrl } from '../app/avatars.js';
+} from '../core/profileStore.ts';
+import { downloadExport, parseImportText, mergeImportedDocument } from '../core/importExport.ts';
+import { AVATAR_ICONS, avatarIconUrl } from '../app/avatars.ts';
 
-const els = {};
-let selectedNewAvatarIcon = null;
-let editingAvatarForId = null;
+const els: ElementCache = {};
+let selectedNewAvatarIcon: any = null;
+let editingAvatarForId: any = null;
 
 function cacheElements() {
-  els.profileList = document.getElementById('profile-list');
-  els.newProfileForm = document.getElementById('new-profile-form');
-  els.newProfileName = document.getElementById('new-profile-name');
-  els.newProfileAvatarPicker = document.getElementById('new-profile-avatar-picker');
-  els.exportBtn = document.getElementById('export-btn');
-  els.importInput = document.getElementById('import-input');
-  els.importStatus = document.getElementById('import-status');
+  els.profileList = document.getElementById('profile-list') as any;
+  els.newProfileForm = document.getElementById('new-profile-form') as any;
+  els.newProfileName = document.getElementById('new-profile-name') as any;
+  els.newProfileAvatarPicker = document.getElementById('new-profile-avatar-picker') as any;
+  els.exportBtn = document.getElementById('export-btn') as any;
+  els.importInput = document.getElementById('import-input') as any;
+  els.importStatus = document.getElementById('import-status') as any;
 }
 
-function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function escapeHtml(str: string) {
+  return str.replace(/[&<>"']/g, (c: string) => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]);
 }
 
-function avatarOptionsHtml(selectedIcon) {
+function avatarOptionsHtml(selectedIcon: any) {
   return AVATAR_ICONS.map(
     (icon) => `
       <button type="button" class="avatar-option ${icon === selectedIcon ? 'selected' : ''}" data-icon="${icon}" aria-label="Choose this avatar" aria-pressed="${icon === selectedIcon}">
@@ -39,7 +41,7 @@ function avatarOptionsHtml(selectedIcon) {
   ).join('');
 }
 
-function avatarBadgeHtml(profile) {
+function avatarBadgeHtml(profile: Profile) {
   return profile.avatarIcon
     ? `<img class="avatar-thumb" src="${avatarIconUrl(profile.avatarIcon)}" alt="" />`
     : `<span class="avatar-dot" style="background:${profile.avatarColor}"></span>`;
@@ -76,16 +78,16 @@ function renderProfiles() {
     .join('');
 }
 
-function handleProfileListClick(event) {
-  const target = event.target.closest('button');
+function handleProfileListClick(event: Event) {
+  const target = (event.target as HTMLElement).closest('button');
   if (!target) return;
   const id = target.dataset.id;
 
   if (target.classList.contains('avatar-option')) {
-    const picker = target.closest('.avatar-picker');
+    const picker = target.closest('.avatar-picker') as any;
     const profileId = picker?.dataset.id;
     if (!profileId) return;
-    setProfileAvatar(profileId, target.dataset.icon);
+    setProfileAvatar(profileId, target.dataset.icon!);
     editingAvatarForId = null;
     renderProfiles();
     return;
@@ -120,14 +122,14 @@ function handleProfileListClick(event) {
   }
 }
 
-function handleNewProfileAvatarPickerClick(event) {
-  const target = event.target.closest('.avatar-option');
+function handleNewProfileAvatarPickerClick(event: Event) {
+  const target = (event.target as HTMLElement).closest('.avatar-option');
   if (!target) return;
-  selectedNewAvatarIcon = target.dataset.icon;
+  selectedNewAvatarIcon = (target as any).dataset.icon;
   renderNewProfileAvatarPicker();
 }
 
-function handleNewProfileSubmit(event) {
+function handleNewProfileSubmit(event: Event) {
   event.preventDefault();
   const name = els.newProfileName.value.trim();
   if (!name) return;
@@ -139,7 +141,7 @@ function handleNewProfileSubmit(event) {
   renderProfiles();
 }
 
-function showImportStatus(message, kind) {
+function showImportStatus(message: any, kind: any) {
   els.importStatus.textContent = message;
   els.importStatus.className = `feedback ${kind}`;
   els.importStatus.hidden = false;
@@ -157,7 +159,7 @@ async function handleImportChange() {
       'correct'
     );
     renderProfiles();
-  } catch (err) {
+  } catch (err: any) {
     showImportStatus(`Import failed: ${err.message}`, 'incorrect');
   }
   els.importInput.value = '';

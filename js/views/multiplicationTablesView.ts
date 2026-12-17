@@ -1,33 +1,35 @@
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
+import type { ElementCache, ProblemResult } from '../core/types.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed } from '../core/rng.ts';
-import { getActiveProfileId } from '../core/profileStore.js';
-import { recordQuizAttempt } from '../core/progressStore.js';
-import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.js';
-import { parseFactorSpec, generateProblem, GENERATOR_ID } from '../skills/multiplicationTables.js';
+import { getActiveProfileId } from '../core/profileStore.ts';
+import { recordQuizAttempt } from '../core/progressStore.ts';
+import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.ts';
+import { parseFactorSpec, generateProblem, GENERATOR_ID } from '../skills/multiplicationTables.ts';
 
 const ANSWER_PAUSE_MS = 800;
 
-const els = {};
-let state = null;
+const els: ElementCache = {};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let state: any = null;
 
 function cacheElements() {
-  els.setupSection = document.getElementById('skill-setup');
-  els.activeSection = document.getElementById('skill-active');
-  els.resultsSection = document.getElementById('skill-results');
-  els.factorAInput = document.getElementById('factor-a-input');
-  els.factorBInput = document.getElementById('factor-b-input');
-  els.countSelect = document.getElementById('skill-count-select');
-  els.setupError = document.getElementById('skill-setup-error');
-  els.startBtn = document.getElementById('skill-start-btn');
-  els.progressText = document.getElementById('skill-progress-text');
-  els.equation = document.getElementById('skill-equation');
-  els.choices = document.getElementById('skill-choices');
-  els.feedback = document.getElementById('skill-feedback');
-  els.scoreSummary = document.getElementById('skill-score-summary');
-  els.celebrationImage = document.getElementById('skill-celebration-image');
-  els.retryBtn = document.getElementById('skill-retry-btn');
-  els.backBtn = document.getElementById('skill-back-btn');
+  els.setupSection = document.getElementById('skill-setup') as any;
+  els.activeSection = document.getElementById('skill-active') as any;
+  els.resultsSection = document.getElementById('skill-results') as any;
+  els.factorAInput = document.getElementById('factor-a-input') as any;
+  els.factorBInput = document.getElementById('factor-b-input') as any;
+  els.countSelect = document.getElementById('skill-count-select') as any;
+  els.setupError = document.getElementById('skill-setup-error') as any;
+  els.startBtn = document.getElementById('skill-start-btn') as any;
+  els.progressText = document.getElementById('skill-progress-text') as any;
+  els.equation = document.getElementById('skill-equation') as any;
+  els.choices = document.getElementById('skill-choices') as any;
+  els.feedback = document.getElementById('skill-feedback') as any;
+  els.scoreSummary = document.getElementById('skill-score-summary') as any;
+  els.celebrationImage = document.getElementById('skill-celebration-image') as any;
+  els.retryBtn = document.getElementById('skill-retry-btn') as any;
+  els.backBtn = document.getElementById('skill-back-btn') as any;
 }
 
 function startPractice() {
@@ -75,7 +77,7 @@ function renderQuestion() {
   state.locked = false;
 
   els.choices.innerHTML = '';
-  problem.choices.forEach((choice, index) => {
+  problem.choices.forEach((choice: string, index: number) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'choice-btn';
@@ -93,7 +95,7 @@ function renderQuestion() {
   state.questionStartedAt = Date.now();
 }
 
-function selectAnswer(index) {
+function selectAnswer(index: number) {
   if (!state || state.locked || els.activeSection.hidden) return;
   const problem = state.problems[state.currentIndex];
   if (index < 0 || index >= problem.choices.length) return;
@@ -115,7 +117,7 @@ function selectAnswer(index) {
     choices: problem.choices,
   });
 
-  const buttons = Array.from(els.choices.querySelectorAll('.choice-btn'));
+  const buttons = (Array.from(els.choices.querySelectorAll('.choice-btn')) as any[]);
   for (const btn of buttons) {
     btn.disabled = true;
     if (btn.dataset.index === String(index)) {
@@ -145,7 +147,7 @@ function showResults() {
   els.activeSection.hidden = true;
   els.resultsSection.hidden = false;
 
-  recordQuizAttempt(getActiveProfileId(), {
+  recordQuizAttempt(getActiveProfileId()!, {
     type: 'skill',
     grade: null,
     topics: ['multiplicationTables'],
@@ -156,7 +158,7 @@ function showResults() {
   });
 
   const total = state.results.length;
-  const correct = state.results.filter((r) => r.correct).length;
+  const correct = state.results.filter((r: ProblemResult) => r.correct).length;
   const percent = total === 0 ? 0 : Math.round((correct / total) * 100);
   els.scoreSummary.textContent = `You got ${correct} out of ${total} correct (${percent}%).`;
   showCelebration(els.celebrationImage, pickCelebrationForAccuracy(total === 0 ? 0 : correct / total));
@@ -169,17 +171,17 @@ function backToSetup() {
   els.setupSection.hidden = false;
 }
 
-function handleChoiceClick(event) {
-  const btn = event.target.closest('.choice-btn');
+function handleChoiceClick(event: Event) {
+  const btn = (event.target as HTMLElement).closest('.choice-btn');
   if (!btn) return;
-  selectAnswer(Number(btn.dataset.index));
+  selectAnswer(Number((btn as any).dataset.index));
 }
 
 const KEY_TO_INDEX = { 1: 0, 2: 1, 3: 2, 4: 3 };
 
-function handleKeydown(event) {
+function handleKeydown(event: KeyboardEvent) {
   if (els.activeSection.hidden) return;
-  const index = KEY_TO_INDEX[event.key];
+  const index = (KEY_TO_INDEX as any)[event.key];
   if (index === undefined) return;
   event.preventDefault();
   selectAnswer(index);

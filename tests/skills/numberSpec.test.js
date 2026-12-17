@@ -1,4 +1,4 @@
-import { parseNumberSpec } from '../../js/skills/numberSpec.js';
+import { parseNumberSpec } from '../../js/skills/numberSpec.ts';
 
 QUnit.module('skills/numberSpec', () => {
   QUnit.test('parses a single number', (assert) => {

@@ -1,5 +1,5 @@
 // Tutorial lessons for the Discrete Mathematics course, in the same shape as the
-// grade lessons in lessons.js: text, worked examples and checkpoints. Each
+// grade lessons in lessons.ts: text, worked examples and checkpoints. Each
 // checkpoint reuses its lesson's generator, so practice is scored exactly as it is in the Quiz.
 // The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13, sections 1.7 and 1.8, sections 2.4, 2.5 and 2.6, the set-identity and function-inverse lessons, and the CRT and Fermat lessons, and the batch-one proofs, cardinality, algorithms, automata and Boolean lessons.
 

@@ -1,5 +1,5 @@
 import { createRng } from '../../js/core/rng.ts';
-import { generateProblem } from '../../js/skills/subtractionFacts.js';
+import { generateProblem } from '../../js/skills/subtractionFacts.ts';
 
 QUnit.module('skills/subtractionFacts', () => {
   QUnit.test('generateProblem always subtracts the smaller number from the larger, so the answer is never negative', (assert) => {

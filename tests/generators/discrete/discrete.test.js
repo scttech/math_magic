@@ -4,10 +4,10 @@
 import '../../../js/generators/discrete/index.ts';
 import { createRng } from '../../../js/core/rng.ts';
 import { getByGrade, getById, listGrades, listTopics } from '../../../js/core/registry.ts';
-import { buildProblemSet } from '../../../js/core/problemSet.js';
+import { buildProblemSet } from '../../../js/core/problemSet.ts';
 import { DISCRETE_LESSONS } from '../../../js/core/discreteLessons.ts';
-import { LESSONS, listGradesWithLessons } from '../../../js/core/lessons.js';
-import { gradeLabel, topicLabel } from '../../../js/app/topicLabels.js';
+import { LESSONS, listGradesWithLessons } from '../../../js/core/lessons.ts';
+import { gradeLabel, topicLabel } from '../../../js/app/topicLabels.ts';
 import { parseFormula, evaluate } from '../../../js/core/propositionalLogic.ts';
 import { mod, modPow, modInverse, gcd, gcd as gcdOf, factorize } from '../../../js/generators/discrete/numberTheory.ts';
 import { _internal as _counting, combinations, permutations, factorial } from '../../../js/generators/discrete/counting.ts';

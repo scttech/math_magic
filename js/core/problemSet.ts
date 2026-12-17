@@ -4,12 +4,13 @@
 // regenerates an identical set of problems.
 import { getByTopic } from './registry.ts';
 import { createRng, randomInt } from './rng.ts';
-import { createWordCycle } from './wordListStore.js';
+import type { Problem } from './problemGenerator.ts';
+import { createWordCycle } from './wordListStore.ts';
 
-export function buildProblemSet({ grade, topics, difficulty, count, seed }) {
-  const pool = topics.flatMap((topic) => getByTopic(grade, topic));
+export function buildProblemSet({ grade, topics, difficulty, count, seed }: { grade: string | number; topics: string[]; difficulty: string; count: number; seed: number }) {
+  const pool = topics.flatMap((topic: string) => getByTopic(grade, topic));
   const wordCycle = createWordCycle(createRng(seed));
-  const problems = [];
+  const problems: Array<Problem & { topic: string; seed: number }> = [];
   for (let i = 0; i < count; i++) {
     const problemSeed = seed + i;
     const rng = createRng(problemSeed);

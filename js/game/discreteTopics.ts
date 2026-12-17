@@ -7,9 +7,29 @@
 // roll when it yields such an answer AND enough distinct wrong answers can be
 // found (true/false style generators with two outcomes are skipped).
 // Everything draws from the supplied seeded rng, so a seed reproduces a round.
+import type { Rng } from '../core/rng.ts';
 import { randomChoice, randomInt, shuffle } from '../core/rng.ts';
 import { getByTopic } from '../core/registry.ts';
+import type { Problem, ProblemGeneratorModule } from '../core/problemGenerator.ts';
 import '../generators/discrete/index.ts';
+
+export interface DiscreteChoiceProblem {
+  promptText: string;
+  answerDisplay: string;
+  choices: string[];
+  generatorId: string;
+  difficulty: string;
+}
+
+/** One entry of a game's topic menu; `renderPrompt` is whatever shape the host game draws prompts with. */
+export interface DiscreteGameTopic<Render> {
+  key: string;
+  label: string;
+  generatorId: string;
+  args: never[];
+  generate: (rng: Rng) => DiscreteChoiceProblem;
+  renderPrompt: Render;
+}
 
 const MAX_ANSWER_LENGTH = 14;
 const MAX_PROMPT_LENGTH = 220;
@@ -33,7 +53,7 @@ export const DISCRETE_GAME_TOPICS = [
   ['induction', 'Induction'],
 ];
 
-function isUsable(problem) {
+function isUsable(problem: Problem) {
   const a = problem.answerDisplay;
   return (
     typeof a === 'string' &&
@@ -46,7 +66,7 @@ function isUsable(problem) {
 }
 
 /** Integer near-misses make better wrong answers than unrelated answers from other seeds. */
-function nearMisses(rng, answer) {
+function nearMisses(rng: Rng, answer: string) {
   if (!/^-?\d+$/.test(answer)) return [];
   const n = Number(answer);
   const offsets = shuffle(rng, [-2, -1, 1, 2, 10, -10]);
@@ -57,11 +77,11 @@ function nearMisses(rng, answer) {
  * Builds one four-choice problem from a discrete generator, or null when this
  * generator can't supply four distinct short answers.
  */
-function tryBuild(rng, gen, difficulty) {
+function tryBuild(rng: Rng, gen: ProblemGeneratorModule, difficulty: string): DiscreteChoiceProblem | null {
   const problem = gen.generate({ difficulty, rng });
   if (!isUsable(problem)) return null;
   const answer = problem.answerDisplay;
-  const wrong = new Set();
+  const wrong = new Set<string>();
   // Alternate near-misses with answers harvested from sibling problems so the
   // distractors are both plausible and varied.
   const pool = nearMisses(rng, answer);
@@ -86,7 +106,7 @@ function tryBuild(rng, gen, difficulty) {
 }
 
 /** Generates one multiple-choice problem from the generators of `topics` (registry topic names). */
-export function generateDiscreteChoiceProblem(rng, topics) {
+export function generateDiscreteChoiceProblem(rng: Rng, topics: string[]): DiscreteChoiceProblem {
   const gens = topics.flatMap((t) => getByTopic('discrete', t));
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const gen = randomChoice(rng, gens);
@@ -97,19 +117,19 @@ export function generateDiscreteChoiceProblem(rng, topics) {
   throw new Error(`No usable discrete problem for topics: ${topics.join(', ')}`);
 }
 
-function makeTopic(key, label, topics) {
+function makeTopic(key: string, label: string, topics: string[]) {
   return {
     key,
     label,
     generatorId: `discrete.${key}`,
-    args: [],
-    generate: (rng) => generateDiscreteChoiceProblem(rng, topics),
+    args: [] as never[],
+    generate: (rng: Rng) => generateDiscreteChoiceProblem(rng, topics),
     // Each game supplies its own renderPrompt wrapper: see withPromptRenderer.
   };
 }
 
 /** Topic entries for the game menus: one per discrete area, plus a mixed one. */
-export function makeDiscreteGameTopics(renderPrompt) {
+export function makeDiscreteGameTopics<Render>(renderPrompt: Render): Array<DiscreteGameTopic<Render>> {
   const topics = DISCRETE_GAME_TOPICS.map(([t, label]) =>
     makeTopic(`discrete.${t}`, `Discrete: ${label}`, [t]),
   );

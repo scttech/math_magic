@@ -1,6 +1,6 @@
 // A small glossary of math vocabulary that shows up in generator explain()
 // text and problem prompts. linkifyGlossaryTerms() turns the first mention of
-// each known term in a string into a clickable button; glossaryPopover.js
+// each known term in a string into a clickable button; glossaryPopover.ts
 // (mounted once site-wide, alongside the calculator) shows the definition
 // when one of those buttons is clicked.
 //
@@ -70,7 +70,7 @@ export const GLOSSARY_TERMS = [
 
 const GLOSSARY_BY_KEY = new Map(GLOSSARY_TERMS.map((entry) => [entry.key, entry]));
 
-function escapeRegExp(str) {
+function escapeRegExp(str: string) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
@@ -83,12 +83,12 @@ const ALIAS_TO_KEY = new Map(ALL_ALIASES.map(({ alias, key }) => [alias.toLowerC
 
 const GLOSSARY_REGEX = new RegExp(`\\b(${ALL_ALIASES.map(({ alias }) => escapeRegExp(alias)).join('|')})\\b`, 'gi');
 
-export function getGlossaryEntry(key) {
+export function getGlossaryEntry(key: string) {
   return GLOSSARY_BY_KEY.get(key) || null;
 }
 
-export function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export function escapeHtml(str: string) {
+  return str.replace(/[&<>"']/g, (c: string) => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]);
 }
 
 /**
@@ -97,12 +97,12 @@ export function escapeHtml(str) {
  * everything outside a recognized term is escaped, and only trusted markup
  * wraps the recognized terms themselves.
  */
-export function linkifyGlossaryTerms(text) {
+export function linkifyGlossaryTerms(text: string) {
   GLOSSARY_REGEX.lastIndex = 0;
   let html = '';
   let lastIndex = 0;
-  let match;
-  const seenKeys = new Set();
+  let match: RegExpExecArray | null;
+  const seenKeys = new Set<string | undefined>();
   while ((match = GLOSSARY_REGEX.exec(text))) {
     const key = ALIAS_TO_KEY.get(match[0].toLowerCase());
     html += escapeHtml(text.slice(lastIndex, match.index));

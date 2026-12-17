@@ -2,11 +2,12 @@
 // previously exported file back in. Merge is append-only and keyed by
 // attemptId/worksheetId — importing the same file twice never duplicates or
 // overwrites existing records.
-import { listProfiles, getProfile, createProfileWithId } from './profileStore.js';
-import { getProgress, setProgress } from './progressStore.js';
-import { migrate, CURRENT_SCHEMA_VERSION } from './schemaMigrations.js';
+import type { ExportDocument, ProgressDoc } from './types.ts';
+import { listProfiles, getProfile, createProfileWithId } from './profileStore.ts';
+import { getProgress, setProgress } from './progressStore.ts';
+import { migrate, CURRENT_SCHEMA_VERSION } from './schemaMigrations.ts';
 
-export function buildExportDocument({ profileIds } = {}) {
+export function buildExportDocument({ profileIds }: { profileIds?: string[] } = {}): ExportDocument {
   const allProfiles = listProfiles();
   const targetProfiles = profileIds ? allProfiles.filter((p) => profileIds.includes(p.id)) : allProfiles;
   return {
@@ -29,7 +30,7 @@ export function buildExportDocument({ profileIds } = {}) {
   };
 }
 
-export function downloadExport({ profileIds } = {}) {
+export function downloadExport({ profileIds }: { profileIds?: string[] } = {}) {
   const doc = buildExportDocument({ profileIds });
   const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -43,8 +44,8 @@ export function downloadExport({ profileIds } = {}) {
   return doc;
 }
 
-export function parseImportText(jsonText) {
-  let raw;
+export function parseImportText(jsonText: string) {
+  let raw: ExportDocument;
   try {
     raw = JSON.parse(jsonText);
   } catch {
@@ -57,19 +58,19 @@ export function parseImportText(jsonText) {
 }
 
 /** Merges two lessons maps by unioning each lesson's checkpointsCorrect indices — never loses progress either side already has. */
-function mergeLessonsMaps(existing, incoming) {
-  existing = existing || {};
-  incoming = incoming || {};
-  const merged = {};
+function mergeLessonsMaps(existingMap: ProgressDoc['lessons'] | undefined, incomingMap: ProgressDoc['lessons'] | undefined) {
+  const existing = existingMap || {};
+  const incoming = incomingMap || {};
+  const merged: ProgressDoc['lessons'] = {};
   for (const lessonId of new Set([...Object.keys(existing), ...Object.keys(incoming)])) {
     const existingCorrect = existing[lessonId]?.checkpointsCorrect || [];
     const incomingCorrect = incoming[lessonId]?.checkpointsCorrect || [];
-    merged[lessonId] = { checkpointsCorrect: Array.from(new Set([...existingCorrect, ...incomingCorrect])).sort((a, b) => a - b) };
+    merged[lessonId] = { checkpointsCorrect: Array.from(new Set([...existingCorrect, ...incomingCorrect])).sort((a: number, b: number) => a - b) };
   }
   return merged;
 }
 
-export function mergeImportedDocument(doc) {
+export function mergeImportedDocument(doc: ExportDocument) {
   const docVersion = typeof doc.schemaVersion === 'number' ? doc.schemaVersion : 1;
   const summary = { profilesCreated: 0, profilesUpdated: 0, attemptsAdded: 0, worksheetsAdded: 0, lessonCheckpointsAdded: 0 };
 
@@ -102,8 +103,8 @@ export function mergeImportedDocument(doc) {
     const newAttempts = migratedProgress.attempts.filter((a) => !existingAttemptIds.has(a.attemptId));
     const newWorksheets = migratedProgress.worksheets.filter((w) => !existingWorksheetIds.has(w.worksheetId));
     const mergedLessons = mergeLessonsMaps(existing.lessons, migratedProgress.lessons);
-    const existingCheckpointCount = Object.values(existing.lessons).reduce((n, l) => n + (l.checkpointsCorrect?.length || 0), 0);
-    const mergedCheckpointCount = Object.values(mergedLessons).reduce((n, l) => n + l.checkpointsCorrect.length, 0);
+    const existingCheckpointCount = Object.values(existing.lessons).reduce((n: number, l) => n + (l.checkpointsCorrect?.length || 0), 0);
+    const mergedCheckpointCount = Object.values(mergedLessons).reduce((n: number, l) => n + l.checkpointsCorrect.length, 0);
     const newCheckpointCount = mergedCheckpointCount - existingCheckpointCount;
 
     if (newAttempts.length || newWorksheets.length || newCheckpointCount) {

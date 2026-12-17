@@ -1,14 +1,14 @@
 // The grade-5 "Word Problems" generator. Shares the same template+pattern
-// engine and the same shared pattern list as grade 6's wordProblems.js — the
+// engine and the same shared pattern list as grade 6's wordProblems.ts — the
 // patterns themselves are grade-agnostic math shapes (multiply, split evenly,
 // find a volume, etc.), so both grades draw from the same pool, each under
 // its own generator id.
 import type { GradeMeta, ProblemGeneratorModule } from '../../core/problemGenerator.ts';
 import { randomChoice } from '../../core/rng.ts';
-import { WORD_PROBLEM_PATTERNS, getPatternById } from '../../core/wordProblemPatterns.js';
-import { listUserTemplatesForPattern } from '../../core/wordProblemTemplateStore.js';
-import { getWordLists } from '../../core/wordListStore.js';
-import { renderTemplate } from '../../core/wordProblemTemplateEngine.js';
+import { WORD_PROBLEM_PATTERNS, getPatternById } from '../../core/wordProblemPatterns.ts';
+import { listUserTemplatesForPattern } from '../../core/wordProblemTemplateStore.ts';
+import { getWordLists } from '../../core/wordListStore.ts';
+import { renderTemplate } from '../../core/wordProblemTemplateEngine.ts';
 
 const GRADE = '5';
 const TOPIC = 'wordProblems';
@@ -16,7 +16,7 @@ const TOPIC = 'wordProblems';
 function allTemplateEntries() {
   const entries = [];
   for (const pattern of WORD_PROBLEM_PATTERNS) {
-    for (const text of pattern.defaultTemplates) {
+    for (const text of pattern.defaultTemplates ?? []) {
       entries.push({ pattern, text });
     }
     for (const userTemplate of listUserTemplatesForPattern(pattern.id)) {

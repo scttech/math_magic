@@ -1,5 +1,5 @@
 import { createRng } from '../../js/core/rng.ts';
-import { generateProblem } from '../../js/skills/divisionFacts.js';
+import { generateProblem } from '../../js/skills/divisionFacts.ts';
 
 QUnit.module('skills/divisionFacts', () => {
   QUnit.test('generateProblem is deterministic for a given seed and always divides evenly', (assert) => {

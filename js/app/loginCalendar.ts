@@ -1,10 +1,10 @@
 // Pure month-grid builder for the dashboard's login calendar — no DOM, so
-// it's directly unit-testable; js/views/dashboardView.js turns the result
+// it's directly unit-testable; js/views/dashboardView.ts turns the result
 // into markup. Mirrors the "pure logic split from rendering" pattern used
-// elsewhere (mazeGenerator.js, blasterEngine.js's helpers, etc.).
+// elsewhere (mazeGenerator.ts, blasterEngine.ts's helpers, etc.).
 export const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function pad2(n) {
+function pad2(n: number) {
   return String(n).padStart(2, '0');
 }
 
@@ -15,7 +15,7 @@ function pad2(n) {
  * @param {string} [todayStr] - YYYY-MM-DD, defaults to not marking any day "today"
  * @returns {Array<Array<{day:number, dateStr:string, logged:boolean, isToday:boolean}|null>>} weeks of 7 cells each, null padding outside the month
  */
-export function buildMonthGrid(year, month, loginDates, todayStr = null) {
+export function buildMonthGrid(year: number, month: number, loginDates: string[], todayStr: string | null = null) {
   const loggedSet = new Set(loginDates);
   const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const startWeekday = new Date(Date.UTC(year, month, 1)).getUTCDay();

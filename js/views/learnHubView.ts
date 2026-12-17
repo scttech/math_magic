@@ -1,16 +1,17 @@
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
-import { listGradesWithLessons, listTopicsForGrade, getLessonsForTopic } from '../core/lessons.js';
-import { topicLabel, gradeLabel } from '../app/topicLabels.js';
-import { getActiveProfileId } from '../core/profileStore.js';
-import { getTopicStatus } from '../core/lessonProgress.js';
-import { renderRoadmap } from '../app/lessonRoadmap.js';
+import type { ElementCache } from '../core/types.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
+import { listGradesWithLessons, listTopicsForGrade, getLessonsForTopic } from '../core/lessons.ts';
+import { topicLabel, gradeLabel } from '../app/topicLabels.ts';
+import { getActiveProfileId } from '../core/profileStore.ts';
+import { getTopicStatus } from '../core/lessonProgress.ts';
+import { renderRoadmap } from '../app/lessonRoadmap.ts';
 
-const els = {};
+const els: ElementCache = {};
 
 function cacheElements() {
-  els.gradeSelect = document.getElementById('grade-select');
-  els.container = document.getElementById('topic-roadmap-container');
+  els.gradeSelect = document.getElementById('grade-select') as any;
+  els.container = document.getElementById('topic-roadmap-container') as any;
 }
 
 function populateGradeSelect() {
@@ -30,10 +31,10 @@ function renderTopicRoadmap() {
   const profileId = getActiveProfileId();
   const nodes = topics.map((topic) => ({
     title: topicLabel(topic),
-    status: getTopicStatus(profileId, getLessonsForTopic(grade, topic)),
+    status: getTopicStatus(profileId!, getLessonsForTopic(grade, topic)),
     href: `learn-topic.html?grade=${encodeURIComponent(grade)}&topic=${encodeURIComponent(topic)}`,
   }));
-  renderRoadmap(els.container, nodes);
+  renderRoadmap(els.container, nodes as any);
 }
 
 export function init() {

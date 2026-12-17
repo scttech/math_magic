@@ -1,9 +1,11 @@
-import '../app/init.js';
-import { initSkillRunner } from '../app/skillRunner.js';
-import { parseNumberSpec } from '../skills/numberSpec.js';
-import { generateProblem, GENERATOR_ID, MIN_DIVISOR, MAX_DIVISOR, MIN_QUOTIENT, MAX_QUOTIENT } from '../skills/divisionFacts.js';
+import '../app/init.ts';
+import type { ElementCache } from '../core/types.ts';
+import type { SkillProblem } from '../app/skillRunner.ts';
+import { initSkillRunner } from '../app/skillRunner.ts';
+import { parseNumberSpec } from '../skills/numberSpec.ts';
+import { generateProblem, GENERATOR_ID, MIN_DIVISOR, MAX_DIVISOR, MIN_QUOTIENT, MAX_QUOTIENT } from '../skills/divisionFacts.ts';
 
-function validateSetup(els) {
+function validateSetup(els: ElementCache) {
   const divisors = parseNumberSpec(els.divisorInput.value, MIN_DIVISOR, MAX_DIVISOR);
   const quotients = parseNumberSpec(els.quotientInput.value, MIN_QUOTIENT, MAX_QUOTIENT);
   if (!divisors || !quotients) {
@@ -12,7 +14,7 @@ function validateSetup(els) {
   return { label: `÷${els.divisorInput.value.trim()}`, args: [divisors, quotients] };
 }
 
-function renderPrompt(container, problem) {
+function renderPrompt(container: HTMLElement, problem: SkillProblem) {
   container.textContent = `${problem.promptText} = ?`;
 }
 

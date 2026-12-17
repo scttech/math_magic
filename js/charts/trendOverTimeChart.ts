@@ -1,15 +1,17 @@
 import * as d3 from 'd3';
-import { CHART_COLORS, formatPercent, createTooltip, createTableToggle } from './chartTheme.js';
+import { CHART_COLORS, formatPercent, createTooltip, createTableToggle } from './chartTheme.ts';
 
 const MARGIN = { top: 16, right: 24, bottom: 28, left: 40 };
 const MARKER_RADIUS = 5;
 
-function formatWeekLabel(bucketStart) {
+export interface TrendPoint { bucketStart: string; correct: number; total: number; accuracy: number }
+
+function formatWeekLabel(bucketStart: string) {
   const d = new Date(bucketStart);
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-function buildTable(data) {
+function buildTable(data: TrendPoint[]) {
   const table = document.createElement('table');
   table.className = 'results-table chart-table';
   table.innerHTML = `
@@ -20,7 +22,7 @@ function buildTable(data) {
   return table;
 }
 
-export function renderTrendChart(containerEl, data) {
+export function renderTrendChart(containerEl: HTMLElement, data: TrendPoint[]) {
   containerEl.innerHTML = '';
 
   if (data.length === 0) {
@@ -42,6 +44,7 @@ export function renderTrendChart(containerEl, data) {
     .range([0, plotWidth])
     .padding(0.5);
   const y = d3.scaleLinear().domain([0, 1]).range([plotHeight, 0]);
+  const xAt = (d: TrendPoint) => x(d.bucketStart) ?? 0;
 
   const svg = d3.create('svg').attr('viewBox', `0 0 ${width} ${height}`).attr('width', '100%').attr('height', height).attr('role', 'img').attr('aria-label', 'Accuracy trend over time line chart');
   const plot = svg.append('g').attr('transform', `translate(${MARGIN.left},${MARGIN.top})`);
@@ -78,7 +81,7 @@ export function renderTrendChart(containerEl, data) {
     .selectAll('text')
     .data(data.filter((_, i) => i % tickStep === 0))
     .join('text')
-    .attr('x', (d) => x(d.bucketStart))
+    .attr('x', (d) => xAt(d))
     .attr('y', plotHeight + 18)
     .attr('text-anchor', 'middle')
     .attr('fill', CHART_COLORS.textMuted)
@@ -87,15 +90,15 @@ export function renderTrendChart(containerEl, data) {
 
   if (data.length > 1) {
     const area = d3
-      .area()
-      .x((d) => x(d.bucketStart))
+      .area<TrendPoint>()
+      .x((d) => xAt(d))
       .y0(plotHeight)
       .y1((d) => y(d.accuracy));
     plot.append('path').datum(data).attr('d', area).attr('fill', CHART_COLORS.line).attr('fill-opacity', 0.1);
 
     const line = d3
-      .line()
-      .x((d) => x(d.bucketStart))
+      .line<TrendPoint>()
+      .x((d) => xAt(d))
       .y((d) => y(d.accuracy));
     plot
       .append('path')
@@ -112,7 +115,7 @@ export function renderTrendChart(containerEl, data) {
     .selectAll('circle')
     .data(data)
     .join('circle')
-    .attr('cx', (d) => x(d.bucketStart))
+    .attr('cx', (d) => xAt(d))
     .attr('cy', (d) => y(d.accuracy))
     .attr('r', MARKER_RADIUS)
     .attr('fill', CHART_COLORS.line)
@@ -123,7 +126,7 @@ export function renderTrendChart(containerEl, data) {
   const last = data[data.length - 1];
   plot
     .append('text')
-    .attr('x', x(last.bucketStart))
+    .attr('x', xAt(last))
     .attr('y', y(last.accuracy) - 12)
     .attr('text-anchor', 'middle')
     .attr('fill', CHART_COLORS.textPrimary)
@@ -154,7 +157,7 @@ export function renderTrendChart(containerEl, data) {
       const step = plotWidth / Math.max(1, data.length - 1 || 1);
       const index = data.length === 1 ? 0 : Math.round(px / step);
       const d = data[Math.min(Math.max(index, 0), data.length - 1)];
-      crosshair.attr('x1', x(d.bucketStart)).attr('x2', x(d.bucketStart)).attr('opacity', 1);
+      crosshair.attr('x1', xAt(d)).attr('x2', xAt(d)).attr('opacity', 1);
       const [tx, ty] = d3.pointer(event, containerEl);
       tooltip.show(`<strong>${formatPercent(d.accuracy)}</strong><br>Week of ${formatWeekLabel(d.bucketStart)}<br>${d.correct} / ${d.total} correct`, tx + 12, ty - 12);
     })
@@ -163,9 +166,9 @@ export function renderTrendChart(containerEl, data) {
       tooltip.hide();
     });
 
-  containerEl.appendChild(svg.node());
+  containerEl.appendChild(svg.node()!);
 
   const table = buildTable(data);
   containerEl.appendChild(table);
-  createTableToggle(containerEl, svg.node(), table);
+  createTableToggle(containerEl, svg.node()!, table);
 }

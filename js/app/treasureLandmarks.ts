@@ -2,6 +2,7 @@
 // Trail at (3, 5)" instead of a plain "X marks the spot" — and the emoji
 // shown when one is found. No image assets, consistent with the rest of the
 // site's emoji-as-icon use (lives as ❤️, badge icons, etc.).
+import type { Rng } from '../core/rng.ts';
 import { shuffle } from '../core/rng.ts';
 
 export const LANDMARKS = [
@@ -37,10 +38,10 @@ export const LANDMARKS = [
  * offers up to 15 treasures per game, well under LANDMARKS.length) should
  * never even need a second lap, but this stays correct if that cap ever grows.
  */
-export function createLandmarkSequence(rng) {
+export function createLandmarkSequence(rng: Rng) {
   let deck = shuffle(rng, LANDMARKS);
   let index = 0;
-  let lastDrawn = null;
+  let lastDrawn: (typeof LANDMARKS)[number] | null = null;
 
   function reshuffle() {
     deck = shuffle(rng, LANDMARKS);

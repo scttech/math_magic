@@ -1,7 +1,7 @@
-import { createProfile, getProfile, listProfiles } from '../../js/core/profileStore.js';
-import { recordQuizAttempt, getProgress } from '../../js/core/progressStore.js';
-import { buildExportDocument, parseImportText, mergeImportedDocument } from '../../js/core/importExport.js';
-import { CURRENT_SCHEMA_VERSION } from '../../js/core/schemaMigrations.js';
+import { createProfile, getProfile, listProfiles } from '../../js/core/profileStore.ts';
+import { recordQuizAttempt, getProgress } from '../../js/core/progressStore.ts';
+import { buildExportDocument, parseImportText, mergeImportedDocument } from '../../js/core/importExport.ts';
+import { CURRENT_SCHEMA_VERSION } from '../../js/core/schemaMigrations.ts';
 
 function sampleAttempt(overrides = {}) {
   return {

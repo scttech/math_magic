@@ -9,7 +9,7 @@ import {
   BASE_FALL_SPEED,
   SPEED_RAMP_PER_CORRECT,
   MAX_FALL_SPEED,
-} from '../../js/game/blasterEngine.js';
+} from '../../js/game/blasterEngine.ts';
 
 // A simple, deterministic stand-in for ctx.measureText(text).width — roughly
 // matches bold sans-serif metrics closely enough to exercise the wrapping/

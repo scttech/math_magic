@@ -1,11 +1,12 @@
 // Three number-line data displays for 6.SP.B.4 (dot plots, histograms, box
-// plots), rendered with d3 (global — see chartTheme.js for why chart modules
-// don't import it). Same deal as coordinatePlane.js: one function per chart
+// plots), rendered with d3 (global — see chartTheme.ts for why chart modules
+// don't import it). Same deal as coordinatePlane.ts: one function per chart
 // type, each just mounts an SVG into whatever container it's given, so the
 // same code renders into the Quiz view, the Worksheet Builder, and print.
-import { CHART_COLORS } from './chartTheme.js';
+import * as d3 from 'd3';
+import { CHART_COLORS } from './chartTheme.ts';
 
-function baseSvg(width, height, label) {
+function baseSvg(width: number, height: number, label: string) {
   return d3
     .create('svg')
     .attr('viewBox', `0 0 ${width} ${height}`)
@@ -23,7 +24,7 @@ function baseSvg(width, height, label) {
  * @param {number[]} config.values - raw data points (each dot is one occurrence)
  * @param {number} [config.size=280] - pixel width
  */
-export function renderDotPlot(containerEl, config) {
+export function renderDotPlot(containerEl: HTMLElement, config: { values: number[]; size?: number }) {
   containerEl.innerHTML = '';
   const { values, size = 280 } = config;
 
@@ -91,7 +92,7 @@ export function renderDotPlot(containerEl, config) {
     }
   }
 
-  containerEl.appendChild(svg.node());
+  containerEl.appendChild(svg.node()!);
 }
 
 /**
@@ -100,7 +101,7 @@ export function renderDotPlot(containerEl, config) {
  * @param {{min:number,max:number,count:number}[]} config.bins
  * @param {number} [config.size=280]
  */
-export function renderHistogram(containerEl, config) {
+export function renderHistogram(containerEl: HTMLElement, config: { bins: Array<{ min: number; max: number; count: number }>; size?: number }) {
   containerEl.innerHTML = '';
   const { bins, size = 280 } = config;
 
@@ -112,7 +113,7 @@ export function renderHistogram(containerEl, config) {
   const maxCount = Math.max(...bins.map((b) => b.count), 1);
 
   const x = d3
-    .scaleBand()
+    .scaleBand<number>()
     .domain(bins.map((_, i) => i))
     .range([margin.left, margin.left + plotWidth])
     .paddingInner(0.08);
@@ -157,14 +158,14 @@ export function renderHistogram(containerEl, config) {
     const barTop = y(bin.count);
     svg
       .append('rect')
-      .attr('x', x(i))
+      .attr('x', x(i) ?? 0)
       .attr('y', barTop)
       .attr('width', x.bandwidth())
       .attr('height', margin.top + plotHeight - barTop)
       .attr('fill', CHART_COLORS.line);
     svg
       .append('text')
-      .attr('x', x(i) + x.bandwidth() / 2)
+      .attr('x', (x(i) ?? 0) + x.bandwidth() / 2)
       .attr('y', barTop - 5)
       .attr('text-anchor', 'middle')
       .attr('font-size', 11)
@@ -173,7 +174,7 @@ export function renderHistogram(containerEl, config) {
       .text(bin.count);
     svg
       .append('text')
-      .attr('x', x(i) + x.bandwidth() / 2)
+      .attr('x', (x(i) ?? 0) + x.bandwidth() / 2)
       .attr('y', margin.top + plotHeight + 15)
       .attr('text-anchor', 'middle')
       .attr('font-size', 9)
@@ -181,7 +182,7 @@ export function renderHistogram(containerEl, config) {
       .text(`${bin.min}–${bin.max}`);
   });
 
-  containerEl.appendChild(svg.node());
+  containerEl.appendChild(svg.node()!);
 }
 
 /**
@@ -194,7 +195,7 @@ export function renderHistogram(containerEl, config) {
  * @param {number} config.max
  * @param {number} [config.size=280]
  */
-export function renderBoxPlot(containerEl, config) {
+export function renderBoxPlot(containerEl: HTMLElement, config: { min: number; q1: number; median: number; q3: number; max: number; size?: number }) {
   containerEl.innerHTML = '';
   const { min, q1, median, q3, max, size = 280 } = config;
 
@@ -280,5 +281,5 @@ export function renderBoxPlot(containerEl, config) {
       .text(mark.text);
   }
 
-  containerEl.appendChild(svg.node());
+  containerEl.appendChild(svg.node()!);
 }

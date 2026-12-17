@@ -3,16 +3,42 @@
 // (adjustValues — e.g. "consumed" must be less than what's on hand). All the
 // wording is separate: any number of templates (built-in here, or user-added
 // via Settings) can reuse the same pattern with different <person>/<food>/
-// <object> flavor. See wordProblemTemplateEngine.js for how templates + a
+// <object> flavor. See wordProblemTemplateEngine.ts for how templates + a
 // pattern turn into a concrete problem.
+import type { Rng } from './rng.ts';
+import type { CheckAnswer, Explanation, Fraction } from './problemGenerator.ts';
 import { addFractions, subFractions, divFractions, reduceFraction, fractionsEqual, formatMixedNumber, fractionCheckAnswer, roundTo, numericCheckAnswer } from './problemGenerator.ts';
-import { generateMixedNumber } from './wordProblemTemplateEngine.js';
+import { generateMixedNumber } from './wordProblemTemplateEngine.ts';
 
-function fractionLessThan(a, b) {
+/** One named value a template fills in: its kind (mixed number, whole number, ...), its name in the formula and a hint for the editor. */
+export interface PatternRole {
+  type: string;
+  name: string;
+  hint?: string;
+  exampleRange?: [number, number];
+}
+
+/** The values drawn for a problem, keyed by role name; each is a number or a fraction depending on the role's type. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type PatternValues = Record<string, any>;
+
+export interface WordProblemPattern {
+  id: string;
+  label: string;
+  description: string;
+  requiredRoles: PatternRole[];
+  adjustValues?(values: PatternValues, rng: Rng, difficulty: string): PatternValues;
+  compute(values: PatternValues): { answer: unknown; answerDisplay: string; checkAnswer: CheckAnswer };
+  explain(values: PatternValues): Explanation;
+  /** Built-in wording; user-added templates live in wordProblemTemplateStore. */
+  defaultTemplates?: string[];
+}
+
+function fractionLessThan(a: Fraction, b: Fraction) {
   return a.num * b.den < b.num * a.den;
 }
 
-const combineThenRemove = {
+const combineThenRemove: WordProblemPattern = {
   id: 'combineThenRemove',
   label: 'Start, Gain, Then Remove',
   description: 'Someone starts with an amount of something, gains more, then some is used up or removed. The answer is what remains.',
@@ -21,7 +47,7 @@ const combineThenRemove = {
     { type: 'mixed_number', name: 'gained', hint: 'amount gained or added' },
     { type: 'mixed_number', name: 'consumed', hint: 'amount used or removed' },
   ],
-  adjustValues(values, rng, difficulty) {
+  adjustValues(values, rng: Rng, difficulty: string) {
     const total = addFractions(values.start, values.gained);
     if (fractionLessThan(values.consumed, total)) return values;
     // "Consumed" must be less than what's on hand — retry a few times, then
@@ -62,7 +88,7 @@ const combineThenRemove = {
   ],
 };
 
-const multiplyRate = {
+const multiplyRate: WordProblemPattern = {
   id: 'multiplyRate',
   label: 'Buy Several at a Rate',
   description: 'Someone buys a whole number of items, each costing the same amount. The answer is the total cost.',
@@ -87,7 +113,7 @@ const multiplyRate = {
   ],
 };
 
-const compareTotals = {
+const compareTotals: WordProblemPattern = {
   id: 'compareTotals',
   label: 'Compare Two Amounts',
   description: 'Two people each have an amount of the same thing. The answer is how much more the larger amount has.',
@@ -128,7 +154,7 @@ const compareTotals = {
   ],
 };
 
-const divideShare = {
+const divideShare: WordProblemPattern = {
   id: 'divideShare',
   label: 'Split Evenly',
   description: 'An amount is split evenly among a whole number of people. The answer is each share.',
@@ -153,7 +179,7 @@ const divideShare = {
   ],
 };
 
-const wholeNumberProduct = {
+const wholeNumberProduct: WordProblemPattern = {
   id: 'wholeNumberProduct',
   label: 'Multiply Two Whole Numbers',
   description: 'Something is arranged in equal groups (rows, boxes, packs). The answer is the total count.',
@@ -178,7 +204,7 @@ const wholeNumberProduct = {
   ],
 };
 
-const boxVolume = {
+const boxVolume: WordProblemPattern = {
   id: 'boxVolume',
   label: 'Volume of a Box',
   description: 'A rectangular box has a length, width, and height. The answer is its volume.',
@@ -204,7 +230,7 @@ const boxVolume = {
   ],
 };
 
-const decimalDifference = {
+const decimalDifference: WordProblemPattern = {
   id: 'decimalDifference',
   label: 'Spend From a Decimal Amount',
   description: 'Someone starts with a decimal amount of money and spends some of it. The answer is what remains.',
@@ -231,7 +257,7 @@ const decimalDifference = {
   defaultTemplates: ['<person> has $<amount:start> saved up. <person> spends $<amount:spent> on a <object>. How much money does <person> have left?'],
 };
 
-const convertMetersCentimeters = {
+const convertMetersCentimeters: WordProblemPattern = {
   id: 'convertMetersCentimeters',
   label: 'Convert Meters to Centimeters',
   description: 'A length is given in meters. The answer is the same length in centimeters.',
@@ -262,6 +288,6 @@ export const WORD_PROBLEM_PATTERNS = [
   convertMetersCentimeters,
 ];
 
-export function getPatternById(id) {
+export function getPatternById(id: string) {
   return WORD_PROBLEM_PATTERNS.find((p) => p.id === id) || null;
 }

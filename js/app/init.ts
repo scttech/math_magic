@@ -4,8 +4,8 @@
 import '../generators/grade5/index.ts';
 import '../generators/grade6/index.ts';
 import '../generators/discrete/index.ts';
-import { listProfiles, createProfile, getActiveProfile, setActiveProfileId } from '../core/profileStore.js';
-import { recordLogin } from '../core/loginHistory.js';
+import { listProfiles, createProfile, getActiveProfile, setActiveProfileId } from '../core/profileStore.ts';
+import { recordLogin } from '../core/loginHistory.ts';
 
 function ensureActiveProfile() {
   const profiles = listProfiles();

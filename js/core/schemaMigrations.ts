@@ -6,9 +6,13 @@
 // To add a new shape: write migrations[N] = (doc) => transformed doc (N -> N+1),
 // then bump CURRENT_SCHEMA_VERSION. migrate() walks the chain from whatever
 // version a document declares up to CURRENT_SCHEMA_VERSION.
+import type { ProgressDoc } from './types.ts';
 export const CURRENT_SCHEMA_VERSION = 4;
 
-const migrations = {
+/** A progress document as it may exist on disk: any version, any fields missing. */
+type RawDoc = Partial<Record<keyof ProgressDoc, any>>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+const migrations: Record<number, (doc: RawDoc) => RawDoc> = {
   // v1 -> v2: added `lessons` (per-lesson checkpoint-correctness tracking for
   // the Learn roadmap). Purely additive — the final shape step below already
   // defaults a missing `lessons` to {}, so this is just an explicit version bump.
@@ -23,8 +27,8 @@ const migrations = {
   3: (doc) => doc,
 };
 
-export function migrate(doc) {
-  const base = doc && typeof doc === 'object' ? doc : {};
+export function migrate(doc: unknown): ProgressDoc {
+  const base: RawDoc = doc && typeof doc === 'object' ? (doc as RawDoc) : {};
   let version = typeof base.schemaVersion === 'number' ? base.schemaVersion : 1;
   let result = base;
 

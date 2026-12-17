@@ -1,5 +1,5 @@
 import '../../js/generators/grade6/index.ts';
-import { registerHelpProvider, hasHelp, buildHelpUrl } from '../../js/core/helpRegistry.js';
+import { registerHelpProvider, hasHelp, buildHelpUrl } from '../../js/core/helpRegistry.ts';
 
 QUnit.module('core/helpRegistry', () => {
   QUnit.test('hasHelp is false for a generatorId with no registered provider', (assert) => {

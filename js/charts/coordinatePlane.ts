@@ -12,12 +12,12 @@
 // `segment`/`marker` are always given in real (already-scaled) units, same
 // as the plain integer case where scale defaults to 1.
 import * as d3 from 'd3';
-import { CHART_COLORS } from './chartTheme.js';
+import { CHART_COLORS } from './chartTheme.ts';
 
 const POINT_RADIUS = 6;
 
 /** Rounds to 6 decimals to clear binary-float noise (e.g. 0.1*3), without losing any real precision our scale set ever needs. */
-function cleanFloat(value) {
+function cleanFloat(value: number) {
   return Math.round(value * 1e6) / 1e6;
 }
 
@@ -35,7 +35,22 @@ function cleanFloat(value) {
  * @param {{x:number,y:number}|null} [config.marker] - the currently-placed point, in interactive mode
  * @param {(x:number, y:number) => void} [config.onPlace]
  */
-export function renderCoordinatePlane(containerEl, config) {
+export interface PlanePoint { x: number; y: number; label?: string }
+
+export interface CoordinatePlaneConfig {
+  range?: number;
+  scale?: number;
+  quadrant1?: boolean;
+  size?: number;
+  points?: PlanePoint[];
+  polygon?: PlanePoint[] | null;
+  segment?: [PlanePoint, PlanePoint] | null;
+  interactive?: boolean;
+  marker?: PlanePoint | null;
+  onPlace?: ((x: number, y: number) => void) | null;
+}
+
+export function renderCoordinatePlane(containerEl: HTMLElement, config: CoordinatePlaneConfig) {
   containerEl.innerHTML = '';
   const { range = 10, scale = 1, quadrant1 = false, size = 280, points = [], polygon = null, segment = null, interactive = false, marker = null, onPlace = null } = config;
   const minVal = quadrant1 ? 0 : -range;
@@ -102,7 +117,7 @@ export function renderCoordinatePlane(containerEl, config) {
   // Tick labels, spaced out for larger ranges so they don't collide.
   const labelStep = range <= 6 ? 1 : range <= 12 ? 2 : 5;
   const labelTicks = ticks.filter((d) => d !== 0 && d % labelStep === 0);
-  const labelText = (d) => cleanFloat(d * scale);
+  const labelText = (d: number) => cleanFloat(d * scale);
   svg
     .append('g')
     .selectAll('text')
@@ -128,7 +143,7 @@ export function renderCoordinatePlane(containerEl, config) {
 
   if (polygon && polygon.length > 1) {
     const lineGen = d3
-      .line()
+      .line<PlanePoint>()
       .x((p) => scaleX(p.x))
       .y((p) => scaleY(p.y));
     svg
@@ -178,7 +193,7 @@ export function renderCoordinatePlane(containerEl, config) {
     .attr('font-size', 12)
     .attr('font-weight', 700)
     .attr('fill', CHART_COLORS.textPrimary)
-    .text((p) => p.label);
+    .text((p) => p.label ?? '');
 
   if (interactive) {
     svg
@@ -194,7 +209,7 @@ export function renderCoordinatePlane(containerEl, config) {
       .attr('aria-label', 'Click to plot a point on the grid')
       .on('click', (event) => {
         const [px, py] = d3.pointer(event);
-        const snap = (v) => cleanFloat(Math.round(v / scale) * scale);
+        const snap = (v: number) => cleanFloat(Math.round(v / scale) * scale);
         const x = Math.max(minVal * scale, Math.min(range * scale, snap(scaleX.invert(px))));
         const y = Math.max(minVal * scale, Math.min(range * scale, snap(scaleY.invert(py))));
         if (onPlace) onPlace(x, y);
@@ -213,6 +228,6 @@ export function renderCoordinatePlane(containerEl, config) {
     svg.append('circle').attr('cx', scaleX(marker.x)).attr('cy', scaleY(marker.y)).attr('r', 2).attr('fill', CHART_COLORS.status.good);
   }
 
-  containerEl.appendChild(svg.node());
-  return svg.node();
+  containerEl.appendChild(svg.node()!);
+  return svg.node()!;
 }

@@ -5,6 +5,6 @@ export const AVATAR_ICONS = Array.from({ length: 41 }, (_, i) => `avatar-${Strin
 
 // The URL is built relative to this module so that Vite can find the files and
 // include them in the build.
-export function avatarIconUrl(filename) {
+export function avatarIconUrl(filename: string) {
   return new URL(`../../assets/images/avatars/${filename.replace(/\.jpg$/, '')}.jpg`, import.meta.url).href;
 }

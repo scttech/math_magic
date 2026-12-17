@@ -6,7 +6,7 @@ import {
   showCelebration,
   MAZE_ESCAPED_IMAGE,
   GOOD_ACCURACY_THRESHOLD,
-} from '../../js/app/celebrations.js';
+} from '../../js/app/celebrations.ts';
 
 QUnit.module('app/celebrations', () => {
   QUnit.test('pickGoodCelebration always returns one of the known good images', (assert) => {

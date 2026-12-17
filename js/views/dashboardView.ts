@@ -1,13 +1,15 @@
-import '../app/init.js';
-import { renderNav } from '../app/nav.js';
-import { topicLabel } from '../app/topicLabels.js';
-import { getActiveProfile } from '../core/profileStore.js';
-import { getProgress } from '../core/progressStore.js';
-import { getLoginDates } from '../core/loginHistory.js';
-import { buildMonthGrid, WEEKDAY_LABELS } from '../app/loginCalendar.js';
-import { computeAccuracyByTopic, computeAccuracyTrend, computeSummary, computeDuelStats } from '../core/scoring.js';
-import { renderAccuracyByTopicChart } from '../charts/accuracyByTopicChart.js';
-import { renderTrendChart } from '../charts/trendOverTimeChart.js';
+import type { ElementCache } from '../core/types.ts';
+import type { ProgressDoc } from '../core/types.ts';
+import '../app/init.ts';
+import { renderNav } from '../app/nav.ts';
+import { topicLabel } from '../app/topicLabels.ts';
+import { getActiveProfile } from '../core/profileStore.ts';
+import { getProgress } from '../core/progressStore.ts';
+import { getLoginDates } from '../core/loginHistory.ts';
+import { buildMonthGrid, WEEKDAY_LABELS } from '../app/loginCalendar.ts';
+import { computeAccuracyByTopic, computeAccuracyTrend, computeSummary, computeDuelStats } from '../core/scoring.ts';
+import { renderAccuracyByTopicChart } from '../charts/accuracyByTopicChart.ts';
+import { renderTrendChart } from '../charts/trendOverTimeChart.ts';
 
 const MONTH_NAMES = [
   'January',
@@ -24,23 +26,23 @@ const MONTH_NAMES = [
   'December',
 ];
 
-const els = {};
-let currentProgress = null;
-let currentByTopic = [];
+const els: ElementCache = {};
+let currentProgress: any = null;
+let currentByTopic: any = [];
 
 function cacheElements() {
-  els.emptyState = document.getElementById('dashboard-empty');
-  els.content = document.getElementById('dashboard-content');
-  els.profileName = document.getElementById('dashboard-profile-name');
-  els.statGrid = document.getElementById('stat-grid');
-  els.topicChart = document.getElementById('accuracy-by-topic-chart');
-  els.trendChart = document.getElementById('trend-chart');
-  els.trendTopicSelect = document.getElementById('trend-topic-select');
-  els.loginCalendarMonth = document.getElementById('login-calendar-month');
-  els.loginCalendar = document.getElementById('login-calendar');
+  els.emptyState = document.getElementById('dashboard-empty') as any;
+  els.content = document.getElementById('dashboard-content') as any;
+  els.profileName = document.getElementById('dashboard-profile-name') as any;
+  els.statGrid = document.getElementById('stat-grid') as any;
+  els.topicChart = document.getElementById('accuracy-by-topic-chart') as any;
+  els.trendChart = document.getElementById('trend-chart') as any;
+  els.trendTopicSelect = document.getElementById('trend-topic-select') as any;
+  els.loginCalendarMonth = document.getElementById('login-calendar-month') as any;
+  els.loginCalendar = document.getElementById('login-calendar') as any;
 }
 
-function renderLoginCalendar(profileId) {
+function renderLoginCalendar(profileId: string) {
   const now = new Date();
   const year = now.getUTCFullYear();
   const month = now.getUTCMonth();
@@ -65,7 +67,7 @@ function renderLoginCalendar(profileId) {
   els.loginCalendar.innerHTML = weekdayHeader + dayCells;
 }
 
-function renderStatTiles(progress) {
+function renderStatTiles(progress: ProgressDoc) {
   const summary = computeSummary(progress);
   const duelStats = computeDuelStats(progress);
   const tiles = [
@@ -81,7 +83,7 @@ function renderStatTiles(progress) {
 }
 
 function populateTrendTopicFilter() {
-  const options = ['<option value="">All Topics</option>', ...currentByTopic.map((d) => `<option value="${d.topic}">${topicLabel(d.topic)}</option>`)];
+  const options = ['<option value="">All Topics</option>', ...currentByTopic.map((d: any) => `<option value="${d.topic}">${topicLabel(d.topic)}</option>`)];
   els.trendTopicSelect.innerHTML = options.join('');
 }
 
@@ -101,7 +103,7 @@ export function init() {
 
   // Shown regardless of whether any quiz/skill attempts exist yet — logging
   // in is tracked independently of completing anything.
-  renderLoginCalendar(profile ? profile.id : null);
+  renderLoginCalendar(profile ? profile.id : null!);
 
   if (currentProgress.attempts.length === 0) {
     els.emptyState.hidden = false;

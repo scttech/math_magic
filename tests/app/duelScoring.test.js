@@ -1,4 +1,4 @@
-import { determineWinner } from '../../js/app/duelScoring.js';
+import { determineWinner } from '../../js/app/duelScoring.ts';
 
 QUnit.module('app/duelScoring', () => {
   QUnit.test('determineWinner picks the higher score', (assert) => {

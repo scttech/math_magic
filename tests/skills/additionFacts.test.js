@@ -1,5 +1,5 @@
 import { createRng } from '../../js/core/rng.ts';
-import { generateProblem } from '../../js/skills/additionFacts.js';
+import { generateProblem } from '../../js/skills/additionFacts.ts';
 
 QUnit.module('skills/additionFacts', () => {
   QUnit.test('generateProblem is deterministic for a given seed and picks from the given pools', (assert) => {

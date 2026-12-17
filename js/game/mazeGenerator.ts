@@ -3,16 +3,32 @@
 // always a unique route from start to goal and never an isolated region.
 // Pure and seed-driven (via the shared rng, not Math.random()) so a maze is
 // fully reproducible and unit-testable without any DOM.
+import type { Rng } from '../core/rng.ts';
 import { shuffle } from '../core/rng.ts';
 
-const DIRECTIONS = [
+export type Direction = 'N' | 'S' | 'E' | 'W';
+
+/** True on a side means a wall blocks it. */
+export type MazeCell = Record<Direction, boolean>;
+
+export interface Cell { x: number; y: number }
+
+export interface Maze {
+  width: number;
+  height: number;
+  grid: MazeCell[][];
+  start: Cell;
+  goal: Cell;
+}
+
+const DIRECTIONS: Array<{ name: Direction; dx: number; dy: number; opposite: Direction }> = [
   { name: 'N', dx: 0, dy: -1, opposite: 'S' },
   { name: 'S', dx: 0, dy: 1, opposite: 'N' },
   { name: 'E', dx: 1, dy: 0, opposite: 'W' },
   { name: 'W', dx: -1, dy: 0, opposite: 'E' },
 ];
 
-function inBounds(width, height, x, y) {
+function inBounds(width: number, height: number, x: number, y: number) {
   return x >= 0 && x < width && y >= 0 && y < height;
 }
 
@@ -20,10 +36,10 @@ function inBounds(width, height, x, y) {
  * @returns {{width, height, grid, start: {x,y}, goal: {x,y}}} grid[y][x] is
  * {N,S,E,W} booleans — true means a wall blocks that side.
  */
-export function generateMaze(width, height, rng) {
-  const cells = [];
+export function generateMaze(width: number, height: number, rng: Rng): Maze {
+  const cells: Array<Array<MazeCell & { visited: boolean }>> = [];
   for (let y = 0; y < height; y += 1) {
-    const row = [];
+    const row: Array<MazeCell & { visited: boolean }> = [];
     for (let x = 0; x < width; x += 1) {
       row.push({ N: true, S: true, E: true, W: true, visited: false });
     }
@@ -60,14 +76,14 @@ export function generateMaze(width, height, rng) {
 }
 
 /** Whether the cell at (x, y) has an open passage on the given side. */
-export function canMove(maze, x, y, direction) {
+export function canMove(maze: Maze, x: number, y: number, direction: Direction) {
   if (!inBounds(maze.width, maze.height, x, y)) return false;
   return !maze.grid[y][x][direction];
 }
 
 /** The cell reached by moving one step from (x, y) in the given direction — a pure coordinate calculation, no bounds/wall check. */
-export function stepTo(x, y, direction) {
-  const dir = DIRECTIONS.find((d) => d.name === direction);
+export function stepTo(x: number, y: number, direction: Direction) {
+  const dir = DIRECTIONS.find((d) => d.name === direction) as (typeof DIRECTIONS)[number];
   return { x: x + dir.dx, y: y + dir.dy };
 }
 
@@ -77,13 +93,13 @@ export function stepTo(x, y, direction) {
  * than the endpoints, is guaranteed to be in the player's way no matter
  * which route they take.
  */
-export function solvePath(maze) {
-  const key = (c) => `${c.x},${c.y}`;
-  const cameFrom = new Map([[key(maze.start), null]]);
-  const queue = [maze.start];
+export function solvePath(maze: Maze) {
+  const key = (c: Cell) => `${c.x},${c.y}`;
+  const cameFrom = new Map<string, Cell | null>([[key(maze.start), null]]);
+  const queue: Cell[] = [maze.start];
 
   while (queue.length > 0) {
-    const current = queue.shift();
+    const current = queue.shift() as Cell;
     if (current.x === maze.goal.x && current.y === maze.goal.y) break;
     for (const dir of DIRECTIONS) {
       if (!canMove(maze, current.x, current.y, dir.name)) continue;
@@ -95,8 +111,8 @@ export function solvePath(maze) {
     }
   }
 
-  const path = [];
-  let cursor = maze.goal;
+  const path: Cell[] = [];
+  let cursor: Cell | null | undefined = maze.goal;
   while (cursor) {
     path.unshift(cursor);
     cursor = cameFrom.get(key(cursor));

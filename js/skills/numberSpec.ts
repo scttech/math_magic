@@ -1,8 +1,8 @@
-// A generic version of the number/range spec parser multiplicationTables.js
+// A generic version of the number/range spec parser multiplicationTables.ts
 // pioneered (e.g. "2", "2,4,6", "1-12", "2,5-7"), parameterized by min/max so
 // addition/subtraction/division fact drills can each declare their own
-// allowed bounds instead of multiplicationTables.js's fixed 0-20.
-export function parseNumberSpec(spec, min, max) {
+// allowed bounds instead of multiplicationTables.ts's fixed 0-20.
+export function parseNumberSpec(spec: unknown, min: number, max: number) {
   if (typeof spec !== 'string') return null;
   const parts = spec
     .trim()
@@ -11,7 +11,7 @@ export function parseNumberSpec(spec, min, max) {
     .filter(Boolean);
   if (parts.length === 0) return null;
 
-  const values = new Set();
+  const values = new Set<number>();
   for (const part of parts) {
     const rangeMatch = /^(\d+)\s*-\s*(\d+)$/.exec(part);
     if (rangeMatch) {

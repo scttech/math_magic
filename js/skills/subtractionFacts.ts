@@ -1,14 +1,15 @@
 // Grade-agnostic subtraction-fact drill — same architecture as
-// multiplicationTables.js (multiple choice, outside the grade/topic registry).
+// multiplicationTables.ts (multiple choice, outside the grade/topic registry).
+import type { Rng } from '../core/rng.ts';
 import { randomChoice } from '../core/rng.ts';
-import { buildChoiceSet } from './numericChoices.js';
+import { buildChoiceSet } from './numericChoices.ts';
 
 export const GENERATOR_ID = 'skills.subtractionFacts';
 export const MIN_VALUE = 0;
 export const MAX_VALUE = 50;
 
 /** One multiple-choice subtraction problem: two numbers (larger minus smaller), plus 3 plausible wrong answers. */
-export function generateProblem(rng, numbersA, numbersB) {
+export function generateProblem(rng: Rng, numbersA: number[], numbersB: number[]) {
   let a = randomChoice(rng, numbersA);
   let b = randomChoice(rng, numbersB);
   if (a < b) [a, b] = [b, a];

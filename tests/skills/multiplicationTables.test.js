@@ -1,5 +1,5 @@
 import { createRng } from '../../js/core/rng.ts';
-import { parseFactorSpec, generateProblem, MIN_FACTOR, MAX_FACTOR } from '../../js/skills/multiplicationTables.js';
+import { parseFactorSpec, generateProblem, MIN_FACTOR, MAX_FACTOR } from '../../js/skills/multiplicationTables.ts';
 
 QUnit.module('skills/multiplicationTables', () => {
   QUnit.test('parseFactorSpec parses a single number', (assert) => {

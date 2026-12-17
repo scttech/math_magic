@@ -5,7 +5,7 @@
 // view, the Worksheet Builder's on-screen preview and printed output, and
 // Learn checkpoints — whatever container element it's given.
 import * as d3 from 'd3';
-import { CHART_COLORS } from './chartTheme.js';
+import { CHART_COLORS } from './chartTheme.ts';
 
 const POINT_RADIUS = 6;
 
@@ -19,7 +19,16 @@ const POINT_RADIUS = 6;
  * @param {{value:number,label?:string}[]} [config.points]
  * @param {[number, number]} [config.span] - highlights the stretch of the line between two values
  */
-export function renderNumberLine(containerEl, config) {
+export interface NumberLineConfig {
+  min: number;
+  max: number;
+  width?: number;
+  height?: number;
+  points?: Array<{ value: number; label?: string }>;
+  span?: [number, number] | null;
+}
+
+export function renderNumberLine(containerEl: HTMLElement, config: NumberLineConfig) {
   containerEl.innerHTML = '';
   const { min, max, width = 320, height = 110, points = [], span = null } = config;
 
@@ -113,8 +122,8 @@ export function renderNumberLine(containerEl, config) {
     .attr('font-size', 12)
     .attr('font-weight', 700)
     .attr('fill', CHART_COLORS.textPrimary)
-    .text((p) => p.label);
+    .text((p) => p.label ?? '');
 
-  containerEl.appendChild(svg.node());
-  return svg.node();
+  containerEl.appendChild(svg.node()!);
+  return svg.node()!;
 }

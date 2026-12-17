@@ -1,4 +1,4 @@
-import { GLOSSARY_TERMS, getGlossaryEntry, linkifyGlossaryTerms, escapeHtml } from '../../js/app/glossary.js';
+import { GLOSSARY_TERMS, getGlossaryEntry, linkifyGlossaryTerms, escapeHtml } from '../../js/app/glossary.ts';
 
 QUnit.module('app/glossary', () => {
   QUnit.test('every glossary entry has a unique key, a term, a definition, and at least one match alias', (assert) => {

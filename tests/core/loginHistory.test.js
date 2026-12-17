@@ -1,4 +1,4 @@
-import { recordLogin, getLoginDates, MAX_TRACKED_LOGINS } from '../../js/core/loginHistory.js';
+import { recordLogin, getLoginDates, MAX_TRACKED_LOGINS } from '../../js/core/loginHistory.ts';
 
 QUnit.module('core/loginHistory', (hooks) => {
   hooks.beforeEach(() => localStorage.clear());

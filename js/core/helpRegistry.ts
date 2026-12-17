@@ -6,14 +6,19 @@
 // its own meta. registerHelpProvider() is only an escape hatch for content
 // that lives outside that registry (e.g. a future grade-agnostic skill).
 import { getById } from './registry.ts';
+import type { Problem } from './problemGenerator.ts';
 
-const manualUrlBuildersById = new Map();
+/** What a help-URL builder or the default one gets: a generated problem. */
+type HelpProblem = Pick<Problem, 'promptText' | 'answerDisplay' | 'meta'>;
+type UrlBuilder = (problem: HelpProblem) => string;
 
-export function registerHelpProvider(generatorId, buildUrl) {
+const manualUrlBuildersById = new Map<string, UrlBuilder>();
+
+export function registerHelpProvider(generatorId: string, buildUrl: UrlBuilder) {
   manualUrlBuildersById.set(generatorId, buildUrl);
 }
 
-function defaultBuildUrl(problem) {
+function defaultBuildUrl(problem: HelpProblem) {
   const params = new URLSearchParams({
     generatorId: problem.meta.generatorId,
     meta: JSON.stringify(problem.meta),
@@ -23,13 +28,13 @@ function defaultBuildUrl(problem) {
   return `help.html?${params.toString()}`;
 }
 
-export function hasHelp(generatorId) {
+export function hasHelp(generatorId: string) {
   if (manualUrlBuildersById.has(generatorId)) return true;
   const mod = getById(generatorId);
   return !!(mod && typeof mod.explain === 'function');
 }
 
-export function buildHelpUrl(problem) {
+export function buildHelpUrl(problem: HelpProblem) {
   const manual = manualUrlBuildersById.get(problem.meta.generatorId);
   if (manual) return manual(problem);
   return hasHelp(problem.meta.generatorId) ? defaultBuildUrl(problem) : null;

@@ -1,6 +1,6 @@
 import '../../js/generators/grade6/index.ts';
-import { buildProblemSet } from '../../js/core/problemSet.js';
-import { DEFAULT_WORD_LISTS } from '../../js/core/wordListStore.js';
+import { buildProblemSet } from '../../js/core/problemSet.ts';
+import { DEFAULT_WORD_LISTS } from '../../js/core/wordListStore.ts';
 
 const PARAMS = { grade: '6', topics: ['fractionsDecimals', 'ratiosProportions'], difficulty: 'medium', count: 8, seed: 42 };
 
