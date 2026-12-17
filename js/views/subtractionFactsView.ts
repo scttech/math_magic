@@ -1,11 +1,15 @@
 import '../app/init.ts';
-import type { ElementCache } from '../core/types.ts';
 import type { SkillProblem } from '../app/skillRunner.ts';
 import { initSkillRunner } from '../app/skillRunner.ts';
 import { parseNumberSpec } from '../skills/numberSpec.ts';
 import { generateProblem, GENERATOR_ID, MIN_VALUE, MAX_VALUE } from '../skills/subtractionFacts.ts';
 
-function validateSetup(els: ElementCache) {
+interface SetupEls {
+  firstInput: HTMLInputElement;
+  secondInput: HTMLInputElement;
+}
+
+function validateSetup(els: SetupEls) {
   const numbersA = parseNumberSpec(els.firstInput.value, MIN_VALUE, MAX_VALUE);
   const numbersB = parseNumberSpec(els.secondInput.value, MIN_VALUE, MAX_VALUE);
   if (!numbersA || !numbersB) {

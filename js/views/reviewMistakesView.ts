@@ -13,7 +13,7 @@ import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { createRng } from '../core/rng.ts';
 import { getById } from '../core/registry.ts';
-import { getActiveProfileId } from '../core/profileStore.ts';
+import { requireActiveProfileId } from '../core/profileStore.ts';
 import { getProgress, recordQuizAttempt } from '../core/progressStore.ts';
 import { collectMistakes, groupMistakesByTopic, markMistakeResolved } from '../core/mistakeReview.ts';
 import { hasHelp, buildHelpUrl } from '../core/helpRegistry.ts';
@@ -69,8 +69,13 @@ interface ReviewState {
   current: ActiveProblem;
 }
 
-// Reset to null between sessions; every reader runs only while a session is active.
-let state: ReviewState = null as unknown as ReviewState;
+let state: ReviewState | null = null;
+
+/** The active session. Only called while one is running. */
+function st(): ReviewState {
+  if (!state) throw new Error('No active session');
+  return state;
+}
 
 function cacheElements() {
   els.setupSection = document.getElementById('review-setup') as HTMLElement;
@@ -101,7 +106,7 @@ function cacheElements() {
 }
 
 function loadSetup() {
-  const progress = getProgress(getActiveProfileId()!);
+  const progress = getProgress(requireActiveProfileId());
   const mistakes = collectMistakes(progress);
 
   els.emptyState.hidden = mistakes.length > 0;
@@ -155,15 +160,15 @@ function startReview() {
 }
 
 function renderRegistryGrid(interactive: boolean) {
-  const { problem } = state.current as Extract<ActiveProblem, { mode: 'registry' }>;
+  const { problem } = st().current as Extract<ActiveProblem, { mode: 'registry' }>;
   renderVisual(els.gridContainer, {
     size: GRID_SIZE,
     ...problem.visual!,
     interactive,
-    marker: state.placedMarker,
+    marker: st().placedMarker,
     onPlace: interactive
       ? (x: number, y: number) => {
-          state.placedMarker = { x, y };
+          st().placedMarker = { x, y };
           els.submitBtn.disabled = false;
           renderRegistryGrid(true);
         }
@@ -239,29 +244,30 @@ function renderSnapshotQuestion(problem: Mistake) {
 }
 
 function renderQuestion() {
-  const mistake = state.mistakes[state.currentIndex];
-  state.current = buildActiveProblem(mistake);
-  state.placedMarker = null;
-  state.locked = false;
+  const mistake = st().mistakes[st().currentIndex];
+  st().current = buildActiveProblem(mistake);
+  st().placedMarker = null;
+  st().locked = false;
 
-  els.progressText.textContent = `Review ${state.currentIndex + 1} of ${state.mistakes.length}`;
+  els.progressText.textContent = `Review ${st().currentIndex + 1} of ${st().mistakes.length}`;
   els.feedback.hidden = true;
   els.feedback.className = 'feedback';
   els.submitBtn.hidden = false;
   els.nextBtn.hidden = true;
 
-  if (state.current.mode === 'registry') renderRegistryQuestion(state.current.problem);
-  else renderSnapshotQuestion(state.current.problem);
+  const { current } = st();
+  if (current.mode === 'registry') renderRegistryQuestion(current.problem);
+  else renderSnapshotQuestion(current.problem);
 
-  state.questionStartedAt = Date.now();
+  st().questionStartedAt = Date.now();
 }
 
 function recordResult(isCorrect: boolean, userAnswer: unknown) {
-  const mistake = state.mistakes[state.currentIndex];
-  const timeMs = Date.now() - state.questionStartedAt;
-  state.results.push({ generatorId: mistake.generatorId, difficulty: mistake.difficulty, seed: mistake.seed, correct: isCorrect, userAnswer, timeMs });
+  const mistake = st().mistakes[st().currentIndex];
+  const timeMs = Date.now() - st().questionStartedAt;
+  st().results.push({ generatorId: mistake.generatorId, difficulty: mistake.difficulty, seed: mistake.seed, correct: isCorrect, userAnswer, timeMs });
   if (isCorrect) {
-    markMistakeResolved(getActiveProfileId()!, mistake.key);
+    markMistakeResolved(requireActiveProfileId(), mistake.key);
     playCorrectSound();
   } else {
     playIncorrectSound();
@@ -270,12 +276,15 @@ function recordResult(isCorrect: boolean, userAnswer: unknown) {
 
 function submitRegistryAnswer(event: Event) {
   event.preventDefault();
-  if (!state || state.current.mode !== 'registry') return;
-  const { problem } = state.current;
+  if (!state) return;
+  const { current } = st();
+  if (current.mode !== 'registry') return;
+  const { problem } = current;
+  const marker = st().placedMarker;
   const userInput =
     problem.visual && problem.visual.interactive
-      ? state.placedMarker
-        ? `(${state.placedMarker.x}, ${state.placedMarker.y})`
+      ? marker
+        ? `(${marker.x}, ${marker.y})`
         : ''
       : els.answerInput.value.trim();
   const isCorrect = userInput.length > 0 && problem.checkAnswer(userInput);
@@ -292,7 +301,7 @@ function submitRegistryAnswer(event: Event) {
       size: GRID_SIZE,
       ...problem.visual!,
       interactive: false,
-      marker: state.placedMarker,
+      marker: st().placedMarker,
       points: isCorrect ? [] : [{ x: problem.meta.x, y: problem.meta.y, label: 'Correct' }],
     });
   }
@@ -300,15 +309,15 @@ function submitRegistryAnswer(event: Event) {
   els.answerInput.disabled = true;
   els.submitBtn.hidden = true;
   els.nextBtn.hidden = false;
-  els.nextBtn.textContent = state.currentIndex + 1 < state.mistakes.length ? 'Next Question' : 'See Results';
+  els.nextBtn.textContent = st().currentIndex + 1 < st().mistakes.length ? 'Next Question' : 'See Results';
   els.nextBtn.focus();
 }
 
 function selectSnapshotAnswer(index: number) {
-  if (!state || state.locked || state.current.mode !== 'snapshot') return;
-  const { problem } = state.current;
+  if (!state || st().locked || st().current.mode !== 'snapshot') return;
+  const { problem } = st().current;
   if (index < 0 || index >= problem.choices!.length) return;
-  state.locked = true;
+  st().locked = true;
 
   const chosen = problem.choices![index];
   const isCorrect = chosen === problem.answerDisplay;
@@ -336,8 +345,8 @@ function selectSnapshotAnswer(index: number) {
 
 function advance() {
   if (!state || !els.resultsSection.hidden) return;
-  state.currentIndex += 1;
-  if (state.currentIndex < state.mistakes.length) renderQuestion();
+  st().currentIndex += 1;
+  if (st().currentIndex < st().mistakes.length) renderQuestion();
   else showResults();
 }
 
@@ -345,19 +354,19 @@ function showResults() {
   els.activeSection.hidden = true;
   els.resultsSection.hidden = false;
 
-  const topics: string[] = Array.from<string>(new Set<string>(state.mistakes.flatMap((m) => m.topics)));
-  recordQuizAttempt(getActiveProfileId()!, {
+  const topics: string[] = Array.from<string>(new Set<string>(st().mistakes.flatMap((m) => m.topics)));
+  recordQuizAttempt(requireActiveProfileId(), {
     type: 'review',
     grade: null,
     topics,
     difficulty: null,
-    startedAt: state.startedAt,
+    startedAt: st().startedAt,
     completedAt: new Date().toISOString(),
-    problems: state.results,
+    problems: st().results,
   });
 
-  const total = state.results.length;
-  const correct = state.results.filter((r: ProblemResult) => r.correct).length;
+  const total = st().results.length;
+  const correct = st().results.filter((r: ProblemResult) => r.correct).length;
   const percent = total === 0 ? 0 : Math.round((correct / total) * 100);
   els.scoreSummary.textContent = `You got ${correct} out of ${total} correct (${percent}%).`;
   showCelebration(els.celebrationImage, pickCelebrationForAccuracy(total === 0 ? 0 : correct / total));
@@ -370,7 +379,7 @@ function handleChoiceClick(event: Event) {
 }
 
 function handleKeydown(event: KeyboardEvent) {
-  if (!state || els.activeSection.hidden || state.current.mode !== 'snapshot') return;
+  if (!state || els.activeSection.hidden || st().current.mode !== 'snapshot') return;
   const index = KEY_TO_INDEX[event.key];
   if (index === undefined) return;
   event.preventDefault();

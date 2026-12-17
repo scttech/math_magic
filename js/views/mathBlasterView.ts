@@ -15,7 +15,7 @@ import type { ProblemResult } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed } from '../core/rng.ts';
-import { getActiveProfileId } from '../core/profileStore.ts';
+import { requireActiveProfileId } from '../core/profileStore.ts';
 import { recordQuizAttempt } from '../core/progressStore.ts';
 import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.ts';
 import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.ts';
@@ -43,10 +43,7 @@ interface GameTopic {
   key: string;
   label: string;
   generatorId: string;
-  args: (number[] | string[] | null)[];
-  // Each generator takes its own number-spec lists, so the rest parameters stay loose.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  generate: (rng: Rng, ...args: any[]) => SkillProblem;
+  generate: (rng: Rng) => SkillProblem;
   renderPrompt: (container: HTMLElement, p: SkillProblem) => void;
 }
 
@@ -55,56 +52,49 @@ const TOPICS: GameTopic[] = [
     key: 'multiplicationTables',
     label: 'Multiplication Tables (1–12)',
     generatorId: MULT_ID,
-    args: [parseFactorSpec('1-12'), parseFactorSpec('1-12')],
-    generate: generateMultiplication,
+    generate: (rng: Rng) => generateMultiplication(rng, parseFactorSpec('1-12')!, parseFactorSpec('1-12')!),
     renderPrompt: textPrompt('= ?'),
   },
   {
     key: 'additionFacts',
     label: 'Addition Facts (0–12)',
     generatorId: ADD_ID,
-    args: [parseNumberSpec('0-12', ADD_MIN, ADD_MAX), parseNumberSpec('0-12', ADD_MIN, ADD_MAX)],
-    generate: generateAddition,
+    generate: (rng: Rng) => generateAddition(rng, parseNumberSpec('0-12', ADD_MIN, ADD_MAX)!, parseNumberSpec('0-12', ADD_MIN, ADD_MAX)!),
     renderPrompt: textPrompt('= ?'),
   },
   {
     key: 'subtractionFacts',
     label: 'Subtraction Facts (0–12)',
     generatorId: SUB_ID,
-    args: [parseNumberSpec('0-12', SUB_MIN, SUB_MAX), parseNumberSpec('0-12', SUB_MIN, SUB_MAX)],
-    generate: generateSubtraction,
+    generate: (rng: Rng) => generateSubtraction(rng, parseNumberSpec('0-12', SUB_MIN, SUB_MAX)!, parseNumberSpec('0-12', SUB_MIN, SUB_MAX)!),
     renderPrompt: textPrompt('= ?'),
   },
   {
     key: 'divisionFacts',
     label: 'Division Facts (1–12)',
     generatorId: DIV_ID,
-    args: [parseNumberSpec('1-12', MIN_DIVISOR, MAX_DIVISOR), parseNumberSpec('1-12', MIN_QUOTIENT, MAX_QUOTIENT)],
-    generate: generateDivision,
+    generate: (rng: Rng) => generateDivision(rng, parseNumberSpec('1-12', MIN_DIVISOR, MAX_DIVISOR)!, parseNumberSpec('1-12', MIN_QUOTIENT, MAX_QUOTIENT)!),
     renderPrompt: textPrompt('= ?'),
   },
   {
     key: 'fractionSimplification',
     label: 'Fraction Simplification (4–24)',
     generatorId: FRAC_ID,
-    args: [parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX)!.filter(isReducible)],
-    generate: generateFractionSimplification,
+    generate: (rng: Rng) => generateFractionSimplification(rng, parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX)!.filter(isReducible)),
     renderPrompt: textPrompt('= ?'),
   },
   {
     key: 'mixedNumbers',
     label: 'Mixed Numbers & Improper Fractions (2–12)',
     generatorId: MIXED_ID,
-    args: [parseNumberSpec('2-12', MIXED_MIN, MIXED_MAX)],
-    generate: generateMixedNumbers,
+    generate: (rng: Rng) => generateMixedNumbers(rng, parseNumberSpec('2-12', MIXED_MIN, MIXED_MAX)!),
     renderPrompt: textPrompt(),
   },
   {
     key: 'shapeIdentification',
     label: 'Identify Shapes (Shape Catch)',
     generatorId: SHAPE_ID,
-    args: [['2D', '3D']],
-    generate: generateShapeIdentification,
+    generate: (rng: Rng) => generateShapeIdentification(rng, ['2D', '3D']),
     renderPrompt: (container: HTMLElement, p: SkillProblem) => {
       container.className = 'equation-display shape-display';
       renderShape(container, p.shapeId, 140);
@@ -187,13 +177,13 @@ function launchGame() {
     const seed = baseSeed + roundIndex;
     roundIndex += 1;
     const rng = createRng(seed);
-    const problem = topic.generate(rng, ...topic.args);
+    const problem = topic.generate(rng);
     problem.seed = seed;
     // Extra bubbles beyond the generator's own 4 choices are harvested from
     // further calls to the same generator (same rng stream, so still fully
     // deterministic for a given seed) rather than inventing a second
     // "plausible wrong answer" scheme here.
-    problem.choices = buildBubbleChoices(rng, problem, bubbleCount, () => topic.generate(rng, ...topic.args));
+    problem.choices = buildBubbleChoices(rng, problem, bubbleCount, () => topic.generate(rng));
     topic.renderPrompt(els.prompt, problem);
     return problem;
   }
@@ -230,7 +220,7 @@ function launchGame() {
       animateFeedback(els.canvasContainer, isCorrect);
     },
     onGameOver: ({ score }) => {
-      recordQuizAttempt(getActiveProfileId()!, {
+      recordQuizAttempt(requireActiveProfileId(), {
         type: 'game',
         grade: null,
         topics: [topic.key],

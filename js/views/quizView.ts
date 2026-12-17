@@ -6,7 +6,7 @@ import { topicLabel } from '../app/topicLabels.ts';
 import { populateGradeSelect, populateTopicCheckboxes, getSelectedTopics, syncSelectAllCheckbox, wireSelectAllToggle } from '../app/topicPicker.ts';
 import { buildProblemSet } from '../core/problemSet.ts';
 import { randomSeed } from '../core/rng.ts';
-import { getActiveProfileId } from '../core/profileStore.ts';
+import { requireActiveProfileId } from '../core/profileStore.ts';
 import { recordQuizAttempt } from '../core/progressStore.ts';
 import { hasHelp, buildHelpUrl } from '../core/helpRegistry.ts';
 import { formatLabeledPoints } from '../core/problemGenerator.ts';
@@ -59,8 +59,13 @@ interface QuizState {
   placedMarkers: Record<string, { x: number; y: number }>;
 }
 
-// Reset to null between sessions; every reader runs only while a session is active.
-let state: QuizState = null as unknown as QuizState;
+let state: QuizState | null = null;
+
+/** The active session. Only called while one is running. */
+function st(): QuizState {
+  if (!state) throw new Error('No active session');
+  return state;
+}
 
 // Bigger than the renderer's own default (280px) since the quiz page has more
 // room to spare than a printed worksheet column does.
@@ -151,15 +156,15 @@ function startQuiz() {
 }
 
 function renderInteractiveGrid() {
-  const problem = state.problems[state.currentIndex];
+  const problem = st().problems[st().currentIndex];
   const pointLabels = problem.visual!.pointLabels as string[] | undefined;
 
   if (pointLabels) {
     // Plot-and-label several points: placements are sequential (click
     // assigns whichever label hasn't been placed yet) so there's never any
     // ambiguity about which click was meant for which point.
-    const placedPoints = pointLabels.filter((label: string) => state.placedMarkers[label]).map((label: string) => ({ ...state.placedMarkers[label], label }));
-    const nextLabel = pointLabels.find((label: string) => !state.placedMarkers[label]);
+    const placedPoints = pointLabels.filter((label: string) => st().placedMarkers[label]).map((label: string) => ({ ...st().placedMarkers[label], label }));
+    const nextLabel = pointLabels.find((label: string) => !st().placedMarkers[label]);
     renderVisual(els.gridContainer, {
       size: QUIZ_GRID_SIZE,
       ...problem.visual!,
@@ -167,8 +172,8 @@ function renderInteractiveGrid() {
       points: placedPoints,
       onPlace: nextLabel
         ? (x: number, y: number) => {
-            state.placedMarkers[nextLabel] = { x, y };
-            els.submitBtn.disabled = Object.keys(state.placedMarkers).length < pointLabels.length;
+            st().placedMarkers[nextLabel] = { x, y };
+            els.submitBtn.disabled = Object.keys(st().placedMarkers).length < pointLabels.length;
             renderInteractiveGrid();
           }
         : null,
@@ -182,9 +187,9 @@ function renderInteractiveGrid() {
     size: QUIZ_GRID_SIZE,
     ...problem.visual!,
     interactive: true,
-    marker: state.placedMarker,
+    marker: st().placedMarker,
     onPlace: (x: number, y: number) => {
-      state.placedMarker = { x, y };
+      st().placedMarker = { x, y };
       els.submitBtn.disabled = false;
       renderInteractiveGrid();
     },
@@ -192,8 +197,8 @@ function renderInteractiveGrid() {
 }
 
 function renderQuestion() {
-  const problem = state.problems[state.currentIndex];
-  els.progressText.textContent = `Question ${state.currentIndex + 1} of ${state.problems.length}`;
+  const problem = st().problems[st().currentIndex];
+  els.progressText.textContent = `Question ${st().currentIndex + 1} of ${st().problems.length}`;
   els.promptText.innerHTML = linkifyGlossaryTerms(problem.promptText);
   if (hasHelp(problem.meta.generatorId)) {
     els.helpLink.href = buildHelpUrl(problem)!;
@@ -202,8 +207,8 @@ function renderQuestion() {
     els.helpLink.hidden = true;
   }
 
-  state.placedMarker = null;
-  state.placedMarkers = {};
+  st().placedMarker = null;
+  st().placedMarkers = {};
   els.multiPointStatus.hidden = true;
   if (problem.visual) {
     els.gridContainer.hidden = false;
@@ -229,25 +234,26 @@ function renderQuestion() {
   els.feedback.hidden = true;
   els.feedback.className = 'feedback';
   if (!problem.visual || !problem.visual.interactive) els.answerInput.focus();
-  state.questionStartedAt = Date.now();
+  st().questionStartedAt = Date.now();
 }
 
 function submitAnswer() {
-  const problem = state.problems[state.currentIndex];
+  const problem = st().problems[st().currentIndex];
   const pointLabels = problem.visual && problem.visual!.pointLabels as string[] | undefined;
   let userInput;
   if (pointLabels) {
-    const allPlaced = pointLabels.every((label: string) => state.placedMarkers[label]);
-    userInput = allPlaced ? formatLabeledPoints(pointLabels.map((label: string) => ({ label, ...state.placedMarkers[label] }))) : '';
+    const allPlaced = pointLabels.every((label: string) => st().placedMarkers[label]);
+    userInput = allPlaced ? formatLabeledPoints(pointLabels.map((label: string) => ({ label, ...st().placedMarkers[label] }))) : '';
   } else if (problem.visual && problem.visual.interactive) {
-    userInput = state.placedMarker ? `(${state.placedMarker.x}, ${state.placedMarker.y})` : '';
+    const marker = st().placedMarker;
+    userInput = marker ? `(${marker.x}, ${marker.y})` : '';
   } else {
     userInput = els.answerInput.value.trim();
   }
   const isCorrect = userInput.length > 0 && problem.checkAnswer(userInput);
-  const timeMs = Date.now() - state.questionStartedAt;
+  const timeMs = Date.now() - st().questionStartedAt;
 
-  state.results.push({
+  st().results.push({
     topic: problem.topic,
     generatorId: problem.meta.generatorId,
     difficulty: problem.meta.difficulty,
@@ -273,7 +279,7 @@ function submitAnswer() {
       size: QUIZ_GRID_SIZE,
       ...problem.visual!,
       interactive: false,
-      points: isCorrect ? pointLabels.map((label: string) => ({ ...state.placedMarkers[label], label })) : correctPoints,
+      points: isCorrect ? pointLabels.map((label: string) => ({ ...st().placedMarkers[label], label })) : correctPoints,
     });
   } else if (problem.visual && problem.visual.interactive) {
     // Freeze the grid and, if wrong, show the correct point alongside the student's own marker.
@@ -281,7 +287,7 @@ function submitAnswer() {
       size: QUIZ_GRID_SIZE,
       ...problem.visual!,
       interactive: false,
-      marker: state.placedMarker,
+      marker: st().placedMarker,
       points: isCorrect ? [] : [{ x: problem.meta.x, y: problem.meta.y, label: 'Correct' }],
     });
   }
@@ -289,13 +295,13 @@ function submitAnswer() {
   els.answerInput.disabled = true;
   els.submitBtn.hidden = true;
   els.nextBtn.hidden = false;
-  els.nextBtn.textContent = state.currentIndex + 1 < state.problems.length ? 'Next Question' : 'See Results';
+  els.nextBtn.textContent = st().currentIndex + 1 < st().problems.length ? 'Next Question' : 'See Results';
   els.nextBtn.focus();
 }
 
 function nextQuestion() {
-  state.currentIndex += 1;
-  if (state.currentIndex < state.problems.length) {
+  st().currentIndex += 1;
+  if (st().currentIndex < st().problems.length) {
     renderQuestion();
   } else {
     showResults();
@@ -306,13 +312,13 @@ function showResults() {
   els.activeSection.hidden = true;
   els.resultsSection.hidden = false;
 
-  recordQuizAttempt(getActiveProfileId()!, {
-    grade: state.grade,
-    topics: state.topics,
-    difficulty: state.difficulty,
-    startedAt: state.startedAt,
+  recordQuizAttempt(requireActiveProfileId(), {
+    grade: st().grade,
+    topics: st().topics,
+    difficulty: st().difficulty,
+    startedAt: st().startedAt,
     completedAt: new Date().toISOString(),
-    problems: state.results.map(({ generatorId, difficulty, seed, correct, userAnswer, timeMs }) => ({
+    problems: st().results.map(({ generatorId, difficulty, seed, correct, userAnswer, timeMs }) => ({
       generatorId,
       difficulty,
       seed,
@@ -322,14 +328,14 @@ function showResults() {
     })),
   });
 
-  const total = state.results.length;
-  const correct = state.results.filter((r: ProblemResult) => r.correct).length;
+  const total = st().results.length;
+  const correct = st().results.filter((r: ProblemResult) => r.correct).length;
   const percent = total === 0 ? 0 : Math.round((correct / total) * 100);
   els.scoreSummary.textContent = `You got ${correct} out of ${total} correct (${percent}%).`;
   showCelebration(els.celebrationImage, pickCelebrationForAccuracy(total === 0 ? 0 : correct / total));
 
   const byTopic = new Map();
-  for (const result of state.results) {
+  for (const result of st().results) {
     const entry = byTopic.get(result.topic) || { correct: 0, total: 0 };
     entry.total += 1;
     if (result.correct) entry.correct += 1;
@@ -347,7 +353,7 @@ function showResults() {
 }
 
 function backToSetup() {
-  state = null as unknown as QuizState;
+  state = null;
   els.resultsSection.hidden = true;
   els.activeSection.hidden = true;
   els.setupSection.hidden = false;

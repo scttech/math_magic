@@ -49,10 +49,7 @@ interface GameTopic {
   key: string;
   label: string;
   generatorId: string;
-  args: (number[] | null)[];
-  // Each generator takes its own number-spec lists, so the rest parameters stay loose.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  generate: (rng: Rng, ...args: any[]) => SkillProblem;
+  generate: (rng: Rng) => SkillProblem;
   renderPrompt: (p: SkillProblem) => string;
 }
 
@@ -61,48 +58,42 @@ const TOPICS: GameTopic[] = [
     key: 'multiplicationTables',
     label: 'Multiplication Tables (1–12)',
     generatorId: MULT_ID,
-    args: [parseFactorSpec('1-12'), parseFactorSpec('1-12')],
-    generate: generateMultiplication,
+    generate: (rng: Rng) => generateMultiplication(rng, parseFactorSpec('1-12')!, parseFactorSpec('1-12')!),
     renderPrompt: (p: { promptText: string }) => `${p.promptText} = ?`,
   },
   {
     key: 'additionFacts',
     label: 'Addition Facts (0–12)',
     generatorId: ADD_ID,
-    args: [parseNumberSpec('0-12', ADD_MIN, ADD_MAX), parseNumberSpec('0-12', ADD_MIN, ADD_MAX)],
-    generate: generateAddition,
+    generate: (rng: Rng) => generateAddition(rng, parseNumberSpec('0-12', ADD_MIN, ADD_MAX)!, parseNumberSpec('0-12', ADD_MIN, ADD_MAX)!),
     renderPrompt: (p: { promptText: string }) => `${p.promptText} = ?`,
   },
   {
     key: 'subtractionFacts',
     label: 'Subtraction Facts (0–12)',
     generatorId: SUB_ID,
-    args: [parseNumberSpec('0-12', SUB_MIN, SUB_MAX), parseNumberSpec('0-12', SUB_MIN, SUB_MAX)],
-    generate: generateSubtraction,
+    generate: (rng: Rng) => generateSubtraction(rng, parseNumberSpec('0-12', SUB_MIN, SUB_MAX)!, parseNumberSpec('0-12', SUB_MIN, SUB_MAX)!),
     renderPrompt: (p: { promptText: string }) => `${p.promptText} = ?`,
   },
   {
     key: 'divisionFacts',
     label: 'Division Facts (1–12)',
     generatorId: DIV_ID,
-    args: [parseNumberSpec('1-12', MIN_DIVISOR, MAX_DIVISOR), parseNumberSpec('1-12', MIN_QUOTIENT, MAX_QUOTIENT)],
-    generate: generateDivision,
+    generate: (rng: Rng) => generateDivision(rng, parseNumberSpec('1-12', MIN_DIVISOR, MAX_DIVISOR)!, parseNumberSpec('1-12', MIN_QUOTIENT, MAX_QUOTIENT)!),
     renderPrompt: (p: { promptText: string }) => `${p.promptText} = ?`,
   },
   {
     key: 'fractionSimplification',
     label: 'Fraction Simplification (4–24)',
     generatorId: FRAC_ID,
-    args: [parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX)!.filter(isReducible)],
-    generate: generateFractionSimplification,
+    generate: (rng: Rng) => generateFractionSimplification(rng, parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX)!.filter(isReducible)),
     renderPrompt: (p: { promptText: string }) => `${p.promptText} = ?`,
   },
   {
     key: 'mixedNumbers',
     label: 'Mixed Numbers & Improper Fractions (2–12)',
     generatorId: MIXED_ID,
-    args: [parseNumberSpec('2-12', MIXED_MIN, MIXED_MAX)],
-    generate: generateMixedNumbers,
+    generate: (rng: Rng) => generateMixedNumbers(rng, parseNumberSpec('2-12', MIXED_MIN, MIXED_MAX)!),
     renderPrompt: (p: { promptText: string }) => p.promptText,
   },
 ];
@@ -156,8 +147,13 @@ interface DuelState {
   startedAt: string;
 }
 
-// Reset to null between sessions; every reader runs only while a session is active.
-let state: DuelState = null as unknown as DuelState;
+let state: DuelState | null = null;
+
+/** The active session. Only called while one is running. */
+function st(): DuelState {
+  if (!state) throw new Error('No active session');
+  return state;
+}
 
 function cacheElements() {
   els.setupSection = document.getElementById('duel-setup') as HTMLElement;
@@ -241,29 +237,29 @@ function renderGrid(gridEl: HTMLElement, choices: string[], keyLabels: string[])
 }
 
 function startRound() {
-  state.roundOver = false;
-  state.locked = [false, false];
+  st().roundOver = false;
+  st().locked = [false, false];
 
-  const rng = createRng(state.baseSeed + state.roundIndex);
-  state.currentProblem = { ...state.topic.generate(rng, ...state.topic.args), seed: state.baseSeed + state.roundIndex } as ChoiceProblem;
+  const rng = createRng(st().baseSeed + st().roundIndex);
+  st().currentProblem = { ...st().topic.generate(rng), seed: st().baseSeed + st().roundIndex } as ChoiceProblem;
 
   els.roundBanner.hidden = true;
-  els.roundText.textContent = `Round ${state.roundIndex + 1} of ${state.totalRounds}`;
-  els.prompt.textContent = state.topic.renderPrompt(state.currentProblem);
-  els.scoreA.textContent = `Score: ${state.scores[0]}`;
-  els.scoreB.textContent = `Score: ${state.scores[1]}`;
+  els.roundText.textContent = `Round ${st().roundIndex + 1} of ${st().totalRounds}`;
+  els.prompt.textContent = st().topic.renderPrompt(st().currentProblem);
+  els.scoreA.textContent = `Score: ${st().scores[0]}`;
+  els.scoreB.textContent = `Score: ${st().scores[1]}`;
 
-  renderGrid(els.choicesA, state.currentProblem.choices, PLAYER_A_KEY_LABELS);
-  renderGrid(els.choicesB, state.currentProblem.choices, PLAYER_B_KEY_LABELS);
+  renderGrid(els.choicesA, st().currentProblem.choices, PLAYER_A_KEY_LABELS);
+  renderGrid(els.choicesB, st().currentProblem.choices, PLAYER_B_KEY_LABELS);
 }
 
 function revealCorrectAnswer(winnerIndex: number | null) {
-  const correctDisplay = state.currentProblem.answerDisplay;
+  const correctDisplay = st().currentProblem.answerDisplay;
   [els.choicesA, els.choicesB].forEach((gridEl, playerIndex) => {
     const buttons = Array.from(gridEl.querySelectorAll<HTMLButtonElement>('.choice-btn'));
     for (const btn of buttons) {
       btn.disabled = true;
-      const isThisCorrect = state.currentProblem.choices[Number(btn.dataset.index)] === correctDisplay;
+      const isThisCorrect = st().currentProblem.choices[Number(btn.dataset.index)] === correctDisplay;
       if (isThisCorrect && !(winnerIndex === playerIndex && btn.classList.contains('correct'))) {
         btn.classList.add('reveal-correct');
       }
@@ -276,65 +272,65 @@ function finishRound(winnerIndex: number | null) {
 
   if (winnerIndex === null) {
     els.roundBanner.classList.remove('correct', 'incorrect');
-    els.roundBanner.textContent = `Nobody got it — the answer was ${state.currentProblem.answerDisplay}.`;
+    els.roundBanner.textContent = `Nobody got it — the answer was ${st().currentProblem.answerDisplay}.`;
   } else {
-    state.scores[winnerIndex] += 1;
+    st().scores[winnerIndex] += 1;
     els.roundBanner.classList.remove('incorrect');
     els.roundBanner.classList.add('correct');
-    els.roundBanner.textContent = `${state.playerNames[winnerIndex]} scores! 🎉`;
+    els.roundBanner.textContent = `${st().playerNames[winnerIndex]} scores! 🎉`;
     playCorrectSound();
     animateFeedback(els.roundBanner, true);
   }
   els.roundBanner.hidden = false;
-  els.scoreA.textContent = `Score: ${state.scores[0]}`;
-  els.scoreB.textContent = `Score: ${state.scores[1]}`;
+  els.scoreA.textContent = `Score: ${st().scores[0]}`;
+  els.scoreB.textContent = `Score: ${st().scores[1]}`;
 
   setTimeout(() => {
-    state.roundIndex += 1;
-    if (state.roundIndex >= state.totalRounds) showMatchResults();
+    st().roundIndex += 1;
+    if (st().roundIndex >= st().totalRounds) showMatchResults();
     else startRound();
   }, ROUND_PAUSE_MS);
 }
 
 function handleGridClick(playerIndex: number, event: Event) {
-  if (!state || state.roundOver || state.locked[playerIndex] || els.activeSection.hidden) return;
+  if (!state || st().roundOver || st().locked[playerIndex] || els.activeSection.hidden) return;
   const btn = (event.target as HTMLElement).closest('.choice-btn');
   if (!btn) return;
   const index = Number((btn as HTMLElement).dataset.index);
-  const chosen = state.currentProblem.choices[index];
-  const isCorrect = chosen === state.currentProblem.answerDisplay;
+  const chosen = st().currentProblem.choices[index];
+  const isCorrect = chosen === st().currentProblem.answerDisplay;
 
   // Only a player who actually clicked gets a logged problem result for this
   // round — a player who never got a chance (the other player answered
   // first) isn't counted as having missed it.
-  state.results[playerIndex].push({
-    generatorId: state.currentProblem.generatorId || state.topic.generatorId,
+  st().results[playerIndex].push({
+    generatorId: st().currentProblem.generatorId || st().topic.generatorId,
     difficulty: null,
-    seed: state.baseSeed + state.roundIndex,
+    seed: st().baseSeed + st().roundIndex,
     correct: isCorrect,
     userAnswer: chosen,
     timeMs: 0,
-    promptText: state.currentProblem.promptText,
-    answerDisplay: state.currentProblem.answerDisplay,
-    choices: state.currentProblem.choices,
+    promptText: st().currentProblem.promptText,
+    answerDisplay: st().currentProblem.answerDisplay,
+    choices: st().currentProblem.choices,
   });
 
   if (isCorrect) {
-    state.roundOver = true;
+    st().roundOver = true;
     btn.classList.add('correct');
     animateFeedback(btn as HTMLElement, true);
     finishRound(playerIndex);
     return;
   }
 
-  state.locked[playerIndex] = true;
+  st().locked[playerIndex] = true;
   (btn as HTMLButtonElement).disabled = true;
   btn.classList.add('incorrect');
   animateFeedback(btn as HTMLElement, false);
   playIncorrectSound();
 
-  if (state.locked[0] && state.locked[1]) {
-    state.roundOver = true;
+  if (st().locked[0] && st().locked[1]) {
+    st().roundOver = true;
     finishRound(null);
   }
 }
@@ -371,8 +367,8 @@ function showMatchResults() {
   els.activeSection.hidden = true;
   els.resultsSection.hidden = false;
 
-  const [scoreA, scoreB] = state.scores;
-  const [nameA, nameB] = state.playerNames;
+  const [scoreA, scoreB] = st().scores;
+  const [nameA, nameB] = st().playerNames;
   els.finalScoreA.textContent = `${nameA}: ${scoreA}`;
   els.finalScoreB.textContent = `${nameB}: ${scoreB}`;
 
@@ -385,39 +381,39 @@ function showMatchResults() {
   // isn't a pass/fail result to encourage one side out of.
   showCelebration(els.celebrationImage, pickGoodCelebration());
 
-  const startedAt = state.startedAt;
+  const startedAt = st().startedAt;
   const completedAt = new Date().toISOString();
-  recordQuizAttempt(state.profileIds[0], {
+  recordQuizAttempt(st().profileIds[0], {
     type: 'duel',
     grade: null,
-    topics: [state.topic.key],
+    topics: [st().topic.key],
     difficulty: null,
     startedAt,
     completedAt,
-    problems: state.results[0],
+    problems: st().results[0],
     outcome: outcomeFor(winner, 'a'),
     opponentName: nameB,
     score: scoreA,
     opponentScore: scoreB,
-    rounds: state.totalRounds,
+    rounds: st().totalRounds,
   });
-  recordQuizAttempt(state.profileIds[1], {
+  recordQuizAttempt(st().profileIds[1], {
     type: 'duel',
     grade: null,
-    topics: [state.topic.key],
+    topics: [st().topic.key],
     difficulty: null,
     startedAt,
     completedAt,
-    problems: state.results[1],
+    problems: st().results[1],
     outcome: outcomeFor(winner, 'b'),
     opponentName: nameA,
     score: scoreB,
     opponentScore: scoreA,
-    rounds: state.totalRounds,
+    rounds: st().totalRounds,
   });
 
-  els.finalRecordA.textContent = formatRecord(state.profileIds[0]);
-  els.finalRecordB.textContent = formatRecord(state.profileIds[1]);
+  els.finalRecordA.textContent = formatRecord(st().profileIds[0]);
+  els.finalRecordB.textContent = formatRecord(st().profileIds[1]);
 }
 
 function startMatch() {
@@ -459,7 +455,7 @@ function startMatch() {
 }
 
 function backToSetup() {
-  state = null as unknown as DuelState;
+  state = null;
   els.resultsSection.hidden = true;
   els.activeSection.hidden = true;
   els.setupSection.hidden = false;

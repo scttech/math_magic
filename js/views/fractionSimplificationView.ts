@@ -1,11 +1,14 @@
 import '../app/init.ts';
-import type { ElementCache } from '../core/types.ts';
 import type { SkillProblem } from '../app/skillRunner.ts';
 import { initSkillRunner } from '../app/skillRunner.ts';
 import { parseNumberSpec } from '../skills/numberSpec.ts';
 import { generateProblem, GENERATOR_ID, MIN_DENOMINATOR, MAX_DENOMINATOR, isReducible } from '../skills/fractionSimplification.ts';
 
-function validateSetup(els: ElementCache) {
+interface SetupEls {
+  denominatorInput: HTMLInputElement;
+}
+
+function validateSetup(els: SetupEls) {
   const parsed = parseNumberSpec(els.denominatorInput.value, MIN_DENOMINATOR, MAX_DENOMINATOR);
   const denominators = parsed ? parsed.filter(isReducible) : null;
   if (!denominators || denominators.length === 0) {

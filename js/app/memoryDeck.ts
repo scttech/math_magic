@@ -11,18 +11,15 @@ export interface DeckProblem {
   [field: string]: any;
 }
 
-/** A Memory Match topic: a generator plus the arguments it is always called with. */
+/** A Memory Match topic: a generator with its arguments already bound. */
 export interface DeckTopic {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  generate: (rng: Rng, ...args: any[]) => DeckProblem;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  args: any[];
+  generate: (rng: Rng) => DeckProblem;
 }
 
 const MAX_ATTEMPTS_PER_PAIR = 50;
 
 /**
- * Generates `pairCount` problems from `topic.generate(rng, ...topic.args)`
+ * Generates `pairCount` problems from `topic.generate(rng)`
  * whose prompts AND answers are all unique, so no two pairs can be confused
  * for each other (e.g. two different fraction problems that both simplify to
  * the same value). Returns fewer than `pairCount` problems if the topic's
@@ -34,7 +31,7 @@ export function buildDeck(topic: DeckTopic, pairCount: number, baseSeed: number)
   const seenAnswers = new Set<string>();
   const maxAttempts = pairCount * MAX_ATTEMPTS_PER_PAIR;
   for (let seedOffset = 0; problems.length < pairCount && seedOffset < maxAttempts; seedOffset++) {
-    const problem = topic.generate(createRng(baseSeed + seedOffset), ...topic.args);
+    const problem = topic.generate(createRng(baseSeed + seedOffset));
     if (seenPrompts.has(problem.promptText) || seenAnswers.has(problem.answerDisplay)) continue;
     seenPrompts.add(problem.promptText);
     seenAnswers.add(problem.answerDisplay);

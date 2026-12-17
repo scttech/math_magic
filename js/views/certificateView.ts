@@ -3,7 +3,7 @@
 // celebration artwork shown on results screens sitewide.
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
-import { listProfiles, getActiveProfileId } from '../core/profileStore.ts';
+import { listProfiles, getActiveProfileId, requireActiveProfileId } from '../core/profileStore.ts';
 import { getProgress } from '../core/progressStore.ts';
 import { listCertificateAchievements } from '../app/certificateAchievements.ts';
 import { pickGoodCelebration } from '../app/celebrations.ts';
@@ -67,7 +67,7 @@ function renderCertificate(newArtwork: boolean) {
   if (els.sheet.hidden) return;
 
   const profile = listProfiles().find((p) => p.id === els.profileSelect.value)!;
-  const achievements = listCertificateAchievements(getProgress(profile.id!));
+  const achievements = listCertificateAchievements(getProgress(profile.id));
   const achievement = achievements.find((a) => a.id === els.achievementSelect.value) || achievements[0];
 
   const avatarImg = profile.avatarIcon! ? `<img class="avatar-thumb" src="${avatarIconUrl(profile.avatarIcon!)}" alt="" /> ` : '';

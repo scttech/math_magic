@@ -1,11 +1,14 @@
 import '../app/init.ts';
-import type { ElementCache } from '../core/types.ts';
 import type { SkillProblem } from '../app/skillRunner.ts';
 import { initSkillRunner } from '../app/skillRunner.ts';
 import { parseNumberSpec } from '../skills/numberSpec.ts';
 import { generateProblem, GENERATOR_ID, MIN_DENOMINATOR, MAX_DENOMINATOR } from '../skills/mixedNumbers.ts';
 
-function validateSetup(els: ElementCache) {
+interface SetupEls {
+  denominatorInput: HTMLInputElement;
+}
+
+function validateSetup(els: SetupEls) {
   const denominators = parseNumberSpec(els.denominatorInput.value, MIN_DENOMINATOR, MAX_DENOMINATOR);
   if (!denominators) {
     return { error: `Enter a valid number or range for the denominator(s), e.g. "5" or "2-10" (${MIN_DENOMINATOR}-${MAX_DENOMINATOR} only).` };

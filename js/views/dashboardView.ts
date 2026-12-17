@@ -4,7 +4,7 @@ import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { topicLabel } from '../app/topicLabels.ts';
 import { getActiveProfile } from '../core/profileStore.ts';
-import { getProgress } from '../core/progressStore.ts';
+import { getProgress, emptyDoc } from '../core/progressStore.ts';
 import { getLoginDates } from '../core/loginHistory.ts';
 import { buildMonthGrid, WEEKDAY_LABELS } from '../app/loginCalendar.ts';
 import { computeAccuracyByTopic, computeAccuracyTrend, computeSummary, computeDuelStats } from '../core/scoring.ts';
@@ -39,7 +39,7 @@ interface ViewEls {
 }
 
 const els = {} as ViewEls;
-let currentProgress: ProgressDoc = null as unknown as ProgressDoc;
+let currentProgress: ProgressDoc = emptyDoc();
 let currentByTopic: TopicAccuracy[] = [];
 
 function cacheElements() {
@@ -54,7 +54,7 @@ function cacheElements() {
   els.loginCalendar = document.getElementById('login-calendar') as HTMLElement;
 }
 
-function renderLoginCalendar(profileId: string) {
+function renderLoginCalendar(profileId: string | null) {
   const now = new Date();
   const year = now.getUTCFullYear();
   const month = now.getUTCMonth();
@@ -111,11 +111,11 @@ export function init() {
 
   const profile = getActiveProfile();
   els.profileName.textContent = profile ? `— ${profile.name}` : '';
-  currentProgress = profile ? getProgress(profile.id!) : ({ attempts: [], worksheets: [] } as unknown as ProgressDoc);
+  currentProgress = profile ? getProgress(profile.id) : emptyDoc();
 
   // Shown regardless of whether any quiz/skill attempts exist yet — logging
   // in is tracked independently of completing anything.
-  renderLoginCalendar(profile ? profile.id : null!);
+  renderLoginCalendar(profile ? profile.id : null);
 
   if (currentProgress.attempts.length === 0) {
     els.emptyState.hidden = false;

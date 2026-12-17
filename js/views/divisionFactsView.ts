@@ -1,11 +1,15 @@
 import '../app/init.ts';
-import type { ElementCache } from '../core/types.ts';
 import type { SkillProblem } from '../app/skillRunner.ts';
 import { initSkillRunner } from '../app/skillRunner.ts';
 import { parseNumberSpec } from '../skills/numberSpec.ts';
 import { generateProblem, GENERATOR_ID, MIN_DIVISOR, MAX_DIVISOR, MIN_QUOTIENT, MAX_QUOTIENT } from '../skills/divisionFacts.ts';
 
-function validateSetup(els: ElementCache) {
+interface SetupEls {
+  divisorInput: HTMLInputElement;
+  quotientInput: HTMLInputElement;
+}
+
+function validateSetup(els: SetupEls) {
   const divisors = parseNumberSpec(els.divisorInput.value, MIN_DIVISOR, MAX_DIVISOR);
   const quotients = parseNumberSpec(els.quotientInput.value, MIN_QUOTIENT, MAX_QUOTIENT);
   if (!divisors || !quotients) {

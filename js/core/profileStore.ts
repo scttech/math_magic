@@ -84,6 +84,13 @@ export function getActiveProfileId() {
   return localStorage.getItem(ACTIVE_PROFILE_KEY);
 }
 
+/** The active profile's id. app/init.ts guarantees one exists before any view runs, so a missing one is a bug. */
+export function requireActiveProfileId(): string {
+  const id = getActiveProfileId();
+  if (!id) throw new Error('No active profile');
+  return id;
+}
+
 export function setActiveProfileId(id: string | null) {
   if (id) {
     localStorage.setItem(ACTIVE_PROFILE_KEY, id);

@@ -3,12 +3,13 @@
 // Blaster, reused a third way. Deck-building (ensuring every prompt and
 // answer in the deck is unique) lives in js/app/memoryDeck.ts, where it's
 // directly unit-testable.
+import type { Rng } from '../core/rng.ts';
 import type { DeckProblem } from '../app/memoryDeck.ts';
 import type { ProblemResult } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed, shuffle } from '../core/rng.ts';
-import { getActiveProfileId } from '../core/profileStore.ts';
+import { requireActiveProfileId } from '../core/profileStore.ts';
 import { recordQuizAttempt } from '../core/progressStore.ts';
 import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.ts';
 import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.ts';
@@ -24,12 +25,12 @@ import { generateProblem as generateMixedNumbers, GENERATOR_ID as MIXED_ID, MIN_
 const MISMATCH_PAUSE_MS = 900;
 
 const TOPICS = [
-  { key: 'multiplicationTables', label: 'Multiplication Tables (1–12)', generatorId: MULT_ID, args: [parseFactorSpec('1-12'), parseFactorSpec('1-12')], generate: generateMultiplication },
-  { key: 'additionFacts', label: 'Addition Facts (0–12)', generatorId: ADD_ID, args: [parseNumberSpec('0-12', ADD_MIN, ADD_MAX), parseNumberSpec('0-12', ADD_MIN, ADD_MAX)], generate: generateAddition },
-  { key: 'subtractionFacts', label: 'Subtraction Facts (0–12)', generatorId: SUB_ID, args: [parseNumberSpec('0-12', SUB_MIN, SUB_MAX), parseNumberSpec('0-12', SUB_MIN, SUB_MAX)], generate: generateSubtraction },
-  { key: 'divisionFacts', label: 'Division Facts (1–12)', generatorId: DIV_ID, args: [parseNumberSpec('1-12', MIN_DIVISOR, MAX_DIVISOR), parseNumberSpec('1-12', MIN_QUOTIENT, MAX_QUOTIENT)], generate: generateDivision },
-  { key: 'fractionSimplification', label: 'Fraction Simplification (4–24)', generatorId: FRAC_ID, args: [parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX)!.filter(isReducible)], generate: generateFractionSimplification },
-  { key: 'mixedNumbers', label: 'Mixed Numbers & Improper Fractions (2–12)', generatorId: MIXED_ID, args: [parseNumberSpec('2-12', MIXED_MIN, MIXED_MAX)], generate: generateMixedNumbers },
+  { key: 'multiplicationTables', label: 'Multiplication Tables (1–12)', generatorId: MULT_ID, generate: (rng: Rng) => generateMultiplication(rng, parseFactorSpec('1-12')!, parseFactorSpec('1-12')!) },
+  { key: 'additionFacts', label: 'Addition Facts (0–12)', generatorId: ADD_ID, generate: (rng: Rng) => generateAddition(rng, parseNumberSpec('0-12', ADD_MIN, ADD_MAX)!, parseNumberSpec('0-12', ADD_MIN, ADD_MAX)!) },
+  { key: 'subtractionFacts', label: 'Subtraction Facts (0–12)', generatorId: SUB_ID, generate: (rng: Rng) => generateSubtraction(rng, parseNumberSpec('0-12', SUB_MIN, SUB_MAX)!, parseNumberSpec('0-12', SUB_MIN, SUB_MAX)!) },
+  { key: 'divisionFacts', label: 'Division Facts (1–12)', generatorId: DIV_ID, generate: (rng: Rng) => generateDivision(rng, parseNumberSpec('1-12', MIN_DIVISOR, MAX_DIVISOR)!, parseNumberSpec('1-12', MIN_QUOTIENT, MAX_QUOTIENT)!) },
+  { key: 'fractionSimplification', label: 'Fraction Simplification (4–24)', generatorId: FRAC_ID, generate: (rng: Rng) => generateFractionSimplification(rng, parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX)!.filter(isReducible)) },
+  { key: 'mixedNumbers', label: 'Mixed Numbers & Improper Fractions (2–12)', generatorId: MIXED_ID, generate: (rng: Rng) => generateMixedNumbers(rng, parseNumberSpec('2-12', MIXED_MIN, MIXED_MAX)!) },
 ];
 
 interface ViewEls {
@@ -69,8 +70,13 @@ interface MemoryState {
   startedAt: string;
 }
 
-// Reset to null between sessions; every reader runs only while a session is active.
-let state: MemoryState = null as unknown as MemoryState;
+let state: MemoryState | null = null;
+
+/** The active session. Only called while one is running. */
+function st(): MemoryState {
+  if (!state) throw new Error('No active session');
+  return state;
+}
 
 function cacheElements() {
   els.setupSection = document.getElementById('memory-setup') as HTMLElement;
@@ -105,11 +111,11 @@ function buildCards(problems: DeckProblem[], shuffleSeed: number) {
 
 function renderCards() {
   els.board.innerHTML = '';
-  state.cards.forEach((card, index) => {
+  st().cards.forEach((card, index) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'memory-card';
-    const isFaceUp = card.matched || state.flipped.includes(index);
+    const isFaceUp = card.matched || st().flipped.includes(index);
     btn.dataset.index = String(index);
     if (isFaceUp) {
       btn.classList.add('face-up');
@@ -122,52 +128,52 @@ function renderCards() {
     btn.addEventListener('click', () => handleCardClick(index));
     els.board.appendChild(btn);
   });
-  els.movesText.textContent = `Moves: ${state.moves}`;
-  els.matchedText.textContent = `Matched: ${state.matchedPairs} of ${state.cards.length / 2}`;
+  els.movesText.textContent = `Moves: ${st().moves}`;
+  els.matchedText.textContent = `Matched: ${st().matchedPairs} of ${st().cards.length / 2}`;
 }
 
 function finishGame() {
-  recordQuizAttempt(getActiveProfileId()!, {
+  recordQuizAttempt(requireActiveProfileId(), {
     type: 'game',
     grade: null,
-    topics: [state.topic.key],
+    topics: [st().topic.key],
     difficulty: null,
-    startedAt: state.startedAt,
+    startedAt: st().startedAt,
     completedAt: new Date().toISOString(),
-    problems: state.results,
+    problems: st().results,
   });
 
   els.activeSection.hidden = true;
   els.resultsSection.hidden = false;
 
-  const total = state.results.length;
-  const correct = state.results.filter((r: ProblemResult) => r.correct).length;
+  const total = st().results.length;
+  const correct = st().results.filter((r: ProblemResult) => r.correct).length;
   const accuracy = total === 0 ? 0 : Math.round((correct / total) * 100);
-  els.finalMovesText.textContent = `Completed in ${state.moves} move${state.moves === 1 ? '' : 's'}.`;
+  els.finalMovesText.textContent = `Completed in ${st().moves} move${st().moves === 1 ? '' : 's'}.`;
   els.finalAccuracyText.textContent = `${correct} of ${total} match attempt${total === 1 ? '' : 's'} correct (${accuracy}%).`;
   showCelebration(els.celebrationImage, pickCelebrationForAccuracy(total === 0 ? 0 : correct / total));
 }
 
 function handleCardClick(index: number) {
-  if (state.locked) return;
-  const card = state.cards[index];
-  if (card.matched || state.flipped.includes(index)) return;
+  if (st().locked) return;
+  const card = st().cards[index];
+  if (card.matched || st().flipped.includes(index)) return;
 
-  state.flipped.push(index);
+  st().flipped.push(index);
   renderCards();
-  if (state.flipped.length < 2) return;
+  if (st().flipped.length < 2) return;
 
-  state.locked = true;
-  state.moves += 1;
-  const [i1, i2] = state.flipped;
-  const c1 = state.cards[i1];
-  const c2 = state.cards[i2];
+  st().locked = true;
+  st().moves += 1;
+  const [i1, i2] = st().flipped;
+  const c1 = st().cards[i1];
+  const c2 = st().cards[i2];
   const isMatch = c1.pairId === c2.pairId;
 
-  state.results.push({
-    generatorId: state.topic.generatorId,
+  st().results.push({
+    generatorId: st().topic.generatorId,
     difficulty: null,
-    seed: state.baseSeed + c1.pairId,
+    seed: st().baseSeed + c1.pairId,
     correct: isMatch,
     userAnswer: `${c1.text} / ${c2.text}`,
     timeMs: 0,
@@ -176,21 +182,21 @@ function handleCardClick(index: number) {
   if (isMatch) {
     c1.matched = true;
     c2.matched = true;
-    state.matchedPairs += 1;
-    state.flipped = [];
-    state.locked = false;
+    st().matchedPairs += 1;
+    st().flipped = [];
+    st().locked = false;
     playCorrectSound();
     animateFeedback(els.board, true);
     renderCards();
-    if (state.matchedPairs === state.cards.length / 2) finishGame();
+    if (st().matchedPairs === st().cards.length / 2) finishGame();
     return;
   }
 
   playIncorrectSound();
   animateFeedback(els.board, false);
   setTimeout(() => {
-    state.flipped = [];
-    state.locked = false;
+    st().flipped = [];
+    st().locked = false;
     renderCards();
   }, MISMATCH_PAUSE_MS);
 }
@@ -227,7 +233,7 @@ function startGame() {
 }
 
 function backToSetup() {
-  state = null as unknown as MemoryState;
+  state = null;
   els.resultsSection.hidden = true;
   els.activeSection.hidden = true;
   els.setupSection.hidden = false;

@@ -2,7 +2,7 @@ import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { getLessonsForTopic } from '../core/lessons.ts';
 import { topicLabel, gradeLabel } from '../app/topicLabels.ts';
-import { getActiveProfileId } from '../core/profileStore.ts';
+import { requireActiveProfileId } from '../core/profileStore.ts';
 import { getLessonStatus } from '../core/lessonProgress.ts';
 import { renderRoadmap } from '../app/lessonRoadmap.ts';
 
@@ -28,10 +28,10 @@ export function init() {
   document.title = `Math Magic — ${topicLabel(topic!)}`;
   document.getElementById('topic-title')!.innerHTML = escapeHtml(title);
 
-  const profileId = getActiveProfileId();
+  const profileId = requireActiveProfileId();
   const nodes = lessons.map((lesson) => ({
     title: lesson.title,
-    status: getLessonStatus(profileId!, lesson),
+    status: getLessonStatus(profileId, lesson),
     href: `lesson.html?id=${encodeURIComponent(lesson.id)}`,
   }));
   renderRoadmap(document.getElementById('lesson-roadmap-container') as HTMLElement, nodes);

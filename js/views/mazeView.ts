@@ -17,7 +17,7 @@ import type { Maze } from '../game/mazeGenerator.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed, shuffle } from '../core/rng.ts';
-import { getActiveProfileId } from '../core/profileStore.ts';
+import { requireActiveProfileId } from '../core/profileStore.ts';
 import { recordQuizAttempt } from '../core/progressStore.ts';
 import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.ts';
 import { MAZE_ESCAPED_IMAGE, pickEncouragementCelebration, showCelebration } from '../app/celebrations.ts';
@@ -49,10 +49,7 @@ interface GameTopic {
   key: string;
   label: string;
   generatorId: string;
-  args: (number[] | string[] | null)[];
-  // Each generator takes its own number-spec lists, so the rest parameters stay loose.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  generate: (rng: Rng, ...args: any[]) => SkillProblem;
+  generate: (rng: Rng) => SkillProblem;
   renderPrompt: (container: HTMLElement, p: SkillProblem) => void;
 }
 
@@ -61,56 +58,49 @@ const TOPICS: GameTopic[] = [
     key: 'multiplicationTables',
     label: 'Multiplication Tables (1–12)',
     generatorId: MULT_ID,
-    args: [parseFactorSpec('1-12'), parseFactorSpec('1-12')],
-    generate: generateMultiplication,
+    generate: (rng: Rng) => generateMultiplication(rng, parseFactorSpec('1-12')!, parseFactorSpec('1-12')!),
     renderPrompt: textPrompt('= ?'),
   },
   {
     key: 'additionFacts',
     label: 'Addition Facts (0–12)',
     generatorId: ADD_ID,
-    args: [parseNumberSpec('0-12', ADD_MIN, ADD_MAX), parseNumberSpec('0-12', ADD_MIN, ADD_MAX)],
-    generate: generateAddition,
+    generate: (rng: Rng) => generateAddition(rng, parseNumberSpec('0-12', ADD_MIN, ADD_MAX)!, parseNumberSpec('0-12', ADD_MIN, ADD_MAX)!),
     renderPrompt: textPrompt('= ?'),
   },
   {
     key: 'subtractionFacts',
     label: 'Subtraction Facts (0–12)',
     generatorId: SUB_ID,
-    args: [parseNumberSpec('0-12', SUB_MIN, SUB_MAX), parseNumberSpec('0-12', SUB_MIN, SUB_MAX)],
-    generate: generateSubtraction,
+    generate: (rng: Rng) => generateSubtraction(rng, parseNumberSpec('0-12', SUB_MIN, SUB_MAX)!, parseNumberSpec('0-12', SUB_MIN, SUB_MAX)!),
     renderPrompt: textPrompt('= ?'),
   },
   {
     key: 'divisionFacts',
     label: 'Division Facts (1–12)',
     generatorId: DIV_ID,
-    args: [parseNumberSpec('1-12', MIN_DIVISOR, MAX_DIVISOR), parseNumberSpec('1-12', MIN_QUOTIENT, MAX_QUOTIENT)],
-    generate: generateDivision,
+    generate: (rng: Rng) => generateDivision(rng, parseNumberSpec('1-12', MIN_DIVISOR, MAX_DIVISOR)!, parseNumberSpec('1-12', MIN_QUOTIENT, MAX_QUOTIENT)!),
     renderPrompt: textPrompt('= ?'),
   },
   {
     key: 'fractionSimplification',
     label: 'Fraction Simplification (4–24)',
     generatorId: FRAC_ID,
-    args: [parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX)!.filter(isReducible)],
-    generate: generateFractionSimplification,
+    generate: (rng: Rng) => generateFractionSimplification(rng, parseNumberSpec('4-24', FRAC_MIN, FRAC_MAX)!.filter(isReducible)),
     renderPrompt: textPrompt('= ?'),
   },
   {
     key: 'mixedNumbers',
     label: 'Mixed Numbers & Improper Fractions (2–12)',
     generatorId: MIXED_ID,
-    args: [parseNumberSpec('2-12', MIXED_MIN, MIXED_MAX)],
-    generate: generateMixedNumbers,
+    generate: (rng: Rng) => generateMixedNumbers(rng, parseNumberSpec('2-12', MIXED_MIN, MIXED_MAX)!),
     renderPrompt: textPrompt(),
   },
   {
     key: 'shapeIdentification',
     label: 'Identify Shapes',
     generatorId: SHAPE_ID,
-    args: [['2D', '3D']],
-    generate: generateShapeIdentification,
+    generate: (rng: Rng) => generateShapeIdentification(rng, ['2D', '3D']),
     renderPrompt: (container: HTMLElement, p: SkillProblem) => {
       container.className = 'equation-display shape-display';
       renderShape(container, p.shapeId, 100);
@@ -167,8 +157,13 @@ interface MazeState {
   startedAt: string;
 }
 
-// Reset to null between sessions; every reader runs only while a session is active.
-let state: MazeState = null as unknown as MazeState;
+let state: MazeState | null = null;
+
+/** The active session. Only called while one is running. */
+function st(): MazeState {
+  if (!state) throw new Error('No active session');
+  return state;
+}
 
 function cacheElements() {
   els.setupSection = document.getElementById('maze-setup') as HTMLElement;
@@ -202,7 +197,7 @@ function populateTopicSelect() {
 }
 
 function renderMaze() {
-  const { maze, playerX, playerY } = state;
+  const { maze, playerX, playerY } = st();
   const cellPx = CELL_PX[maze.width] || 40;
   els.grid.style.gridTemplateColumns = `repeat(${maze.width}, ${cellPx}px)`;
   els.grid.style.gridTemplateRows = `repeat(${maze.height}, ${cellPx}px)`;
@@ -220,7 +215,7 @@ function renderMaze() {
 
       const isPlayer = x === playerX && y === playerY;
       const isGoal = x === maze.goal.x && y === maze.goal.y;
-      const isEnemy = state.enemies.has(`${x},${y}`);
+      const isEnemy = st().enemies.has(`${x},${y}`);
       if (isPlayer) {
         cell.classList.add('current');
         cell.textContent = '🧙';
@@ -237,28 +232,28 @@ function renderMaze() {
 }
 
 function updateHud() {
-  els.movesText.textContent = `Moves: ${state.moves}`;
-  els.enemiesText.textContent = `👹 ${state.enemies.size} left`;
-  els.livesText.textContent = '❤️'.repeat(Math.max(0, state.lives));
+  els.movesText.textContent = `Moves: ${st().moves}`;
+  els.enemiesText.textContent = `👹 ${st().enemies.size} left`;
+  els.livesText.textContent = '❤️'.repeat(Math.max(0, st().lives));
 }
 
 function updateControls() {
-  const disabled = state.answering;
-  els.upBtn.disabled = disabled || !canMove(state.maze, state.playerX, state.playerY, 'N');
-  els.downBtn.disabled = disabled || !canMove(state.maze, state.playerX, state.playerY, 'S');
-  els.leftBtn.disabled = disabled || !canMove(state.maze, state.playerX, state.playerY, 'W');
-  els.rightBtn.disabled = disabled || !canMove(state.maze, state.playerX, state.playerY, 'E');
+  const disabled = st().answering;
+  els.upBtn.disabled = disabled || !canMove(st().maze, st().playerX, st().playerY, 'N');
+  els.downBtn.disabled = disabled || !canMove(st().maze, st().playerX, st().playerY, 'S');
+  els.leftBtn.disabled = disabled || !canMove(st().maze, st().playerX, st().playerY, 'W');
+  els.rightBtn.disabled = disabled || !canMove(st().maze, st().playerX, st().playerY, 'E');
 }
 
 function showProblem() {
-  const seed = state.baseSeed + state.attemptIndex;
-  state.attemptIndex += 1;
-  const problem = state.topic.generate(createRng(seed), ...state.topic.args);
-  state.currentProblem = { ...problem, seed };
+  const seed = st().baseSeed + st().attemptIndex;
+  st().attemptIndex += 1;
+  const problem = st().topic.generate(createRng(seed));
+  st().currentProblem = { ...problem, seed };
 
-  state.topic.renderPrompt(els.prompt, state.currentProblem);
+  st().topic.renderPrompt(els.prompt, st().currentProblem);
   els.choices.innerHTML = '';
-  state.currentProblem.choices.forEach((choice: string, index: number) => {
+  st().currentProblem.choices.forEach((choice: string, index: number) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'choice-btn';
@@ -278,72 +273,72 @@ function showProblem() {
 
 /** Moves the player onto (x, y), updates the HUD/grid, and reports whether that reached the goal. */
 function applyMove(x: number, y: number) {
-  state.playerX = x;
-  state.playerY = y;
-  state.moves += 1;
+  st().playerX = x;
+  st().playerY = y;
+  st().moves += 1;
   updateHud();
   renderMaze();
-  return x === state.maze.goal.x && y === state.maze.goal.y;
+  return x === st().maze.goal.x && y === st().maze.goal.y;
 }
 
 function attemptMove(direction: Direction) {
-  if (!state || state.answering || els.activeSection.hidden) return;
-  if (!canMove(state.maze, state.playerX, state.playerY, direction)) return;
+  if (!state || st().answering || els.activeSection.hidden) return;
+  if (!canMove(st().maze, st().playerX, st().playerY, direction)) return;
 
-  const { x, y } = stepTo(state.playerX, state.playerY, direction);
+  const { x, y } = stepTo(st().playerX, st().playerY, direction);
   const key = `${x},${y}`;
-  const isEnemy = state.enemies.has(key);
+  const isEnemy = st().enemies.has(key);
 
-  if (!isEnemy && state.encounterRng() >= QUESTION_CHANCE) {
+  if (!isEnemy && st().encounterRng() >= QUESTION_CHANCE) {
     const won = applyMove(x, y);
     updateControls();
     if (won) finishGame(true);
     return;
   }
 
-  state.answering = true;
-  state.pendingDirection = direction;
-  state.pendingEnemyKey = isEnemy ? key : null;
+  st().answering = true;
+  st().pendingDirection = direction;
+  st().pendingEnemyKey = isEnemy ? key : null;
   updateControls();
   showProblem();
 }
 
 function finishGame(won: boolean) {
-  recordQuizAttempt(getActiveProfileId()!, {
+  recordQuizAttempt(requireActiveProfileId(), {
     type: 'game',
     grade: null,
-    topics: [state.topic.key],
+    topics: [st().topic.key],
     difficulty: null,
-    startedAt: state.startedAt,
+    startedAt: st().startedAt,
     completedAt: new Date().toISOString(),
-    problems: state.results,
+    problems: st().results,
   });
 
   els.activeSection.hidden = true;
   els.resultsSection.hidden = false;
 
-  const total = state.results.length;
-  const correct = state.results.filter((r: ProblemResult) => r.correct).length;
+  const total = st().results.length;
+  const correct = st().results.filter((r: ProblemResult) => r.correct).length;
   const accuracy = total === 0 ? 0 : Math.round((correct / total) * 100);
   els.resultBanner.textContent = won ? '🎉 You escaped the maze!' : '💀 Out of hits!';
   showCelebration(els.celebrationImage, won ? MAZE_ESCAPED_IMAGE : pickEncouragementCelebration());
-  els.finalMovesText.textContent = won ? `Solved in ${state.moves} move${state.moves === 1 ? '' : 's'}.` : `Made it ${state.moves} move${state.moves === 1 ? '' : 's'} in.`;
+  els.finalMovesText.textContent = won ? `Solved in ${st().moves} move${st().moves === 1 ? '' : 's'}.` : `Made it ${st().moves} move${st().moves === 1 ? '' : 's'} in.`;
   els.finalAccuracyText.textContent = `${correct} of ${total} answer${total === 1 ? '' : 's'} correct (${accuracy}%).`;
 }
 
 function handleChoiceClick(event: Event) {
   const btn = (event.target as HTMLElement).closest<HTMLElement>('.choice-btn');
-  if (!btn || !state.answering) return;
+  if (!btn || !st().answering) return;
   handleAnswer(Number(btn.dataset.index), btn);
 }
 
 function handleAnswer(index: number, chosenBtn: HTMLElement) {
-  const problem = state.currentProblem;
+  const problem = st().currentProblem;
   const chosen = problem.choices[index];
   const isCorrect = chosen === problem.answerDisplay;
 
-  state.results.push({
-    generatorId: problem.generatorId || state.topic.generatorId,
+  st().results.push({
+    generatorId: problem.generatorId || st().topic.generatorId,
     difficulty: null,
     seed: problem.seed,
     correct: isCorrect,
@@ -370,25 +365,25 @@ function handleAnswer(index: number, chosenBtn: HTMLElement) {
   animateFeedback(chosenBtn, isCorrect);
 
   if (!isCorrect) {
-    state.lives -= 1;
+    st().lives -= 1;
     updateHud();
   }
 
   setTimeout(() => {
     els.problemPanel.hidden = true;
-    state.answering = false;
+    st().answering = false;
 
     if (isCorrect) {
-      if (state.pendingEnemyKey) {
-        state.enemies.delete(state.pendingEnemyKey);
-        state.pendingEnemyKey = null;
+      if (st().pendingEnemyKey) {
+        st().enemies.delete(st().pendingEnemyKey!);
+        st().pendingEnemyKey = null;
       }
-      const { x, y } = stepTo(state.playerX, state.playerY, state.pendingDirection!);
+      const { x, y } = stepTo(st().playerX, st().playerY, st().pendingDirection!);
       if (applyMove(x, y)) {
         finishGame(true);
         return;
       }
-    } else if (state.lives <= 0) {
+    } else if (st().lives <= 0) {
       finishGame(false);
       return;
     }
@@ -402,9 +397,9 @@ function handleKeydown(event: KeyboardEvent) {
   const target = event.target;
   if (target && ((target as HTMLElement).tagName === 'INPUT' || (target as HTMLElement).tagName === 'TEXTAREA' || (target as HTMLElement).tagName === 'SELECT')) return;
 
-  if (state.answering) {
+  if (st().answering) {
     const digit = Number(event.key);
-    if (digit >= 1 && digit <= state.currentProblem.choices.length) {
+    if (digit >= 1 && digit <= st().currentProblem.choices.length) {
       const btn = els.choices.querySelector<HTMLButtonElement>(`.choice-btn[data-index="${digit - 1}"]`)!;
       if (btn) btn.click();
     }
@@ -460,7 +455,7 @@ function startGame() {
 }
 
 function backToSetup() {
-  state = null as unknown as MazeState;
+  state = null;
   els.resultsSection.hidden = true;
   els.activeSection.hidden = true;
   els.setupSection.hidden = false;

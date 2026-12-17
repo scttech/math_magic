@@ -34,7 +34,7 @@ function escapeHtml(str: string) {
   return str.replace(/[&<>"']/g, (c: string) => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]);
 }
 
-function navLinksHtml(activeHref: string) {
+function navLinksHtml(activeHref: string | null) {
   return LINKS.map((link) => {
     const isActive = link.href === activeHref;
     return `<li><a href="${resolveHref(link.href)}"${isActive ? ' class="active" aria-current="page"' : ''}>${link.label}</a></li>`;
@@ -47,7 +47,7 @@ function profileHtml(profile: Profile | null) {
   return `<a href="${resolveHref('profiles.html')}" class="nav-profile">${avatar}${escapeHtml(profile.name)}</a>`;
 }
 
-export function renderNav(activeHref: string) {
+export function renderNav(activeHref: string | null) {
   mountCalculator();
   mountGlossaryPopover();
 

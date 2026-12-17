@@ -7,7 +7,7 @@ import { getById } from '../core/registry.ts';
 import { createRng, randomSeed } from '../core/rng.ts';
 import { linkifyGlossaryTerms, escapeHtml } from '../app/glossary.ts';
 import { topicLabel } from '../app/topicLabels.ts';
-import { getActiveProfileId } from '../core/profileStore.ts';
+import { requireActiveProfileId } from '../core/profileStore.ts';
 import { recordCheckpointCorrect } from '../core/lessonProgress.ts';
 import { renderVisual } from '../charts/renderVisual.ts';
 import { mountGraphSandbox } from '../simulations/graphSandbox.ts';
@@ -171,7 +171,7 @@ function renderCheckpointBlock(lesson: Lesson, block: Extract<LessonBlock, { typ
     if (!userInput) return;
     const isCorrect = currentProblem.checkAnswer(userInput);
     if (isCorrect) {
-      recordCheckpointCorrect(getActiveProfileId()!, lesson.id, blockIndex);
+      recordCheckpointCorrect(requireActiveProfileId(), lesson.id, blockIndex);
       onCorrect();
     }
 

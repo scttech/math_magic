@@ -92,7 +92,7 @@ function renderHelp(params: HelpParams) {
 
 export function init() {
   cacheElements();
-  renderNav(null!);
+  renderNav(null);
 
   const params = parseParams();
   if (params.generatorId) {

@@ -2,7 +2,7 @@ import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { listGradesWithLessons, listTopicsForGrade, getLessonsForTopic } from '../core/lessons.ts';
 import { topicLabel, gradeLabel } from '../app/topicLabels.ts';
-import { getActiveProfileId } from '../core/profileStore.ts';
+import { requireActiveProfileId } from '../core/profileStore.ts';
 import { getTopicStatus } from '../core/lessonProgress.ts';
 import { renderRoadmap } from '../app/lessonRoadmap.ts';
 
@@ -32,10 +32,10 @@ function renderTopicRoadmap() {
     return;
   }
 
-  const profileId = getActiveProfileId();
+  const profileId = requireActiveProfileId();
   const nodes = topics.map((topic) => ({
     title: topicLabel(topic),
-    status: getTopicStatus(profileId!, getLessonsForTopic(grade, topic)),
+    status: getTopicStatus(profileId, getLessonsForTopic(grade, topic)),
     href: `learn-topic.html?grade=${encodeURIComponent(grade)}&topic=${encodeURIComponent(topic)}`,
   }));
   renderRoadmap(els.container, nodes);

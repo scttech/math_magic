@@ -10,7 +10,8 @@ function progressKey(profileId: string) {
   return `mathmagic.progress.${profileId}`;
 }
 
-function emptyDoc(): ProgressDoc {
+/** A fresh progress document with nothing recorded. */
+export function emptyDoc(): ProgressDoc {
   return { schemaVersion: CURRENT_SCHEMA_VERSION, attempts: [], worksheets: [], lessons: {}, resolvedMistakes: {}, loginDates: [] };
 }
 

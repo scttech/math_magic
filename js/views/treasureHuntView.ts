@@ -13,7 +13,7 @@ import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed } from '../core/rng.ts';
 import { getById } from '../core/registry.ts';
-import { getActiveProfileId } from '../core/profileStore.ts';
+import { requireActiveProfileId } from '../core/profileStore.ts';
 import { recordQuizAttempt } from '../core/progressStore.ts';
 import { renderTreasureMap } from '../charts/treasureMapPlane.ts';
 import { createLandmarkSequence } from '../app/treasureLandmarks.ts';
@@ -70,8 +70,13 @@ interface TreasureState {
   currentLandmark: { icon: string; [field: string]: unknown };
 }
 
-// Reset to null between sessions; every reader runs only while a session is active.
-let state: TreasureState = null as unknown as TreasureState;
+let state: TreasureState | null = null;
+
+/** The active session. Only called while one is running. */
+function st(): TreasureState {
+  if (!state) throw new Error('No active session');
+  return state;
+}
 
 function cacheElements() {
   els.introSection = document.getElementById('treasure-intro') as HTMLElement;
@@ -154,8 +159,8 @@ function startIntro() {
 function renderGrid({ marker = null, revealIcon = null, interactive = false }: { marker?: { x: number; y: number } | null; revealIcon?: { x: number; y: number; icon: string } | null; interactive?: boolean } = {}) {
   renderTreasureMap(els.gridContainer, {
     size: GRID_SIZE,
-    range: state.currentProblem.visual!.range as number,
-    quadrant1: state.currentProblem.visual!.quadrant1 as boolean,
+    range: st().currentProblem.visual!.range as number,
+    quadrant1: st().currentProblem.visual!.quadrant1 as boolean,
     interactive,
     marker,
     revealIcon,
@@ -164,74 +169,74 @@ function renderGrid({ marker = null, revealIcon = null, interactive = false }: {
 }
 
 function startRound() {
-  const seed = state.baseSeed + state.roundIndex;
+  const seed = st().baseSeed + st().roundIndex;
   const rng = createRng(seed);
-  const problem = getById(state.generatorId)!.generate({ difficulty: state.difficulty, rng });
+  const problem = getById(st().generatorId)!.generate({ difficulty: st().difficulty, rng });
   // Drawn from a separate, whole-game sequence (not the per-round rng above)
   // so landmarks don't repeat until every one has shown up once.
-  const landmark = state.landmarkSequence.next();
-  state.currentProblem = { ...problem, seed };
-  state.currentLandmark = landmark;
+  const landmark = st().landmarkSequence.next();
+  st().currentProblem = { ...problem, seed };
+  st().currentLandmark = landmark;
 
-  els.roundText.textContent = `Treasure ${state.roundIndex + 1} of ${state.totalRounds}`;
+  els.roundText.textContent = `Treasure ${st().roundIndex + 1} of ${st().totalRounds}`;
   els.prompt.textContent = `🏴‍☠️ Find the ${landmark.name} at ${problem.answerDisplay}!`;
-  els.scoreText.textContent = `Found: ${state.score}`;
-  els.livesText.textContent = '❤️'.repeat(state.lives);
+  els.scoreText.textContent = `Found: ${st().score}`;
+  els.livesText.textContent = '❤️'.repeat(st().lives);
 
   renderGrid({ interactive: true });
 }
 
 function finishGame() {
-  recordQuizAttempt(getActiveProfileId()!, {
+  recordQuizAttempt(requireActiveProfileId(), {
     type: 'game',
-    grade: state.grade,
+    grade: st().grade,
     topics: ['coordinatePlane'],
-    difficulty: state.difficulty,
-    startedAt: state.startedAt,
+    difficulty: st().difficulty,
+    startedAt: st().startedAt,
     completedAt: new Date().toISOString(),
-    problems: state.results,
+    problems: st().results,
   });
 
   els.activeSection.hidden = true;
   els.resultsSection.hidden = false;
 
-  const total = state.results.length;
-  const correct = state.results.filter((r: ProblemResult) => r.correct).length;
+  const total = st().results.length;
+  const correct = st().results.filter((r: ProblemResult) => r.correct).length;
   const accuracy = total === 0 ? 0 : Math.round((correct / total) * 100);
-  els.finalScoreText.textContent = `Treasures found: ${state.score} of ${state.totalRounds}`;
+  els.finalScoreText.textContent = `Treasures found: ${st().score} of ${st().totalRounds}`;
   els.finalAccuracyText.textContent = `${correct} of ${total} guess${total === 1 ? '' : 'es'} correct (${accuracy}%).`;
   showCelebration(els.celebrationImage, pickCelebrationForAccuracy(total === 0 ? 0 : correct / total));
 }
 
 function nextRoundOrFinish() {
-  state.roundIndex += 1;
-  if (state.roundIndex >= state.totalRounds) finishGame();
+  st().roundIndex += 1;
+  if (st().roundIndex >= st().totalRounds) finishGame();
   else startRound();
 }
 
 function handlePlace(x: number, y: number) {
-  const problem = state.currentProblem;
+  const problem = st().currentProblem;
   const isCorrect = problem.checkAnswer(`(${x}, ${y})`);
-  state.results.push({ generatorId: state.generatorId, difficulty: state.difficulty, seed: problem.seed, correct: isCorrect, userAnswer: `(${x}, ${y})`, timeMs: 0 });
+  st().results.push({ generatorId: st().generatorId, difficulty: st().difficulty, seed: problem.seed, correct: isCorrect, userAnswer: `(${x}, ${y})`, timeMs: 0 });
 
-  const foundIcon = { x: problem.meta.x as number, y: problem.meta.y as number, icon: state.currentLandmark.icon };
+  const foundIcon = { x: problem.meta.x as number, y: problem.meta.y as number, icon: st().currentLandmark.icon };
 
   if (isCorrect) {
-    state.score += 1;
+    st().score += 1;
     playCorrectSound();
     renderGrid({ revealIcon: foundIcon, interactive: false });
     animateFeedback(els.gridContainer, true);
-    els.scoreText.textContent = `Found: ${state.score}`;
+    els.scoreText.textContent = `Found: ${st().score}`;
     setTimeout(nextRoundOrFinish, ROUND_PAUSE_MS);
     return;
   }
 
-  state.lives -= 1;
+  st().lives -= 1;
   playIncorrectSound();
   animateFeedback(els.gridContainer, false);
-  els.livesText.textContent = '❤️'.repeat(Math.max(0, state.lives));
+  els.livesText.textContent = '❤️'.repeat(Math.max(0, st().lives));
 
-  if (state.lives <= 0) {
+  if (st().lives <= 0) {
     renderGrid({ revealIcon: foundIcon, interactive: false });
     setTimeout(finishGame, ROUND_PAUSE_MS);
   } else {
@@ -270,7 +275,7 @@ function startGame() {
 }
 
 function backToSetup() {
-  state = null as unknown as TreasureState;
+  state = null;
   els.resultsSection.hidden = true;
   els.activeSection.hidden = true;
   els.setupSection.hidden = false;

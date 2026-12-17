@@ -47,12 +47,12 @@ export interface SkillProblem {
   [field: string]: any;
 }
 
-export interface SkillRunnerConfig {
+export interface SkillRunnerConfig<E = object> {
   elementIds: Record<string, string>;
   navPage: string;
   generatorId: string;
   topics: string[];
-  validateSetup: (els: ElementCache) => { error?: string; label?: string; args?: unknown[] };
+  validateSetup: (els: E) => { error?: string; label?: string; args?: unknown[] };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   generateProblem: (rng: Rng, ...args: any[]) => SkillProblem;
   renderPrompt: (container: HTMLElement, problem: SkillProblem) => void;
@@ -72,7 +72,7 @@ interface SkillRunState {
   timeRemaining: number;
 }
 
-export function initSkillRunner(config: SkillRunnerConfig) {
+export function initSkillRunner<E>(config: SkillRunnerConfig<E>) {
   const { elementIds, navPage, generatorId, topics, validateSetup, generateProblem, renderPrompt, notCorrectText, answerPauseMs = 800 } = config;
 
   const els: ElementCache = {};
@@ -108,7 +108,7 @@ export function initSkillRunner(config: SkillRunnerConfig) {
   }
 
   function startPractice() {
-    const setup = validateSetup(els);
+    const setup = validateSetup(els as E);
     if (setup.error) {
       els.setupError.textContent = setup.error;
       els.setupError.hidden = false;

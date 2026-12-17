@@ -5,7 +5,7 @@ import { topicLabel, gradeLabel } from '../app/topicLabels.ts';
 import { populateGradeSelect, populateTopicCheckboxes, getSelectedTopics, syncSelectAllCheckbox, wireSelectAllToggle } from '../app/topicPicker.ts';
 import { buildProblemSet } from '../core/problemSet.ts';
 import { randomSeed } from '../core/rng.ts';
-import { getActiveProfileId } from '../core/profileStore.ts';
+import { requireActiveProfileId } from '../core/profileStore.ts';
 import { recordWorksheetGenerated } from '../core/progressStore.ts';
 import { findWorksheetBySeed } from '../core/worksheetLookup.ts';
 import { renderVisual } from '../charts/renderVisual.ts';
@@ -102,12 +102,12 @@ function generateWorksheet() {
 
   const problems = buildProblemSet({ grade, topics, difficulty, count, seed: currentSeed });
   renderWorksheet({ grade, topics, difficulty, problems });
-  recordWorksheetGenerated(getActiveProfileId()!, { grade, topics, difficulty, problemCount: count, seed: currentSeed });
+  recordWorksheetGenerated(requireActiveProfileId(), { grade, topics, difficulty, problemCount: count, seed: currentSeed });
 
   showOutput({ answerKeyVisible: false });
 }
 
-function renderWorksheet({ grade, topics, difficulty, problems }: any) {
+function renderWorksheet({ grade, topics, difficulty, problems }: { grade: string; topics: string[]; difficulty: string; problems: Problem[] }) {
   const topicNames = topics.map(topicLabel).join(', ');
   els.worksheetMeta.textContent = `${gradeLabel(grade)} · ${topicNames} · ${difficultyLabel(difficulty)} · Worksheet #${currentSeed}`;
   els.answerKeyTitle.textContent = `Answer Key — Worksheet #${currentSeed}`;
@@ -211,7 +211,7 @@ function handleFindAnswerKey() {
 
   currentSeed = seed;
   const problems = buildProblemSet({ grade: found.grade, topics: found.topics, difficulty: found.difficulty, count: found.problemCount, seed });
-  renderWorksheet({ grade: found.grade, topics: found.topics, difficulty: found.difficulty, problems });
+  renderWorksheet({ grade: String(found.grade), topics: found.topics, difficulty: found.difficulty, problems });
   showOutput({ answerKeyVisible: true });
 }
 

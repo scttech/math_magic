@@ -7,8 +7,8 @@ import { renderCoordinatePlane } from './coordinatePlane.ts';
 import { renderDotPlot, renderHistogram, renderBoxPlot } from './dataPlots.ts';
 import { renderNumberLine } from './numberLine.ts';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const RENDERERS: Record<string, (containerEl: HTMLElement, config: any) => unknown> = {
+// Each renderer takes its own config shape; `visual.type` picks which one gets the (matching) visual.
+const RENDERERS: Record<string, (containerEl: HTMLElement, config: never) => unknown> = {
   coordinatePlane: renderCoordinatePlane,
   dotPlot: renderDotPlot,
   histogram: renderHistogram,
@@ -18,5 +18,5 @@ const RENDERERS: Record<string, (containerEl: HTMLElement, config: any) => unkno
 
 export function renderVisual(containerEl: HTMLElement, visual: Visual) {
   const renderer = RENDERERS[visual.type] || renderCoordinatePlane;
-  return renderer(containerEl, visual);
+  return renderer(containerEl, visual as never);
 }

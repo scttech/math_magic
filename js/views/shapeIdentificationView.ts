@@ -3,7 +3,7 @@ import type { SkillProblem } from '../app/skillRunner.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { createRng, randomSeed } from '../core/rng.ts';
-import { getActiveProfileId } from '../core/profileStore.ts';
+import { requireActiveProfileId } from '../core/profileStore.ts';
 import { recordQuizAttempt } from '../core/progressStore.ts';
 import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.ts';
 import { generateProblem, GENERATOR_ID } from '../skills/shapeIdentification.ts';
@@ -40,8 +40,13 @@ interface ShapeState {
   locked: boolean;
 }
 
-// Reset to null between sessions; every reader runs only while a session is active.
-let state: ShapeState = null as unknown as ShapeState;
+let state: ShapeState | null = null;
+
+/** The active session. Only called while one is running. */
+function st(): ShapeState {
+  if (!state) throw new Error('No active session');
+  return state;
+}
 
 function cacheElements() {
   els.setupSection = document.getElementById('skill-setup') as HTMLElement;
@@ -62,7 +67,7 @@ function cacheElements() {
 }
 
 function getSelectedCategories() {
-  return Array.from(els.categoryList.querySelectorAll<HTMLInputElement>('input[name="category"]:checked')).map((el: any) => el.value);
+  return Array.from(els.categoryList.querySelectorAll<HTMLInputElement>('input[name="category"]:checked')).map((el) => el.value);
 }
 
 function startPractice() {
@@ -100,12 +105,12 @@ function startPractice() {
 }
 
 function renderQuestion() {
-  const problem = state.problems[state.currentIndex];
-  els.progressText.textContent = `Question ${state.currentIndex + 1} of ${state.problems.length}`;
+  const problem = st().problems[st().currentIndex];
+  els.progressText.textContent = `Question ${st().currentIndex + 1} of ${st().problems.length}`;
   renderShape(els.shapeDisplay, problem.shapeId, 180);
   els.feedback.hidden = true;
   els.feedback.className = 'feedback';
-  state.locked = false;
+  st().locked = false;
 
   els.choices.innerHTML = '';
   problem.choices.forEach((choice: string, index: number) => {
@@ -123,20 +128,20 @@ function renderQuestion() {
     els.choices.appendChild(btn);
   });
 
-  state.questionStartedAt = Date.now();
+  st().questionStartedAt = Date.now();
 }
 
 function selectAnswer(index: number) {
-  if (!state || state.locked || els.activeSection.hidden) return;
-  const problem = state.problems[state.currentIndex];
+  if (!state || st().locked || els.activeSection.hidden) return;
+  const problem = st().problems[st().currentIndex];
   if (index < 0 || index >= problem.choices.length) return;
 
-  state.locked = true;
+  st().locked = true;
   const chosen = problem.choices[index];
   const isCorrect = chosen === problem.answerDisplay;
-  const timeMs = Date.now() - state.questionStartedAt;
+  const timeMs = Date.now() - st().questionStartedAt;
 
-  state.results.push({
+  st().results.push({
     generatorId: GENERATOR_ID,
     difficulty: null,
     seed: problem.seed,
@@ -167,8 +172,8 @@ function selectAnswer(index: number) {
 }
 
 function advance() {
-  state.currentIndex += 1;
-  if (state.currentIndex < state.problems.length) {
+  st().currentIndex += 1;
+  if (st().currentIndex < st().problems.length) {
     renderQuestion();
   } else {
     showResults();
@@ -179,25 +184,25 @@ function showResults() {
   els.activeSection.hidden = true;
   els.resultsSection.hidden = false;
 
-  recordQuizAttempt(getActiveProfileId()!, {
+  recordQuizAttempt(requireActiveProfileId(), {
     type: 'skill',
     grade: null,
     topics: ['shapeIdentification'],
-    difficulty: state.categoriesLabel,
-    startedAt: state.startedAt,
+    difficulty: st().categoriesLabel,
+    startedAt: st().startedAt,
     completedAt: new Date().toISOString(),
-    problems: state.results,
+    problems: st().results,
   });
 
-  const total = state.results.length;
-  const correct = state.results.filter((r: ProblemResult) => r.correct).length;
+  const total = st().results.length;
+  const correct = st().results.filter((r: ProblemResult) => r.correct).length;
   const percent = total === 0 ? 0 : Math.round((correct / total) * 100);
   els.scoreSummary.textContent = `You got ${correct} out of ${total} correct (${percent}%).`;
   showCelebration(els.celebrationImage, pickCelebrationForAccuracy(total === 0 ? 0 : correct / total));
 }
 
 function backToSetup() {
-  state = null as unknown as ShapeState;
+  state = null;
   els.resultsSection.hidden = true;
   els.activeSection.hidden = true;
   els.setupSection.hidden = false;
