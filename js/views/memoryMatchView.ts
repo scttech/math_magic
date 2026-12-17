@@ -3,6 +3,7 @@
 // Blaster, reused a third way. Deck-building (ensuring every prompt and
 // answer in the deck is unique) lives in js/app/memoryDeck.ts, where it's
 // directly unit-testable.
+import type { DeckProblem } from '../app/memoryDeck.ts';
 import type { ProblemResult } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
@@ -50,10 +51,16 @@ interface ViewEls {
 }
 
 const els = {} as ViewEls;
+interface MemoryCard {
+  pairId: number;
+  text: string;
+  matched: boolean;
+}
+
 interface MemoryState {
   topic: (typeof TOPICS)[number];
   baseSeed: number;
-  cards: any[];
+  cards: MemoryCard[];
   flipped: number[];
   matchedPairs: number;
   moves: number;
@@ -87,9 +94,9 @@ function populateTopicSelect() {
   els.topicSelect.innerHTML = TOPICS.map((t) => `<option value="${t.key}">${t.label}</option>`).join('');
 }
 
-function buildCards(problems: any, shuffleSeed: any) {
-  const cards: any[] = [];
-  problems.forEach((problem: any, pairId: any) => {
+function buildCards(problems: DeckProblem[], shuffleSeed: number) {
+  const cards: MemoryCard[] = [];
+  problems.forEach((problem, pairId) => {
     cards.push({ pairId, text: problem.promptText, matched: false });
     cards.push({ pairId, text: problem.answerDisplay, matched: false });
   });
@@ -98,7 +105,7 @@ function buildCards(problems: any, shuffleSeed: any) {
 
 function renderCards() {
   els.board.innerHTML = '';
-  state.cards.forEach((card: any, index: number) => {
+  state.cards.forEach((card, index) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'memory-card';

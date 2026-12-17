@@ -34,7 +34,7 @@ function cacheElements() {
   els.printBtn = document.getElementById('print-report-btn') as HTMLButtonElement;
 }
 
-function formatDate(date: any) {
+function formatDate(date: Date) {
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 

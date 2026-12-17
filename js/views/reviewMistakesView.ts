@@ -6,6 +6,8 @@
 // Quiz view and Worksheet answer-key lookup already do; or a grade-agnostic
 // skill/game's own stored promptText/answerDisplay/choices snapshot, shown as
 // a multiple-choice question the same way the skill drills already do.
+import type { Problem } from '../core/problemGenerator.ts';
+import type { Mistake } from '../core/mistakeReview.ts';
 import type { ProblemResult } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
@@ -53,15 +55,18 @@ interface ViewEls {
 }
 
 const els = {} as ViewEls;
+type RegistryProblem = Problem & { seed: number };
+type ActiveProblem = { mode: 'registry'; problem: RegistryProblem } | { mode: 'snapshot'; problem: Mistake };
+
 interface ReviewState {
-  mistakes: any[];
+  mistakes: Mistake[];
   currentIndex: number;
   results: ProblemResult[];
   startedAt: string;
   questionStartedAt: number;
-  placedMarker: any;
+  placedMarker: { x: number; y: number } | null;
   locked: boolean;
-  current: any;
+  current: ActiveProblem;
 }
 
 // Reset to null between sessions; every reader runs only while a session is active.
@@ -114,10 +119,10 @@ function loadSetup() {
 }
 
 /** Regenerates a registry-based mistake into its exact original problem, or falls back to the stored display snapshot. */
-function buildActiveProblem(mistake: any) {
+function buildActiveProblem(mistake: Mistake): ActiveProblem {
   const mod = getById(mistake.generatorId);
   if (mod) {
-    const problem = { ...mod.generate({ difficulty: mistake.difficulty, rng: createRng(mistake.seed) }), seed: mistake.seed };
+    const problem = { ...mod.generate({ difficulty: mistake.difficulty!, rng: createRng(mistake.seed) }), seed: mistake.seed };
     return { mode: 'registry', problem };
   }
   return { mode: 'snapshot', problem: mistake };
@@ -140,7 +145,7 @@ function startReview() {
     questionStartedAt: 0,
     placedMarker: null,
     locked: false,
-    current: null,
+    current: null!,
   };
 
   els.setupSection.hidden = true;
@@ -150,10 +155,10 @@ function startReview() {
 }
 
 function renderRegistryGrid(interactive: boolean) {
-  const { problem } = state.current;
+  const { problem } = state.current as Extract<ActiveProblem, { mode: 'registry' }>;
   renderVisual(els.gridContainer, {
     size: GRID_SIZE,
-    ...problem.visual,
+    ...problem.visual!,
     interactive,
     marker: state.placedMarker,
     onPlace: interactive
@@ -166,7 +171,7 @@ function renderRegistryGrid(interactive: boolean) {
   });
 }
 
-function renderRegistryQuestion(problem: any) {
+function renderRegistryQuestion(problem: RegistryProblem) {
   els.choices.hidden = true;
   els.shapeDisplay.hidden = true;
   els.answerForm.hidden = false;
@@ -201,7 +206,7 @@ function renderRegistryQuestion(problem: any) {
   if (!problem.visual || !problem.visual.interactive) els.answerInput.focus();
 }
 
-function renderSnapshotQuestion(problem: any) {
+function renderSnapshotQuestion(problem: Mistake) {
   els.answerForm.hidden = true;
   els.gridContainer.hidden = true;
   els.helpLink.hidden = true;
@@ -211,13 +216,13 @@ function renderSnapshotQuestion(problem: any) {
     els.shapeDisplay.hidden = false;
     renderShape(els.shapeDisplay, problem.shapeId, 180);
   } else {
-    els.promptText.textContent = problem.promptText;
+    els.promptText.textContent = problem.promptText ?? '';
     els.shapeDisplay.hidden = true;
   }
 
   els.choices.hidden = false;
   els.choices.innerHTML = '';
-  problem.choices.forEach((choice: string, index: number) => {
+  problem.choices!.forEach((choice: string, index: number) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'choice-btn';
@@ -251,7 +256,7 @@ function renderQuestion() {
   state.questionStartedAt = Date.now();
 }
 
-function recordResult(isCorrect: boolean, userAnswer: any) {
+function recordResult(isCorrect: boolean, userAnswer: unknown) {
   const mistake = state.mistakes[state.currentIndex];
   const timeMs = Date.now() - state.questionStartedAt;
   state.results.push({ generatorId: mistake.generatorId, difficulty: mistake.difficulty, seed: mistake.seed, correct: isCorrect, userAnswer, timeMs });
@@ -263,7 +268,7 @@ function recordResult(isCorrect: boolean, userAnswer: any) {
   }
 }
 
-function submitRegistryAnswer(event: any) {
+function submitRegistryAnswer(event: Event) {
   event.preventDefault();
   if (!state || state.current.mode !== 'registry') return;
   const { problem } = state.current;
@@ -285,7 +290,7 @@ function submitRegistryAnswer(event: any) {
   if (problem.visual && problem.visual.interactive) {
     renderVisual(els.gridContainer, {
       size: GRID_SIZE,
-      ...problem.visual,
+      ...problem.visual!,
       interactive: false,
       marker: state.placedMarker,
       points: isCorrect ? [] : [{ x: problem.meta.x, y: problem.meta.y, label: 'Correct' }],
@@ -302,10 +307,10 @@ function submitRegistryAnswer(event: any) {
 function selectSnapshotAnswer(index: number) {
   if (!state || state.locked || state.current.mode !== 'snapshot') return;
   const { problem } = state.current;
-  if (index < 0 || index >= problem.choices.length) return;
+  if (index < 0 || index >= problem.choices!.length) return;
   state.locked = true;
 
-  const chosen = problem.choices[index];
+  const chosen = problem.choices![index];
   const isCorrect = chosen === problem.answerDisplay;
   recordResult(isCorrect, chosen);
 
@@ -316,7 +321,7 @@ function selectSnapshotAnswer(index: number) {
     if (btn.dataset.index === String(index)) {
       chosenBtn = btn;
       btn.classList.add(isCorrect ? 'correct' : 'incorrect');
-    } else if (!isCorrect && problem.choices[Number(btn.dataset.index)] === problem.answerDisplay) {
+    } else if (!isCorrect && problem.choices![Number(btn.dataset.index)] === problem.answerDisplay) {
       btn.classList.add('reveal-correct');
     }
   }
@@ -340,7 +345,7 @@ function showResults() {
   els.activeSection.hidden = true;
   els.resultsSection.hidden = false;
 
-  const topics: string[] = Array.from<string>(new Set<string>(state.mistakes.flatMap((m: any) => m.topics)));
+  const topics: string[] = Array.from<string>(new Set<string>(state.mistakes.flatMap((m) => m.topics)));
   recordQuizAttempt(getActiveProfileId()!, {
     type: 'review',
     grade: null,

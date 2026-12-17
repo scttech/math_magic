@@ -118,7 +118,7 @@ function applyUrlPreselection() {
   if (topic) {
     const boxes = Array.from(els.topicList.querySelectorAll<HTMLInputElement>('input[name="topic"]'));
     if (boxes.some((box: HTMLInputElement) => box.value === topic)) {
-      for (const box of ((boxes) as any[]) as any[]) box.checked = box.value === topic;
+      for (const box of boxes) box.checked = box.value === topic;
       syncSelectAllCheckbox(els.selectAllTopics, els.topicList);
       updateStartEnabled();
     }
@@ -268,7 +268,7 @@ function submitAnswer() {
   if (pointLabels) {
     // Freeze the grid: on a correct answer, their own labeled placements already match;
     // on a wrong one, reveal where every point actually belonged instead.
-    const correctPoints = ((problem.visual!.answerVisual as any) && (problem.visual!.answerVisual as any).points) || [];
+    const correctPoints = (problem.visual!.answerVisual as { points?: unknown[] } | undefined)?.points || [];
     renderVisual(els.gridContainer, {
       size: QUIZ_GRID_SIZE,
       ...problem.visual!,
@@ -312,7 +312,7 @@ function showResults() {
     difficulty: state.difficulty,
     startedAt: state.startedAt,
     completedAt: new Date().toISOString(),
-    problems: state.results.map(({ generatorId, difficulty, seed, correct, userAnswer, timeMs }: any) => ({
+    problems: state.results.map(({ generatorId, difficulty, seed, correct, userAnswer, timeMs }) => ({
       generatorId,
       difficulty,
       seed,

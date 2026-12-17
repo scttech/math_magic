@@ -9,6 +9,7 @@
 // Monsters are placed only on solvePath()'s cells (excluding the start/goal
 // endpoints) — the maze's single unique route — so every monster is
 // guaranteed to actually be in the player's way, not just random set dressing.
+import type { SkillProblem } from '../app/skillRunner.ts';
 import type { Direction } from '../game/mazeGenerator.ts';
 import type { Rng } from '../core/rng.ts';
 import type { ProblemResult, ChoiceProblem } from '../core/types.ts';
@@ -48,10 +49,11 @@ interface GameTopic {
   key: string;
   label: string;
   generatorId: string;
-  args: any[];
+  args: (number[] | string[] | null)[];
+  // Each generator takes its own number-spec lists, so the rest parameters stay loose.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  generate: (rng: any, ...args: any[]) => any;
-  renderPrompt: any;
+  generate: (rng: Rng, ...args: any[]) => SkillProblem;
+  renderPrompt: (container: HTMLElement, p: SkillProblem) => void;
 }
 
 const TOPICS: GameTopic[] = [
@@ -109,7 +111,7 @@ const TOPICS: GameTopic[] = [
     generatorId: SHAPE_ID,
     args: [['2D', '3D']],
     generate: generateShapeIdentification,
-    renderPrompt: (container: HTMLElement, p: { shapeId: string }) => {
+    renderPrompt: (container: HTMLElement, p: SkillProblem) => {
       container.className = 'equation-display shape-display';
       renderShape(container, p.shapeId, 100);
     },

@@ -7,6 +7,7 @@
 // Prompts name a random landmark (js/app/treasureLandmarks.ts) instead of a
 // plain "X marks the spot", and a skippable two-slide intro (dialogue drawn
 // from js/core/treasureDialogueStore.ts) plays before setup.
+import type { Problem } from '../core/problemGenerator.ts';
 import type { ProblemResult } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
@@ -63,8 +64,8 @@ interface TreasureState {
   score: number;
   results: ProblemResult[];
   baseSeed: number;
-  currentProblem: any;
-  landmarkSequence: any;
+  currentProblem: Problem & { seed: number };
+  landmarkSequence: ReturnType<typeof createLandmarkSequence>;
   startedAt: string;
   currentLandmark: { icon: string; [field: string]: unknown };
 }
@@ -150,11 +151,11 @@ function startIntro() {
   tryPlayIntroMusic();
 }
 
-function renderGrid({ marker = null, revealIcon = null, interactive = false }: { marker?: any; revealIcon?: any; interactive?: boolean } = {}) {
+function renderGrid({ marker = null, revealIcon = null, interactive = false }: { marker?: { x: number; y: number } | null; revealIcon?: { x: number; y: number; icon: string } | null; interactive?: boolean } = {}) {
   renderTreasureMap(els.gridContainer, {
     size: GRID_SIZE,
-    range: state.currentProblem.visual.range,
-    quadrant1: state.currentProblem.visual.quadrant1,
+    range: state.currentProblem.visual!.range as number,
+    quadrant1: state.currentProblem.visual!.quadrant1 as boolean,
     interactive,
     marker,
     revealIcon,
@@ -213,7 +214,7 @@ function handlePlace(x: number, y: number) {
   const isCorrect = problem.checkAnswer(`(${x}, ${y})`);
   state.results.push({ generatorId: state.generatorId, difficulty: state.difficulty, seed: problem.seed, correct: isCorrect, userAnswer: `(${x}, ${y})`, timeMs: 0 });
 
-  const foundIcon = { x: problem.meta.x, y: problem.meta.y, icon: state.currentLandmark.icon };
+  const foundIcon = { x: problem.meta.x as number, y: problem.meta.y as number, icon: state.currentLandmark.icon };
 
   if (isCorrect) {
     state.score += 1;
@@ -252,7 +253,7 @@ function startGame() {
     score: 0,
     results: [],
     baseSeed,
-    currentProblem: null,
+    currentProblem: null!,
     // A separate rng stream from the per-round problem seeds above (same
     // "+1_000_000 offset" convention used for Math Blaster's/Maze's own
     // layout-jitter streams), so landmarks don't repeat until every one has

@@ -6,6 +6,8 @@
 // own progress history — same recordQuizAttempt() every other game uses —
 // which is what lets computeDuelStats()/computeBadges() track win/loss
 // records and duel-specific badges per profile.
+import type { Rng } from '../core/rng.ts';
+import type { SkillProblem } from '../app/skillRunner.ts';
 import type { ProblemResult, ChoiceProblem } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
@@ -47,10 +49,11 @@ interface GameTopic {
   key: string;
   label: string;
   generatorId: string;
-  args: any[];
+  args: (number[] | null)[];
+  // Each generator takes its own number-spec lists, so the rest parameters stay loose.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  generate: (rng: any, ...args: any[]) => any;
-  renderPrompt: any;
+  generate: (rng: Rng, ...args: any[]) => SkillProblem;
+  renderPrompt: (p: SkillProblem) => string;
 }
 
 const TOPICS: GameTopic[] = [
@@ -242,7 +245,7 @@ function startRound() {
   state.locked = [false, false];
 
   const rng = createRng(state.baseSeed + state.roundIndex);
-  state.currentProblem = state.topic.generate(rng, ...state.topic.args);
+  state.currentProblem = { ...state.topic.generate(rng, ...state.topic.args), seed: state.baseSeed + state.roundIndex } as ChoiceProblem;
 
   els.roundBanner.hidden = true;
   els.roundText.textContent = `Round ${state.roundIndex + 1} of ${state.totalRounds}`;
@@ -359,7 +362,7 @@ function handleKeydown(event: KeyboardEvent) {
   if (btn) btn.click();
 }
 
-function outcomeFor(winner: any, playerKey: any) {
+function outcomeFor(winner: string, playerKey: string) {
   if (winner === 'tie') return 'tie';
   return winner === playerKey ? 'win' : 'loss';
 }

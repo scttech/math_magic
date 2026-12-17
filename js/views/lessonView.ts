@@ -1,4 +1,5 @@
-import type { Lesson } from '../core/discreteLessons.ts';
+import type { Lesson, LessonBlock, LessonSimulation } from '../core/discreteLessons.ts';
+import type { Problem } from '../core/problemGenerator.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { getLessonById } from '../core/lessons.ts';
@@ -42,9 +43,9 @@ function cacheElements() {
 // A body entry is normally one paragraph. If it has several lines, the lines
 // that start with "- " become a bullet list, and any other lines are
 // paragraphs: "Lead-in:\n- first\n- second" is a lead-in plus two bullets.
-function renderBodyEntry(entry: any) {
-  const parts = [];
-  let items: any = [];
+function renderBodyEntry(entry: string) {
+  const parts: string[] = [];
+  let items: string[] = [];
   const flush = () => {
     if (items.length) {
       const lis = items.map((item: string) => '<li>' + linkifyGlossaryTerms(item) + '</li>').join('');
@@ -63,14 +64,14 @@ function renderBodyEntry(entry: any) {
   return parts.join('');
 }
 
-function renderTextBlock(block: any) {
+function renderTextBlock(block: Extract<LessonBlock, { type: 'text' }>) {
   const section = document.createElement('section');
   section.className = 'lesson-block lesson-text';
   section.innerHTML = `<h2>${escapeHtml(block.heading)}</h2>${block.body.map(renderBodyEntry).join('')}`;
   return section;
 }
 
-function renderExampleBlock(block: any) {
+function renderExampleBlock(block: Extract<LessonBlock, { type: 'example' }>) {
   const section = document.createElement('section');
   section.className = 'lesson-block lesson-example';
   section.innerHTML = `
@@ -81,7 +82,7 @@ function renderExampleBlock(block: any) {
   return section;
 }
 
-function renderCheckpointBlock(lesson: Lesson, block: any, blockIndex: number, onCorrect: any) {
+function renderCheckpointBlock(lesson: Lesson, block: Extract<LessonBlock, { type: 'checkpoint' }>, blockIndex: number, onCorrect: () => void) {
   const section = document.createElement('section');
   section.className = 'lesson-block lesson-checkpoint card';
   section.innerHTML = `
@@ -112,13 +113,13 @@ function renderCheckpointBlock(lesson: Lesson, block: any, blockIndex: number, o
   const explanationEl = section.querySelector<HTMLElement>('.checkpoint-explanation')!;
   const retryBtn = section.querySelector<HTMLButtonElement>('.checkpoint-retry-btn')!;
 
-  let currentProblem: any = null;
-  let placedMarker: any = null;
+  let currentProblem!: Problem;
+  let placedMarker: { x: number; y: number } | null = null;
 
   function renderInteractiveGrid() {
     renderVisual(gridContainer, {
       size: CHECKPOINT_GRID_SIZE,
-      ...currentProblem.visual,
+      ...currentProblem.visual!,
       interactive: true,
       marker: placedMarker,
       onPlace: (x: number, y: number) => {
@@ -177,7 +178,7 @@ function renderCheckpointBlock(lesson: Lesson, block: any, blockIndex: number, o
     if (isInteractive) {
       renderVisual(gridContainer, {
         size: CHECKPOINT_GRID_SIZE,
-        ...currentProblem.visual,
+        ...currentProblem.visual!,
         interactive: false,
         marker: placedMarker,
         points: isCorrect ? [] : [{ x: currentProblem.meta.x, y: currentProblem.meta.y, label: 'Correct' }],
@@ -215,7 +216,7 @@ function renderCheckpointBlock(lesson: Lesson, block: any, blockIndex: number, o
   return section;
 }
 
-function renderSimulationBlock(simulation: any) {
+function renderSimulationBlock(simulation: LessonSimulation) {
   const section = document.createElement('section');
   section.className = 'lesson-block lesson-simulation card screen-only';
   section.innerHTML = `<h2>Try It: ${escapeHtml(simulation.heading)}</h2><p>${escapeHtml(simulation.caption)}</p><div class="gs-mount"></div>`;

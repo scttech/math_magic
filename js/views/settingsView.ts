@@ -282,7 +282,7 @@ function handlePreview() {
 
   const rng = createRng(randomSeed());
   const wordLists = getWordLists();
-  const { promptText, answerDisplay } = renderTemplate({ text: text.trim(), pattern, rng, difficulty: 'medium', wordLists } as any);
+  const { promptText, answerDisplay } = renderTemplate({ text: text.trim(), pattern: pattern!, rng, difficulty: 'medium', wordLists });
   els.previewBox.hidden = false;
   els.previewBox.innerHTML = `<p><strong>Preview:</strong> ${escapeHtml(promptText)}</p><p class="progress-text">Answer: ${escapeHtml(answerDisplay)}</p>`;
 }
@@ -296,8 +296,8 @@ function handleSave() {
     els.previewBox.hidden = true;
     hideTemplateError();
     renderTemplateList();
-  } catch (err: any) {
-    showTemplateError(err.message);
+  } catch (err) {
+    showTemplateError(err instanceof Error ? err.message : String(err));
   }
 }
 

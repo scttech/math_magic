@@ -1,4 +1,3 @@
-import type { Problem } from './problemGenerator.ts';
 // Shapes of the data the site stores and passes around. Quiz and game attempts are stored as JSON in localStorage, so
 // extra fields (a Duel's opponent name, for example) are allowed on the records that vary.
 
@@ -85,9 +84,14 @@ export interface LessonProgress {
 }
 
 /** A generated problem as the multiple-choice views use it: choices and seed are always present. */
-export interface ChoiceProblem extends Problem {
+export interface ChoiceProblem {
+  promptText: string;
+  answerDisplay: string;
   choices: string[];
   seed: number;
   generatorId?: string;
   shapeId?: string;
 }
+
+/** How far a student is through a lesson or a topic. */
+export type LessonStatus = 'not-started' | 'in-progress' | 'completed';

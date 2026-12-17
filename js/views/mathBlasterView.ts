@@ -9,6 +9,8 @@
 // topics, or the existing SVG shape renderer for shapeIdentification ("Shape
 // Catch": name the falling asteroid that matches the shape shown, reusing
 // shapeIdentification's own choices array of names).
+import type { Rng } from '../core/rng.ts';
+import type { SkillProblem } from '../app/skillRunner.ts';
 import type { ProblemResult } from '../core/types.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
@@ -41,10 +43,11 @@ interface GameTopic {
   key: string;
   label: string;
   generatorId: string;
-  args: any[];
+  args: (number[] | string[] | null)[];
+  // Each generator takes its own number-spec lists, so the rest parameters stay loose.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  generate: (rng: any, ...args: any[]) => any;
-  renderPrompt: any;
+  generate: (rng: Rng, ...args: any[]) => SkillProblem;
+  renderPrompt: (container: HTMLElement, p: SkillProblem) => void;
 }
 
 const TOPICS: GameTopic[] = [
@@ -102,7 +105,7 @@ const TOPICS: GameTopic[] = [
     generatorId: SHAPE_ID,
     args: [['2D', '3D']],
     generate: generateShapeIdentification,
-    renderPrompt: (container: HTMLElement, p: { shapeId: string }) => {
+    renderPrompt: (container: HTMLElement, p: SkillProblem) => {
       container.className = 'equation-display shape-display';
       renderShape(container, p.shapeId, 140);
     },
@@ -131,8 +134,7 @@ interface ViewEls {
 }
 
 const els = {} as ViewEls;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let game: any = null;
+let game: ReturnType<typeof createBlasterGame> | null = null;
 
 function cacheElements() {
   els.setupSection = document.getElementById('blaster-setup') as HTMLElement;
@@ -157,7 +159,7 @@ function populateTopicSelect() {
   els.topicSelect.innerHTML = TOPICS.map((t) => `<option value="${t.key}">${t.label}</option>`).join('');
 }
 
-function showResults(score: any, results: any) {
+function showResults(score: number, results: ProblemResult[]) {
   els.activeSection.hidden = true;
   els.resultsSection.hidden = false;
 
@@ -178,7 +180,7 @@ function launchGame() {
   const baseSeed = randomSeed();
   const layoutRng = createRng(baseSeed + 1_000_000); // separate stream from problem seeds, used only for visual jitter
   const startedAt = new Date().toISOString();
-  const results: any[] = [];
+  const results: ProblemResult[] = [];
   let roundIndex = 0;
 
   function getNextProblem() {

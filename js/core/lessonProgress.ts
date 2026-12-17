@@ -3,6 +3,7 @@
 // A lesson is "completed" once every checkpoint it contains has been gotten
 // right — checkpoints stay ungated/retry-able, so this is purely a status
 // signal for the roadmap, never a lock on moving ahead.
+import type { LessonStatus } from './types.ts';
 import type { Lesson } from './discreteLessons.ts';
 import { getProgress, setProgress } from './progressStore.ts';
 
@@ -25,8 +26,7 @@ export function recordCheckpointCorrect(profileId: string, lessonId: string, blo
   return doc.lessons[lessonId];
 }
 
-/** @returns {'not-started'|'in-progress'|'completed'} */
-export function getLessonStatus(profileId: string, lesson: Lesson) {
+export function getLessonStatus(profileId: string, lesson: Lesson): LessonStatus {
   const totalCheckpoints = checkpointBlockIndices(lesson).length;
   if (totalCheckpoints === 0) return 'not-started';
   const doc = getProgress(profileId);
@@ -37,7 +37,7 @@ export function getLessonStatus(profileId: string, lesson: Lesson) {
 }
 
 /** A topic's status rolls up from its lessons: completed only once every lesson is, not-started only if none have begun. */
-export function getTopicStatus(profileId: string, lessonsInTopic: Lesson[]) {
+export function getTopicStatus(profileId: string, lessonsInTopic: Lesson[]): LessonStatus {
   if (lessonsInTopic.length === 0) return 'not-started';
   const statuses = lessonsInTopic.map((lesson: Lesson) => getLessonStatus(profileId, lesson));
   if (statuses.every((s) => s === 'completed')) return 'completed';

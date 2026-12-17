@@ -38,7 +38,7 @@ function renderTopicRoadmap() {
     status: getTopicStatus(profileId!, getLessonsForTopic(grade, topic)),
     href: `learn-topic.html?grade=${encodeURIComponent(grade)}&topic=${encodeURIComponent(topic)}`,
   }));
-  renderRoadmap(els.container, nodes as any);
+  renderRoadmap(els.container, nodes);
 }
 
 export function init() {

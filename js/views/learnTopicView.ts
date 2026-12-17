@@ -34,5 +34,5 @@ export function init() {
     status: getLessonStatus(profileId!, lesson),
     href: `lesson.html?id=${encodeURIComponent(lesson.id)}`,
   }));
-  renderRoadmap(document.getElementById('lesson-roadmap-container') as HTMLElement, nodes as any);
+  renderRoadmap(document.getElementById('lesson-roadmap-container') as HTMLElement, nodes);
 }

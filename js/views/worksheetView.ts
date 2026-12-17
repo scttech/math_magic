@@ -1,4 +1,5 @@
 import '../app/init.ts';
+import type { Problem, Visual } from '../core/problemGenerator.ts';
 import { renderNav } from '../app/nav.ts';
 import { topicLabel, gradeLabel } from '../app/topicLabels.ts';
 import { populateGradeSelect, populateTopicCheckboxes, getSelectedTopics, syncSelectAllCheckbox, wireSelectAllToggle } from '../app/topicPicker.ts';
@@ -43,7 +44,7 @@ interface ViewEls {
 }
 
 const els = {} as ViewEls;
-let currentSeed: any = null;
+let currentSeed: number | null = null;
 
 function cacheElements() {
   els.setupSection = document.getElementById('worksheet-setup') as HTMLElement;
@@ -88,7 +89,7 @@ function updateGenerateEnabled() {
   els.generateBtn.disabled = getSelectedTopics(els.topicList).length === 0;
 }
 
-function difficultyLabel(difficulty: any) {
+function difficultyLabel(difficulty: string) {
   return difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
 }
 
@@ -112,32 +113,32 @@ function renderWorksheet({ grade, topics, difficulty, problems }: any) {
   els.answerKeyTitle.textContent = `Answer Key — Worksheet #${currentSeed}`;
 
   els.worksheetProblems.innerHTML = problems
-    .map((p: any, i: any) => {
+    .map((p: Problem, i: number) => {
       const gridHtml = p.visual ? `<div class="coordinate-plane-grid" id="worksheet-grid-${i}"></div>` : '';
       return `<li><span class="problem-text">${linkifyGlossaryTerms(p.promptText)}</span>${gridHtml}<span class="answer-blank"></span></li>`;
     })
     .join('');
 
   els.worksheetAnswers.innerHTML = problems
-    .map((p: any, i: any) => {
+    .map((p: Problem, i: number) => {
       const answerGridHtml = p.visual && p.visual.answerVisual ? `<div class="coordinate-plane-grid" id="worksheet-answer-grid-${i}"></div>` : '';
       return `<li>${p.answerDisplay}${answerGridHtml}</li>`;
     })
     .join('');
 
-  problems.forEach((p: any, i: any) => {
+  problems.forEach((p: Problem, i: number) => {
     if (!p.visual) return;
     // Interactive problems (e.g. plotting a point) print as a blank grid to fill in by hand; every other
     // visual problem shows the same populated grid on paper as it does on screen, since it's read-only there too.
     const problemVisual = p.visual.interactive ? { type: p.visual.type, range: p.visual.range, quadrant1: p.visual.quadrant1 } : p.visual;
-    renderVisual(document.getElementById(`worksheet-grid-${i}`) as any, problemVisual);
+    renderVisual(document.getElementById(`worksheet-grid-${i}`) as HTMLElement, problemVisual);
     if (p.visual.answerVisual) {
-      renderVisual(document.getElementById(`worksheet-answer-grid-${i}`) as any, p.visual.answerVisual);
+      renderVisual(document.getElementById(`worksheet-answer-grid-${i}`) as HTMLElement, p.visual.answerVisual as Visual);
     }
   });
 }
 
-function showOutput({ answerKeyVisible }: any) {
+function showOutput({ answerKeyVisible }: { answerKeyVisible: boolean }) {
   els.setupSection.hidden = true;
   els.lookupSection.hidden = true;
   els.outputSection.hidden = false;
@@ -158,14 +159,14 @@ function editSettings() {
 // --- Looking up a past worksheet's answer key --------------------------------
 
 /** Parses a worksheet-number input into the non-negative integer seed it represents, or null if invalid. */
-function parseSeedInput(raw: any) {
+function parseSeedInput(raw: string | null | undefined) {
   const trimmed = (raw || '').trim().replace(/^#/, '');
   if (!/^\d+$/.test(trimmed)) return null;
   const seed = Number(trimmed);
   return Number.isSafeInteger(seed) ? seed : null;
 }
 
-function showLookupStatus(message: any, kind: any) {
+function showLookupStatus(message: string, kind: string) {
   els.lookupStatus.hidden = false;
   els.lookupStatus.className = `feedback ${kind}`;
   els.lookupStatus.textContent = message;

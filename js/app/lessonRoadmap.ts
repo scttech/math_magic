@@ -6,13 +6,15 @@
 // The winding line itself is a plain SVG (no library, same approach as the
 // chart/shape renderers); the nodes are real HTML elements layered on top so
 // they stay properly clickable, accessible, and able to wrap a title across lines.
+import type { LessonStatus } from '../core/types.ts';
+
 const NODE_SPACING = 180;
 const TOP_PADDING = 70;
 const BOTTOM_PADDING = 70;
 const LEFT_X = 25; // percent
 const RIGHT_X = 75; // percent
 
-export type RoadmapStatus = 'not-started' | 'in-progress' | 'completed';
+export type RoadmapStatus = LessonStatus;
 export interface RoadmapNode { title: string; status: RoadmapStatus; href: string }
 
 const STATUS_LABEL: Record<RoadmapStatus, string> = { 'not-started': 'Not started', 'in-progress': 'In progress', completed: 'Completed' };

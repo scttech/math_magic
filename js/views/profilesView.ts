@@ -93,7 +93,7 @@ function handleProfileListClick(event: Event) {
   const id = target.dataset.id;
 
   if (target.classList.contains('avatar-option')) {
-    const picker = target.closest('.avatar-picker') as any;
+    const picker = target.closest<HTMLElement>('.avatar-picker');
     const profileId = picker?.dataset.id;
     if (!profileId) return;
     setProfileAvatar(profileId, target.dataset.icon!);
@@ -168,8 +168,8 @@ async function handleImportChange() {
       'correct'
     );
     renderProfiles();
-  } catch (err: any) {
-    showImportStatus(`Import failed: ${err.message}`, 'incorrect');
+  } catch (err) {
+    showImportStatus(`Import failed: ${err instanceof Error ? err.message : String(err)}`, 'incorrect');
   }
   els.importInput.value = '';
 }

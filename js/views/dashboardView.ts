@@ -1,4 +1,5 @@
 import type { ProgressDoc } from '../core/types.ts';
+import type { TopicAccuracy } from '../charts/accuracyByTopicChart.ts';
 import '../app/init.ts';
 import { renderNav } from '../app/nav.ts';
 import { topicLabel } from '../app/topicLabels.ts';
@@ -39,7 +40,7 @@ interface ViewEls {
 
 const els = {} as ViewEls;
 let currentProgress: ProgressDoc = null as unknown as ProgressDoc;
-let currentByTopic: any = [];
+let currentByTopic: TopicAccuracy[] = [];
 
 function cacheElements() {
   els.emptyState = document.getElementById('dashboard-empty') as HTMLElement;
@@ -94,7 +95,7 @@ function renderStatTiles(progress: ProgressDoc) {
 }
 
 function populateTrendTopicFilter() {
-  const options = ['<option value="">All Topics</option>', ...currentByTopic.map((d: any) => `<option value="${d.topic}">${topicLabel(d.topic)}</option>`)];
+  const options = ['<option value="">All Topics</option>', ...currentByTopic.map((d) => `<option value="${d.topic}">${topicLabel(d.topic)}</option>`)];
   els.trendTopicSelect.innerHTML = options.join('');
 }
 
