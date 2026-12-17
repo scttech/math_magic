@@ -2,7 +2,7 @@
 // architecture as the fact-fluency skills, but the answer is a fraction
 // string rather than a number, so distractors are built by hand here instead
 // of through numericChoices.js (which assumes integer answers).
-import { randomInt, randomChoice, shuffle } from '../core/rng.js';
+import { randomInt, randomChoice, shuffle } from '../core/rng.ts';
 
 export const GENERATOR_ID = 'skills.fractionSimplification';
 export const MIN_DENOMINATOR = 4;

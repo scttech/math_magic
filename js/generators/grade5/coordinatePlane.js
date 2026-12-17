@@ -2,8 +2,8 @@
 // 6, which covers all four). Reuses js/charts/coordinatePlane.js with its
 // `quadrant1` flag. Deliberately shares the "coordinatePlane" topic key with
 // the grade-6 module — same concept, same display label, scoped per grade.
-import { randomInt } from '../../core/rng.js';
-import { numericCheckAnswer } from '../../core/problemGenerator.js';
+import { randomInt } from '../../core/rng.ts';
+import { numericCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '5';
 const TOPIC = 'coordinatePlane';

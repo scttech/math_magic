@@ -3,7 +3,7 @@
 // Builds from a divisor and a quotient (both without remainder), the same way
 // multiplication facts build from two factors — so a divisor spec of "1-12"
 // and a quotient spec of "1-12" drills the inverse of the 1-12 times tables.
-import { randomChoice } from '../core/rng.js';
+import { randomChoice } from '../core/rng.ts';
 import { buildChoiceSet } from './numericChoices.js';
 
 export const GENERATOR_ID = 'skills.divisionFacts';

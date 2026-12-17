@@ -1,4 +1,4 @@
-import { createRng } from '../../js/core/rng.js';
+import { createRng } from '../../js/core/rng.ts';
 import { parseFactorSpec, generateProblem, MIN_FACTOR, MAX_FACTOR } from '../../js/skills/multiplicationTables.js';
 
 QUnit.module('skills/multiplicationTables', () => {

@@ -1,9 +1,9 @@
 import '../../js/generators/grade5/index.js';
 import '../../js/generators/grade6/index.js';
-import { createRng } from '../../js/core/rng.js';
-import { getById } from '../../js/core/registry.js';
+import { createRng } from '../../js/core/rng.ts';
+import { getById } from '../../js/core/registry.ts';
 import { LESSONS, listLessons, getLessonById, listGradesWithLessons, listTopicsForGrade, getLessonsForTopic } from '../../js/core/lessons.js';
-import { addFractions, mulFractions, divFractions, reduceFraction, formatFraction, formatMixedNumber, roundTo, gcd } from '../../js/core/problemGenerator.js';
+import { addFractions, mulFractions, divFractions, reduceFraction, formatFraction, formatMixedNumber, roundTo, gcd } from '../../js/core/problemGenerator.ts';
 
 function lcm(a, b) {
   return (a * b) / gcd(a, b);

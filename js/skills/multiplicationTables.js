@@ -1,10 +1,10 @@
 // Grade-agnostic multiplication-table drill. Deliberately outside the
-// grade/topic registry (registry.js): it doesn't fit the free-text quiz
+// grade/topic registry (registry.ts): it doesn't fit the free-text quiz
 // contract (multiple choice, not typed answers) and isn't scoped to one
 // grade, so it gets its own small module. Progress is still recorded under
 // GENERATOR_ID, which scoring.js's topicOf() resolves via its unregistered-id
 // fallback (last dot-segment) so it shows up on the dashboard like any topic.
-import { randomChoice, randomInt, shuffle } from '../core/rng.js';
+import { randomChoice, randomInt, shuffle } from '../core/rng.ts';
 
 export const GENERATOR_ID = 'skills.multiplicationTables';
 export const MIN_FACTOR = 0;

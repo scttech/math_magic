@@ -5,7 +5,7 @@
 // mean copying ~150 lines of event wiring again. Only setup validation,
 // problem generation, and how a question is displayed differ between skills.
 import { renderNav } from './nav.js';
-import { createRng, randomSeed } from '../core/rng.js';
+import { createRng, randomSeed } from '../core/rng.ts';
 import { getActiveProfileId } from '../core/profileStore.js';
 import { recordQuizAttempt } from '../core/progressStore.js';
 import { playCorrectSound, playIncorrectSound, animateFeedback } from './feedbackFx.js';

@@ -1,7 +1,7 @@
 // Pure aggregation functions over a profile's progress document
 // ({attempts, worksheets}). No DOM, no storage — data in, data out — so
 // they're easy to unit test and reusable anywhere progress needs summarizing.
-import { getById } from './registry.js';
+import { getById } from './registry.ts';
 
 // Falls back to the generatorId's last dot-segment for ids outside the
 // grade/topic registry (e.g. "skills.multiplicationTables" -> "multiplicationTables"),

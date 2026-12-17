@@ -1,4 +1,4 @@
-import { createRng } from '../../js/core/rng.js';
+import { createRng } from '../../js/core/rng.ts';
 import { LANDMARKS, createLandmarkSequence } from '../../js/app/treasureLandmarks.js';
 
 QUnit.module('app/treasureLandmarks', () => {

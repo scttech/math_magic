@@ -2,7 +2,7 @@
 // shapeRenderer.js) and the student picks its name from 4 choices. Same
 // architecture as multiplicationTables.js — lives outside the grade/topic
 // registry since it's multiple-choice, not the free-text quiz contract.
-import { randomChoice, shuffle } from '../core/rng.js';
+import { randomChoice, shuffle } from '../core/rng.ts';
 import { SHAPE_IDS } from './shapeRenderer.js';
 
 export const GENERATOR_ID = 'skills.shapeIdentification';

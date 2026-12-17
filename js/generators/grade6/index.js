@@ -1,6 +1,6 @@
 // Registers all grade-6 generator modules with the central registry.
 // Adding a new topic later means: write the module, import it here, spread it in.
-import { register } from '../../core/registry.js';
+import { register } from '../../core/registry.ts';
 import { generators as fractionsDecimalsGenerators } from './fractionsDecimals.js';
 import { generators as ratiosProportionsGenerators } from './ratiosProportions.js';
 import { generators as negativeNumbersGenerators } from './negativeNumbers.js';

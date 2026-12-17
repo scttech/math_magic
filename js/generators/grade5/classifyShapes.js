@@ -1,7 +1,7 @@
 // 5.G.B: classifying 2D figures based on their properties, understanding that
 // attributes of a category also belong to its subcategories (e.g. every
 // square is a rectangle, but not every rectangle is a square).
-import { randomChoice } from '../../core/rng.js';
+import { randomChoice } from '../../core/rng.ts';
 
 const GRADE = '5';
 const TOPIC = 'classifyShapes';

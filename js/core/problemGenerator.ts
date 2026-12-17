@@ -1,29 +1,73 @@
 // Shared contract and math helpers for problem-generator modules.
 //
-// A ProblemGeneratorModule looks like:
-//   {
-//     id: "grade6.fractionsDecimals.divideFractions",
-//     grade: "6",
-//     topic: "fractionsDecimals",
-//     label: "Dividing Fractions",
-//     difficulties: ["easy", "medium", "hard"],
-//     generate({ difficulty, rng }) -> Problem
-//   }
-//
-// A Problem looks like:
-//   {
-//     promptText: string,
-//     answer: number|string|object,      // canonical value used by checkAnswer
-//     answerDisplay: string,              // human-readable, for feedback/answer keys
-//     choices?: string[],                 // optional, pre-shuffled, for multiple choice
-//     checkAnswer(userInput) -> boolean,
-//     meta: { generatorId, difficulty, seed }
-//   }
-//
-// Generators must source all randomness from the rng() passed in GenParams —
-// never Math.random() — so output is reproducible from a seed.
+// Generators must source all randomness from the rng() passed in GenerateParams,
+// never Math.random(), so output is reproducible from a seed.
 
-export function gcd(a, b) {
+import type { Rng } from './rng.ts';
+
+export interface Fraction {
+  num: number;
+  den: number;
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface LabeledPoint extends Point {
+  label: string;
+}
+
+/** Checks what a student entered. The input is untrusted, so it starts as unknown. */
+export type CheckAnswer = (userInput: unknown) => boolean;
+
+/** An optional picture for a problem. renderVisual.js picks the renderer from `type`. */
+export interface Visual {
+  type: string;
+  [option: string]: unknown;
+}
+
+export interface ProblemMeta {
+  generatorId: string;
+  difficulty: string;
+  seed?: number;
+  /** Generator-specific values, read back by explain(). */
+  [detail: string]: unknown;
+}
+
+export interface Problem {
+  promptText: string;
+  /** Canonical value used by checkAnswer. */
+  answer: unknown;
+  /** Human-readable form, for feedback and answer keys. */
+  answerDisplay: string;
+  /** Pre-shuffled, for multiple choice. */
+  choices?: string[];
+  visual?: Visual;
+  checkAnswer: CheckAnswer;
+  meta: ProblemMeta;
+}
+
+export interface GenerateParams {
+  difficulty: string;
+  rng: Rng;
+  /** Used by word problems to avoid repeating words. */
+  wordCycle?: unknown;
+}
+
+export interface ProblemGeneratorModule {
+  id: string;
+  grade: string;
+  topic: string;
+  label: string;
+  difficulties: string[];
+  generate(params: GenerateParams): Problem;
+  /** Drives the Help page. Its shape is described in helpRegistry.js. */
+  explain?(meta: ProblemMeta): unknown;
+}
+
+export function gcd(a: number, b: number): number {
   a = Math.abs(a);
   b = Math.abs(b);
   while (b) {
@@ -33,7 +77,7 @@ export function gcd(a, b) {
 }
 
 /** Reduce a fraction to lowest terms, keeping the sign on the numerator. */
-export function reduceFraction(num, den) {
+export function reduceFraction(num: number, den: number): Fraction {
   if (den === 0) throw new Error('reduceFraction: denominator is zero');
   if (den < 0) {
     num = -num;
@@ -43,13 +87,13 @@ export function reduceFraction(num, den) {
   return { num: num / divisor, den: den / divisor };
 }
 
-export function formatFraction({ num, den }) {
+export function formatFraction({ num, den }: Fraction): string {
   if (den === 1) return `${num}`;
   return `${num}/${den}`;
 }
 
 /** Format an (improper) fraction as a mixed number string, e.g. {num:7,den:4} -> "1 3/4". */
-export function formatMixedNumber({ num, den }) {
+export function formatMixedNumber({ num, den }: Fraction): string {
   const reduced = reduceFraction(num, den);
   if (reduced.den === 1) return `${reduced.num}`;
   const sign = reduced.num < 0 ? -1 : 1;
@@ -61,31 +105,31 @@ export function formatMixedNumber({ num, den }) {
   return `${sign < 0 ? '-' : ''}${whole} ${remainder}/${reduced.den}`;
 }
 
-export function addFractions(a, b) {
+export function addFractions(a: Fraction, b: Fraction): Fraction {
   return reduceFraction(a.num * b.den + b.num * a.den, a.den * b.den);
 }
 
-export function subFractions(a, b) {
+export function subFractions(a: Fraction, b: Fraction): Fraction {
   return reduceFraction(a.num * b.den - b.num * a.den, a.den * b.den);
 }
 
-export function mulFractions(a, b) {
+export function mulFractions(a: Fraction, b: Fraction): Fraction {
   return reduceFraction(a.num * b.num, a.den * b.den);
 }
 
-export function divFractions(a, b) {
+export function divFractions(a: Fraction, b: Fraction): Fraction {
   if (b.num === 0) throw new Error('divFractions: division by zero');
   return reduceFraction(a.num * b.den, a.den * b.num);
 }
 
-export function fractionsEqual(a, b) {
+export function fractionsEqual(a: Fraction, b: Fraction): boolean {
   const ra = reduceFraction(a.num, a.den);
   const rb = reduceFraction(b.num, b.den);
   return ra.num === rb.num && ra.den === rb.den;
 }
 
 /** Round a number to a fixed number of decimal places and return it as a number. */
-export function roundTo(value, decimals) {
+export function roundTo(value: number, decimals: number): number {
   const factor = 10 ** decimals;
   return Math.round(value * factor) / factor;
 }
@@ -94,9 +138,9 @@ export function roundTo(value, decimals) {
  * Build a checkAnswer function that compares numeric answers within a small
  * floating-point tolerance (for decimal problems where exact equality is fragile).
  */
-export function numericCheckAnswer(correctAnswer, tolerance = 1e-9) {
+export function numericCheckAnswer(correctAnswer: number, tolerance = 1e-9): CheckAnswer {
   return (userInput) => {
-    const parsed = typeof userInput === 'number' ? userInput : parseFloat(userInput);
+    const parsed = typeof userInput === 'number' ? userInput : parseFloat(String(userInput));
     if (Number.isNaN(parsed)) return false;
     return Math.abs(parsed - correctAnswer) <= tolerance;
   };
@@ -110,12 +154,12 @@ export function numericCheckAnswer(correctAnswer, tolerance = 1e-9) {
  * student clicked, and checkAnswer (via labeledPointsCheckAnswer) builds it
  * from the correct points, so they only need to compare for equality.
  */
-export function formatLabeledPoints(labeledPoints) {
+export function formatLabeledPoints(labeledPoints: readonly LabeledPoint[]): string {
   return labeledPoints.map((p) => `${p.label}:(${p.x},${p.y})`).join('|');
 }
 
 /** Build a checkAnswer function for a formatLabeledPoints() string, comparing against the correct labeled points. */
-export function labeledPointsCheckAnswer(correctPoints) {
+export function labeledPointsCheckAnswer(correctPoints: readonly LabeledPoint[]): CheckAnswer {
   const expected = formatLabeledPoints(correctPoints);
   return (userInput) => userInput === expected;
 }
@@ -124,9 +168,9 @@ export function labeledPointsCheckAnswer(correctPoints) {
  * Build a checkAnswer function for fraction answers. Accepts "3/8", "-3/8",
  * whole numbers, or a {num, den} object, and compares in reduced form.
  */
-export function fractionCheckAnswer(correctFraction) {
+export function fractionCheckAnswer(correctFraction: Fraction): CheckAnswer {
   return (userInput) => {
-    let candidate = userInput;
+    let candidate = userInput as Partial<Fraction> | null | undefined;
     if (typeof userInput === 'string') {
       const trimmed = userInput.trim();
       const mixedMatch = /^(-?)(\d+)\s+(\d+)\/(\d+)$/.exec(trimmed);
@@ -148,6 +192,6 @@ export function fractionCheckAnswer(correctFraction) {
     if (!candidate || typeof candidate.num !== 'number' || typeof candidate.den !== 'number') {
       return false;
     }
-    return fractionsEqual(candidate, correctFraction);
+    return fractionsEqual({ num: candidate.num, den: candidate.den }, correctFraction);
   };
 }

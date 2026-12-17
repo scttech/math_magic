@@ -8,7 +8,7 @@
 // records and duel-specific badges per profile.
 import '../app/init.js';
 import { renderNav } from '../app/nav.js';
-import { createRng, randomSeed } from '../core/rng.js';
+import { createRng, randomSeed } from '../core/rng.ts';
 import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.js';
 import { pickGoodCelebration, showCelebration } from '../app/celebrations.js';
 import { determineWinner } from '../app/duelScoring.js';

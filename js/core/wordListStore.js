@@ -2,7 +2,7 @@
 // Shared across every profile in the browser (like site content, not
 // per-student progress) under one localStorage key, seeded from defaults on
 // first read.
-import { randomInt } from './rng.js';
+import { randomInt } from './rng.ts';
 
 const WORD_LISTS_KEY = 'mathmagic.wordLists';
 

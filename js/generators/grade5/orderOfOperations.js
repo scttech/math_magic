@@ -1,7 +1,7 @@
 // 5.OA: evaluating and writing numerical expressions with grouping symbols,
 // and analyzing patterns from given rules.
-import { randomInt, randomChoice } from '../../core/rng.js';
-import { numericCheckAnswer } from '../../core/problemGenerator.js';
+import { randomInt, randomChoice } from '../../core/rng.ts';
+import { numericCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '5';
 const TOPIC = 'orderOfOperations';

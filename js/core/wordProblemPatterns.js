@@ -5,7 +5,7 @@
 // via Settings) can reuse the same pattern with different <person>/<food>/
 // <object> flavor. See wordProblemTemplateEngine.js for how templates + a
 // pattern turn into a concrete problem.
-import { addFractions, subFractions, divFractions, reduceFraction, fractionsEqual, formatMixedNumber, fractionCheckAnswer, roundTo, numericCheckAnswer } from './problemGenerator.js';
+import { addFractions, subFractions, divFractions, reduceFraction, fractionsEqual, formatMixedNumber, fractionCheckAnswer, roundTo, numericCheckAnswer } from './problemGenerator.ts';
 import { generateMixedNumber } from './wordProblemTemplateEngine.js';
 
 function fractionLessThan(a, b) {

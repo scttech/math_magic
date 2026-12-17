@@ -1,6 +1,6 @@
 // Grade-agnostic subtraction-fact drill — same architecture as
 // multiplicationTables.js (multiple choice, outside the grade/topic registry).
-import { randomChoice } from '../core/rng.js';
+import { randomChoice } from '../core/rng.ts';
 import { buildChoiceSet } from './numericChoices.js';
 
 export const GENERATOR_ID = 'skills.subtractionFacts';

@@ -1,6 +1,6 @@
 import '../app/init.js';
 import { renderNav } from '../app/nav.js';
-import { getById } from '../core/registry.js';
+import { getById } from '../core/registry.ts';
 import { linkifyGlossaryTerms } from '../app/glossary.js';
 
 const els = {};

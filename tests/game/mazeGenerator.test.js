@@ -1,4 +1,4 @@
-import { createRng } from '../../js/core/rng.js';
+import { createRng } from '../../js/core/rng.ts';
 import { generateMaze, canMove, stepTo, solvePath } from '../../js/game/mazeGenerator.js';
 
 function reachableCount(maze) {

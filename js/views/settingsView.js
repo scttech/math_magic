@@ -4,7 +4,7 @@ import { getWordLists, addWord, removeWord, setWordList, resetCategoryToDefaults
 import { WORD_PROBLEM_PATTERNS, getPatternById } from '../core/wordProblemPatterns.js';
 import { listUserTemplatesForPattern, addUserTemplate, deleteUserTemplate } from '../core/wordProblemTemplateStore.js';
 import { validateTemplateText, renderTemplate } from '../core/wordProblemTemplateEngine.js';
-import { createRng, randomSeed } from '../core/rng.js';
+import { createRng, randomSeed } from '../core/rng.ts';
 import { isSoundEnabled, setSoundEnabled } from '../app/feedbackFx.js';
 import { getBubbleCount, setBubbleCount } from '../app/blasterSettings.js';
 import { getDialogueLines, addDialogueLine, removeDialogueLine, resetCategoryToDefaults as resetDialogueCategory, TREASURE_DIALOGUE_CATEGORIES } from '../core/treasureDialogueStore.js';

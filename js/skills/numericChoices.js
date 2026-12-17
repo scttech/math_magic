@@ -4,7 +4,7 @@
 // off-by-ones, common operation mix-ups); this just dedupes them against the
 // correct answer, tops up with random nearby offsets if there aren't enough,
 // and returns 4 shuffled string choices.
-import { randomInt, shuffle } from '../core/rng.js';
+import { randomInt, shuffle } from '../core/rng.ts';
 
 export function buildChoiceSet(rng, correct, candidates, min = 0) {
   const pool = new Set();

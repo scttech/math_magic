@@ -1,7 +1,7 @@
 // 5.NF: adding/subtracting fractions with unlike denominators, interpreting a
 // fraction as division, multiplying fractions, and dividing with unit fractions.
-import { randomInt, randomChoice } from '../../core/rng.js';
-import { gcd, reduceFraction, formatFraction, formatMixedNumber, addFractions, subFractions, mulFractions, numericCheckAnswer, fractionCheckAnswer } from '../../core/problemGenerator.js';
+import { randomInt, randomChoice } from '../../core/rng.ts';
+import { gcd, reduceFraction, formatFraction, formatMixedNumber, addFractions, subFractions, mulFractions, numericCheckAnswer, fractionCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '5';
 const TOPIC = 'fractionsOperations';

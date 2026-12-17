@@ -1,6 +1,6 @@
 // Pure deck-building logic for Memory Match, kept separate from
 // memoryMatchView.js (which is DOM-heavy) so it's directly unit-testable.
-import { createRng } from '../core/rng.js';
+import { createRng } from '../core/rng.ts';
 
 const MAX_ATTEMPTS_PER_PAIR = 50;
 

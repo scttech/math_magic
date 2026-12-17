@@ -1,4 +1,4 @@
-import { createRng } from '../../js/core/rng.js';
+import { createRng } from '../../js/core/rng.ts';
 import { parseTags, validateTemplateText, renderTemplate, generateMixedNumber, generateAmount, ENTITY_TYPES } from '../../js/core/wordProblemTemplateEngine.js';
 
 QUnit.module('core/wordProblemTemplateEngine', () => {

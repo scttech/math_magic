@@ -1,5 +1,5 @@
 import { getWordLists, addWord, removeWord, setWordList, resetCategoryToDefaults, createWordCycle, DEFAULT_WORD_LISTS } from '../../js/core/wordListStore.js';
-import { createRng } from '../../js/core/rng.js';
+import { createRng } from '../../js/core/rng.ts';
 
 QUnit.module('core/wordListStore', (hooks) => {
   hooks.beforeEach(() => localStorage.clear());

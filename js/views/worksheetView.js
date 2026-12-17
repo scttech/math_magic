@@ -3,7 +3,7 @@ import { renderNav } from '../app/nav.js';
 import { topicLabel } from '../app/topicLabels.js';
 import { populateGradeSelect, populateTopicCheckboxes, getSelectedTopics, syncSelectAllCheckbox, wireSelectAllToggle } from '../app/topicPicker.js';
 import { buildProblemSet } from '../core/problemSet.js';
-import { randomSeed } from '../core/rng.js';
+import { randomSeed } from '../core/rng.ts';
 import { getActiveProfileId } from '../core/profileStore.js';
 import { recordWorksheetGenerated } from '../core/progressStore.js';
 import { findWorksheetBySeed } from '../core/worksheetLookup.js';

@@ -1,4 +1,4 @@
-import { randomInt, randomChoice } from '../../core/rng.js';
+import { randomInt, randomChoice } from '../../core/rng.ts';
 import {
   gcd,
   reduceFraction,
@@ -11,7 +11,7 @@ import {
   roundTo,
   numericCheckAnswer,
   fractionCheckAnswer,
-} from '../../core/problemGenerator.js';
+} from '../../core/problemGenerator.ts';
 
 const GRADE = '6';
 const TOPIC = 'fractionsDecimals';

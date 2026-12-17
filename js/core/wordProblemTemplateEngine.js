@@ -16,8 +16,8 @@
 //     the author wrote in the tag itself (e.g. <random_number_2_to_12:quantity>).
 //     Use <mixed_number> for fraction-style quantities (pounds, etc.) and
 //     <amount> for decimal quantities like prices, where "$7 2/3" would be wrong.
-import { randomInt, randomChoice } from './rng.js';
-import { reduceFraction, formatMixedNumber, roundTo } from './problemGenerator.js';
+import { randomInt, randomChoice } from './rng.ts';
+import { reduceFraction, formatMixedNumber, roundTo } from './problemGenerator.ts';
 
 export const ENTITY_TYPES = ['person', 'food', 'object'];
 

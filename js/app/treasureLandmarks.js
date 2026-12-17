@@ -2,7 +2,7 @@
 // Trail at (3, 5)" instead of a plain "X marks the spot" — and the emoji
 // shown when one is found. No image assets, consistent with the rest of the
 // site's emoji-as-icon use (lives as ❤️, badge icons, etc.).
-import { shuffle } from '../core/rng.js';
+import { shuffle } from '../core/rng.ts';
 
 export const LANDMARKS = [
   { name: 'Forest Trail', icon: '🌲' },

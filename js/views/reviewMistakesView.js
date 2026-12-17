@@ -8,8 +8,8 @@
 // a multiple-choice question the same way the skill drills already do.
 import '../app/init.js';
 import { renderNav } from '../app/nav.js';
-import { createRng } from '../core/rng.js';
-import { getById } from '../core/registry.js';
+import { createRng } from '../core/rng.ts';
+import { getById } from '../core/registry.ts';
 import { getActiveProfileId } from '../core/profileStore.js';
 import { getProgress, recordQuizAttempt } from '../core/progressStore.js';
 import { collectMistakes, groupMistakesByTopic, markMistakeResolved } from '../core/mistakeReview.js';

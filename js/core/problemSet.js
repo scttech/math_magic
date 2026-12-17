@@ -2,8 +2,8 @@
 // Quiz and Worksheet Builder. Each problem gets its own rng derived from
 // `seed + index`, so the same (topics, difficulty, count, seed) tuple always
 // regenerates an identical set of problems.
-import { getByTopic } from './registry.js';
-import { createRng, randomInt } from './rng.js';
+import { getByTopic } from './registry.ts';
+import { createRng, randomInt } from './rng.ts';
 import { createWordCycle } from './wordListStore.js';
 
 export function buildProblemSet({ grade, topics, difficulty, count, seed }) {

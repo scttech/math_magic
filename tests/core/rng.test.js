@@ -1,4 +1,4 @@
-import { createRng, randomInt, shuffle } from '../../js/core/rng.js';
+import { createRng, randomInt, shuffle } from '../../js/core/rng.ts';
 
 QUnit.module('core/rng', () => {
   QUnit.test('same seed produces the same sequence', (assert) => {

@@ -3,7 +3,7 @@
 // patterns themselves are grade-agnostic math shapes (multiply, split evenly,
 // find a volume, etc.), so both grades draw from the same pool, each under
 // its own generator id.
-import { randomChoice } from '../../core/rng.js';
+import { randomChoice } from '../../core/rng.ts';
 import { WORD_PROBLEM_PATTERNS, getPatternById } from '../../core/wordProblemPatterns.js';
 import { listUserTemplatesForPattern } from '../../core/wordProblemTemplateStore.js';
 import { getWordLists } from '../../core/wordListStore.js';

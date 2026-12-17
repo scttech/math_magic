@@ -1,5 +1,5 @@
 import '../../js/generators/grade6/index.js';
-import { createRng } from '../../js/core/rng.js';
+import { createRng } from '../../js/core/rng.ts';
 import { generators } from '../../js/generators/grade6/wordProblems.js';
 import { addUserTemplate } from '../../js/core/wordProblemTemplateStore.js';
 import { hasHelp, buildHelpUrl } from '../../js/core/helpRegistry.js';

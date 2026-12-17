@@ -1,8 +1,8 @@
 import '../app/init.js';
 import { renderNav } from '../app/nav.js';
 import { getLessonById } from '../core/lessons.js';
-import { getById } from '../core/registry.js';
-import { createRng, randomSeed } from '../core/rng.js';
+import { getById } from '../core/registry.ts';
+import { createRng, randomSeed } from '../core/rng.ts';
 import { linkifyGlossaryTerms, escapeHtml } from '../app/glossary.js';
 import { topicLabel } from '../app/topicLabels.js';
 import { getActiveProfileId } from '../core/profileStore.js';

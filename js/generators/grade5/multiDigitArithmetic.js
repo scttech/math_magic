@@ -1,7 +1,7 @@
 // 5.NBT.B: fluency with multi-digit whole number multiplication/division, and
 // decimal operations to the hundredths place.
-import { randomInt, randomChoice } from '../../core/rng.js';
-import { roundTo, numericCheckAnswer } from '../../core/problemGenerator.js';
+import { randomInt, randomChoice } from '../../core/rng.ts';
+import { roundTo, numericCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '5';
 const TOPIC = 'multiDigitArithmetic';

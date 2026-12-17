@@ -1,4 +1,4 @@
-import { createRng } from '../../js/core/rng.js';
+import { createRng } from '../../js/core/rng.ts';
 import { WORD_PROBLEM_PATTERNS, getPatternById } from '../../js/core/wordProblemPatterns.js';
 import { validateTemplateText, renderTemplate } from '../../js/core/wordProblemTemplateEngine.js';
 

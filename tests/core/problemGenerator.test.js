@@ -12,7 +12,7 @@ import {
   fractionCheckAnswer,
   formatLabeledPoints,
   labeledPointsCheckAnswer,
-} from '../../js/core/problemGenerator.js';
+} from '../../js/core/problemGenerator.ts';
 
 QUnit.module('core/problemGenerator', () => {
   QUnit.test('gcd', (assert) => {

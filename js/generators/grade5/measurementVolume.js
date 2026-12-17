@@ -1,7 +1,7 @@
 // 5.MD: converting measurement units within a system, and volume of
 // rectangular prisms (including composite solids).
-import { randomInt, randomChoice } from '../../core/rng.js';
-import { numericCheckAnswer } from '../../core/problemGenerator.js';
+import { randomInt, randomChoice } from '../../core/rng.ts';
+import { numericCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '5';
 const TOPIC = 'measurementVolume';

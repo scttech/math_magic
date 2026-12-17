@@ -1,4 +1,4 @@
-import { createRng } from '../../js/core/rng.js';
+import { createRng } from '../../js/core/rng.ts';
 import { generators, formatLinearExpression, parseLinearExpression } from '../../js/generators/grade6/expressionsEquations.js';
 
 const byId = Object.fromEntries(generators.map((g) => [g.id, g]));

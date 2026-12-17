@@ -6,7 +6,7 @@
 // view supplies problems (getNextProblem) and is told about every outcome
 // via callbacks — the engine itself knows nothing about generators, seeds,
 // or profiles.
-import { shuffle } from '../core/rng.js';
+import { shuffle } from '../core/rng.ts';
 
 export const BASE_FALL_SPEED = 40; // px/sec
 export const SPEED_RAMP_PER_CORRECT = 4; // px/sec added per correct hit

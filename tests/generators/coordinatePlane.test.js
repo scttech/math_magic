@@ -1,5 +1,5 @@
-import { createRng } from '../../js/core/rng.js';
-import { formatLabeledPoints } from '../../js/core/problemGenerator.js';
+import { createRng } from '../../js/core/rng.ts';
+import { formatLabeledPoints } from '../../js/core/problemGenerator.ts';
 import { generators } from '../../js/generators/grade6/coordinatePlane.js';
 
 const byId = Object.fromEntries(generators.map((g) => [g.id, g]));

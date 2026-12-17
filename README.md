@@ -12,7 +12,7 @@ Everything — problem generation, scoring, progress history — happens in your
 
 ## Running it locally
 
-The site is plain HTML/CSS/JS (ES modules), built with [Vite](https://vite.dev/). You need Node.js 20.19+ or 22.12+.
+The site is HTML, CSS and ES modules in JavaScript and TypeScript, built with [Vite](https://vite.dev/). You need Node.js 20.19+ or 22.12+.
 
 ```
 npm install
@@ -20,6 +20,8 @@ npm run dev
 ```
 
 Then open http://localhost:8080/ in a browser. Opening the files directly, or through a plain static server such as Live Server, won't work, because the code imports npm packages.
+
+Vite doesn't check types while serving, so run `npm run typecheck` (`npm run build` runs it too). New code is written in TypeScript; existing JavaScript is converted as it's worked on. Import a TypeScript module with its `.ts` extension.
 
 To check the production build, run `npm run build` and then `npm run preview`.
 

@@ -1,5 +1,5 @@
 // Shared grade/topic picker UI, used by both the Quiz and Worksheet Builder setup forms.
-import { listGrades, listTopics } from '../core/registry.js';
+import { listGrades, listTopics } from '../core/registry.ts';
 import { topicLabel } from './topicLabels.js';
 
 export function populateGradeSelect(selectEl) {

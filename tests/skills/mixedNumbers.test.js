@@ -1,4 +1,4 @@
-import { createRng } from '../../js/core/rng.js';
+import { createRng } from '../../js/core/rng.ts';
 import { generateProblem } from '../../js/skills/mixedNumbers.js';
 
 QUnit.module('skills/mixedNumbers', () => {

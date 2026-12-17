@@ -1,4 +1,4 @@
-import { createRng } from '../../../js/core/rng.js';
+import { createRng } from '../../../js/core/rng.ts';
 import { generators } from '../../../js/generators/grade5/measurementVolume.js';
 
 const byId = Object.fromEntries(generators.map((g) => [g.id, g]));

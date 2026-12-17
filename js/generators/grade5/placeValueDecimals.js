@@ -1,6 +1,6 @@
 // 5.NBT.A: place value, powers of 10, and decimals to thousandths.
-import { randomInt, randomChoice } from '../../core/rng.js';
-import { roundTo, numericCheckAnswer } from '../../core/problemGenerator.js';
+import { randomInt, randomChoice } from '../../core/rng.ts';
+import { roundTo, numericCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '5';
 const TOPIC = 'placeValueDecimals';

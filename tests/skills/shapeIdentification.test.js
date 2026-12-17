@@ -1,4 +1,4 @@
-import { createRng } from '../../js/core/rng.js';
+import { createRng } from '../../js/core/rng.ts';
 import { SHAPES, generateProblem } from '../../js/skills/shapeIdentification.js';
 import { SHAPE_IDS, renderShape } from '../../js/skills/shapeRenderer.js';
 

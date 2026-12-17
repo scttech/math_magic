@@ -12,7 +12,7 @@
 // grade-agnostic skill/game views, which live outside that registry). Memory
 // Match's "mismatch" results have neither (there's no single right answer to
 // drill) and are naturally excluded rather than special-cased by name.
-import { getById } from './registry.js';
+import { getById } from './registry.ts';
 import { getProgress, setProgress } from './progressStore.js';
 
 /** Identifies one specific problem instance, stable across attempts. */

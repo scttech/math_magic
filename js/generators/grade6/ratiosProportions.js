@@ -1,5 +1,5 @@
-import { randomInt, randomChoice } from '../../core/rng.js';
-import { gcd, roundTo, numericCheckAnswer } from '../../core/problemGenerator.js';
+import { randomInt, randomChoice } from '../../core/rng.ts';
+import { gcd, roundTo, numericCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '6';
 const TOPIC = 'ratiosProportions';

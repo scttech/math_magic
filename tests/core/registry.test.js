@@ -1,6 +1,6 @@
-import { register, getById, getAll, getByGrade, getByTopic, listGrades, listTopics } from '../../js/core/registry.js';
+import { register, getById, getAll, getByGrade, getByTopic, listGrades, listTopics } from '../../js/core/registry.ts';
 
-// registry.js holds one module-level singleton shared by every test file
+// registry.ts holds one module-level singleton shared by every test file
 // loaded on the page (including the real grade-6 content registered via
 // app/init.js), so these tests must never clear or mutate real entries.
 // Everything here registers under a grade no real content ever uses.
@@ -50,7 +50,7 @@ QUnit.module('core/registry', () => {
     assert.ok(getAll().some((m) => m.id === 'test.registry.getall'));
   });
 
-  QUnit.test('the real grade-6 content is present (sanity check that registry.js is the live shared instance)', (assert) => {
+  QUnit.test('the real grade-6 content is present (sanity check that registry.ts is the live shared instance)', (assert) => {
     assert.ok(getByGrade('6').length > 0, 'grade 6 has registered generators from app content, not just this test file');
   });
 });

@@ -3,7 +3,7 @@
 // always a unique route from start to goal and never an isolated region.
 // Pure and seed-driven (via the shared rng, not Math.random()) so a maze is
 // fully reproducible and unit-testable without any DOM.
-import { shuffle } from '../core/rng.js';
+import { shuffle } from '../core/rng.ts';
 
 const DIRECTIONS = [
   { name: 'N', dx: 0, dy: -1, opposite: 'S' },

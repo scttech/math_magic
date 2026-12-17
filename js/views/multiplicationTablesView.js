@@ -1,6 +1,6 @@
 import '../app/init.js';
 import { renderNav } from '../app/nav.js';
-import { createRng, randomSeed } from '../core/rng.js';
+import { createRng, randomSeed } from '../core/rng.ts';
 import { getActiveProfileId } from '../core/profileStore.js';
 import { recordQuizAttempt } from '../core/progressStore.js';
 import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.js';

@@ -1,11 +1,11 @@
 // Decides whether a problem has help, and where its help page is.
 //
 // The default path needs no registration at all: any generator already in
-// the grade/topic registry (registry.js) that defines an `explain(meta)`
+// the grade/topic registry (registry.ts) that defines an `explain(meta)`
 // method automatically gets help — its URL just carries the generator id and
 // its own meta. registerHelpProvider() is only an escape hatch for content
 // that lives outside that registry (e.g. a future grade-agnostic skill).
-import { getById } from './registry.js';
+import { getById } from './registry.ts';
 
 const manualUrlBuildersById = new Map();
 

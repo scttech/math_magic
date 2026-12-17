@@ -1,6 +1,6 @@
 // Registers all grade-5 generator modules with the central registry.
 // Adding a new topic later means: write the module, import it here, spread it in.
-import { register } from '../../core/registry.js';
+import { register } from '../../core/registry.ts';
 import { generators as placeValueDecimalsGenerators } from './placeValueDecimals.js';
 import { generators as multiDigitArithmeticGenerators } from './multiDigitArithmetic.js';
 import { generators as orderOfOperationsGenerators } from './orderOfOperations.js';

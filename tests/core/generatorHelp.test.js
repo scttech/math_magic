@@ -4,8 +4,8 @@
 // solution must agree with the actual generated answer and return real steps.
 import '../../js/generators/grade5/index.js';
 import '../../js/generators/grade6/index.js';
-import { createRng } from '../../js/core/rng.js';
-import { getAll } from '../../js/core/registry.js';
+import { createRng } from '../../js/core/rng.ts';
+import { getAll } from '../../js/core/registry.ts';
 
 QUnit.module('generators/help (explain coverage)', () => {
   const generatorsWithHelp = getAll().filter((g) => typeof g.explain === 'function');

@@ -1,4 +1,4 @@
-import { createRng } from '../../js/core/rng.js';
+import { createRng } from '../../js/core/rng.ts';
 import { generateProblem } from '../../js/skills/subtractionFacts.js';
 
 QUnit.module('skills/subtractionFacts', () => {

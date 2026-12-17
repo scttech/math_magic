@@ -2,7 +2,7 @@
 // number, in a randomly-chosen direction each question. Like
 // fractionSimplification.js, the answer is a fraction/mixed-number string,
 // so distractors are built by hand rather than through numericChoices.js.
-import { randomInt, randomChoice, shuffle } from '../core/rng.js';
+import { randomInt, randomChoice, shuffle } from '../core/rng.ts';
 
 export const GENERATOR_ID = 'skills.mixedNumbers';
 export const MIN_DENOMINATOR = 2;

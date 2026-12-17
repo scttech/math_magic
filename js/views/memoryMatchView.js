@@ -5,7 +5,7 @@
 // directly unit-testable.
 import '../app/init.js';
 import { renderNav } from '../app/nav.js';
-import { createRng, randomSeed, shuffle } from '../core/rng.js';
+import { createRng, randomSeed, shuffle } from '../core/rng.ts';
 import { getActiveProfileId } from '../core/profileStore.js';
 import { recordQuizAttempt } from '../core/progressStore.js';
 import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/feedbackFx.js';

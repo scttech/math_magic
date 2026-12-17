@@ -1,4 +1,4 @@
-import { register } from '../../js/core/registry.js';
+import { register } from '../../js/core/registry.ts';
 import { getProgress } from '../../js/core/progressStore.js';
 import { mistakeKey, collectMistakes, groupMistakesByTopic, markMistakeResolved } from '../../js/core/mistakeReview.js';
 

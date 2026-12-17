@@ -1,4 +1,4 @@
-import { createRng } from '../../js/core/rng.js';
+import { createRng } from '../../js/core/rng.ts';
 import { generateProblem, isReducible } from '../../js/skills/fractionSimplification.js';
 
 function gcd(a, b) {

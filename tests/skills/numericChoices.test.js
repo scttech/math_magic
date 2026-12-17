@@ -1,4 +1,4 @@
-import { createRng } from '../../js/core/rng.js';
+import { createRng } from '../../js/core/rng.ts';
 import { buildChoiceSet } from '../../js/skills/numericChoices.js';
 
 QUnit.module('skills/numericChoices', () => {

@@ -9,8 +9,8 @@
 // from js/core/treasureDialogueStore.js) plays before setup.
 import '../app/init.js';
 import { renderNav } from '../app/nav.js';
-import { createRng, randomSeed } from '../core/rng.js';
-import { getById } from '../core/registry.js';
+import { createRng, randomSeed } from '../core/rng.ts';
+import { getById } from '../core/registry.ts';
 import { getActiveProfileId } from '../core/profileStore.js';
 import { recordQuizAttempt } from '../core/progressStore.js';
 import { renderTreasureMap } from '../charts/treasureMapPlane.js';

@@ -34,8 +34,8 @@
 // and the two interactive plot-by-clicking generators intentionally stay
 // integer-only: quadrant identification doesn't depend on scale, and
 // decimal click-to-plot would need its own answer-matching work.
-import { randomInt, randomChoice } from '../../core/rng.js';
-import { numericCheckAnswer, roundTo, formatLabeledPoints, labeledPointsCheckAnswer } from '../../core/problemGenerator.js';
+import { randomInt, randomChoice } from '../../core/rng.ts';
+import { numericCheckAnswer, roundTo, formatLabeledPoints, labeledPointsCheckAnswer } from '../../core/problemGenerator.ts';
 
 const GRADE = '6';
 const TOPIC = 'coordinatePlane';
