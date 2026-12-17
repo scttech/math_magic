@@ -11,6 +11,8 @@ import { gradeLabel, topicLabel } from '../../../js/app/topicLabels.js';
 import { parseFormula, evaluate } from '../../../js/core/propositionalLogic.ts';
 import { mod, modPow, modInverse, gcd, factorize } from '../../../js/generators/discrete/numberTheory.ts';
 import { _internal as _counting, combinations, permutations, factorial } from '../../../js/generators/discrete/counting.ts';
+import { _internal as _probability, add, sub, mul, showFrac } from '../../../js/generators/discrete/probability.ts';
+import { rationalCheckAnswer } from '../../../js/core/answerCheckers.ts';
 import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
@@ -19,16 +21,16 @@ const SEEDS = 120;
 const produce = (generatorModule, difficulty, seed) => generatorModule.generate({ difficulty, rng: createRng(seed * 7919 + difficulty.length) });
 
 QUnit.module('generators/discrete (every generator)', () => {
-  QUnit.test('the course is registered with the topics from chapters 1, 2, 4, 5 and 6', (assert) => {
+  QUnit.test('the course is registered with the topics from chapters 1, 2, 4, 5, 6 and 7', (assert) => {
     assert.ok(listGrades().includes('discrete'));
-    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting']);
+    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability']);
     assert.equal(gradeLabel('discrete'), 'Discrete Mathematics');
     assert.equal(gradeLabel('6'), 'Grade 6');
     for (const topic of listTopics('discrete')) assert.notEqual(topicLabel(topic), topic, `${topic} has a display label`);
   });
 
   QUnit.test('generator ids are unique, namespaced and well formed', (assert) => {
-    assert.ok(generators.length >= 34, `found ${generators.length}`);
+    assert.ok(generators.length >= 41, `found ${generators.length}`);
     assert.equal(new Set(generators.map((g) => g.id)).size, generators.length);
     for (const g of generators) {
       assert.ok(g.id.startsWith(`discrete.${g.topic}.`), g.id);
@@ -442,5 +444,169 @@ QUnit.module('generators/discrete (counting)', () => {
     assert.equal(combinations(9, 3), 84);
     assert.equal(_counting.divisibleCount(100, [2, 3]), 67);
     assert.equal(20 + 15 - 6, 29);
+  });
+});
+
+QUnit.module('generators/discrete (probability)', () => {
+  const asNumber = (display) => {
+    const [n, d] = display.split('/').map(Number);
+    return d ? n / d : n;
+  };
+
+  QUnit.test('rationalCheckAnswer accepts equivalent forms and rejects near misses', (assert) => {
+    const check = rationalCheckAnswer(3, 8, { percent: true });
+    for (const good of ['3/8', '6/16', ' 3 / 8 ', '0.375', '.375', '0.3752', '37.5%', '37.5 %']) assert.ok(check(good), good);
+    for (const bad of ['', '0', '1/0', '3/9', '0.4', '0.3', '0.38', '38%', '3/8x', 'three eighths', '-3/8']) assert.notOk(check(bad), bad);
+    assert.notOk(rationalCheckAnswer(3, 8)('37.5%'), 'percent only when allowed');
+    assert.ok(rationalCheckAnswer(-1, 2)('-1/2'));
+    assert.ok(rationalCheckAnswer(-1, 2)('-0.5'));
+    assert.notOk(rationalCheckAnswer(-1, 2)('1/2'));
+    assert.ok(rationalCheckAnswer(7, 1)('7'));
+    assert.ok(rationalCheckAnswer(7, 1)('14/2'));
+    assert.ok(rationalCheckAnswer(0, 1)('0'));
+  });
+
+  QUnit.test('fraction helpers stay in lowest terms', (assert) => {
+    assert.equal(showFrac([6, 16]), '3/8');
+    assert.equal(showFrac([10, 5]), '2');
+    assert.equal(showFrac(sub([1, 3], [1, 2])), '-1/6');
+    assert.equal(showFrac(add([1, 6], [1, 3])), '1/2');
+    assert.equal(showFrac(mul([2, 3], [3, 4])), '1/2');
+  });
+
+  QUnit.test('every probability answer is between 0 and 1', (assert) => {
+    for (const id of ['basicProbability', 'conditionalProbability', 'independentEvents', 'binomialProbability']) {
+      const g = getById(`discrete.probability.${id}`);
+      for (const difficulty of ['easy', 'medium', 'hard']) {
+        for (let seed = 0; seed < 80; seed++) {
+          const value = asNumber(produce(g, difficulty, seed).answerDisplay);
+          assert.ok(value > 0 && value <= 1, `${id} ${difficulty} #${seed}: ${value}`);
+        }
+      }
+    }
+  });
+
+  QUnit.test('dice sums, urn draws and card hands match brute-force enumeration', (assert) => {
+    const g = getById('discrete.probability.basicProbability');
+    for (let seed = 0; seed < 200; seed++) {
+      const p = produce(g, 'easy', seed);
+      if (p.meta.kind === 'diceSum') {
+        let count = 0;
+        for (let x = 1; x <= 6; x++) for (let y = 1; y <= 6; y++) if (x + y === p.meta.a) count++;
+        assert.ok(p.checkAnswer(`${count}/36`), p.promptText);
+      }
+    }
+    for (let seed = 0; seed < 200; seed++) {
+      const p = produce(g, 'medium', seed);
+      const balls = [...Array(p.meta.a).fill('r'), ...Array(p.meta.b).fill('b')];
+      let all = 0;
+      let good = 0;
+      for (let i = 0; i < balls.length; i++) {
+        for (let j = i + 1; j < balls.length; j++) {
+          all++;
+          const pair = balls[i] + balls[j];
+          if (p.meta.kind === 'bothRed' ? pair === 'rr' : p.meta.kind === 'oneEach' ? pair !== 'rr' && pair !== 'bb' : pair !== 'bb') good++;
+        }
+      }
+      assert.ok(p.checkAnswer(`${good}/${all}`), `${p.meta.kind} ${p.meta.a},${p.meta.b}`);
+    }
+    let handTotal = 0;
+    for (let k = 0; k <= 4; k++) handTotal += combinations(4, k) * combinations(48, 5 - k);
+    assert.equal(handTotal, combinations(52, 5), 'ace counts partition all hands');
+  });
+
+  QUnit.test('binomial probabilities match summing over every outcome sequence', (assert) => {
+    for (const [a, b] of [[1, 2], [1, 3], [1, 6], [2, 3], [3, 4]]) {
+      for (let n = 1; n <= 6; n++) {
+        const byCount = new Array(n + 1).fill(0);
+        for (let mask = 0; mask < 2 ** n; mask++) {
+          let ones = 0;
+          let weight = 1;
+          for (let i = 0; i < n; i++) {
+            if (mask & (1 << i)) {
+              ones++;
+              weight *= a / b;
+            } else weight *= (b - a) / b;
+          }
+          byCount[ones] += weight;
+        }
+        for (let k = 0; k <= n; k++) assert.ok(Math.abs(asNumber(showFrac(_probability.binomialFrac(n, k, a, b))) - byCount[k]) < 1e-12, `n=${n} k=${k} p=${a}/${b}`);
+      }
+    }
+  });
+
+  QUnit.test('expected values and variances match brute force', (assert) => {
+    for (const s of [2, 4, 6, 8, 12]) {
+      let max = 0;
+      for (let x = 1; x <= s; x++) for (let y = 1; y <= s; y++) max += Math.max(x, y);
+      assert.ok(Math.abs(asNumber(showFrac(_probability.expectedOfMax(s))) - max / (s * s)) < 1e-12, `max of two ${s}-sided dice`);
+      let sum = 0;
+      let squares = 0;
+      for (let x = 1; x <= s; x++) {
+        sum += x;
+        squares += x * x;
+      }
+      assert.ok(Math.abs((squares / s - (sum / s) ** 2) - (s * s - 1) / 12) < 1e-12, `variance of a ${s}-sided die`);
+    }
+    for (const n of [2, 3]) {
+      let total = 0;
+      let totalSquares = 0;
+      const rolls = 6 ** n;
+      for (let r = 0; r < rolls; r++) {
+        let sum = 0;
+        for (let i = 0, rest = r; i < n; i++, rest = Math.floor(rest / 6)) sum += (rest % 6) + 1;
+        total += sum;
+        totalSquares += sum * sum;
+      }
+      assert.ok(Math.abs(totalSquares / rolls - (total / rolls) ** 2 - (35 * n) / 12) < 1e-9, `variance of ${n} dice`);
+    }
+    for (const p of [1 / 2, 1 / 3, 2 / 3, 1 / 5]) {
+      let mean = 0;
+      for (let k = 1; k < 5000; k++) mean += k * p * (1 - p) ** (k - 1);
+      assert.ok(Math.abs(mean - 1 / p) < 1e-9, `waiting time for p=${p}`);
+    }
+    const g = getById('discrete.probability.variance');
+    for (let seed = 0; seed < 60; seed++) {
+      const p = produce(g, 'easy', seed);
+      const { values, counts } = p.meta;
+      const total = counts.reduce((x, y) => x + y, 0);
+      const mean = values.reduce((x, v, i) => x + (v * counts[i]) / total, 0);
+      const second = values.reduce((x, v, i) => x + (v * v * counts[i]) / total, 0);
+      assert.ok(Math.abs(asNumber(p.answerDisplay) - (second - mean * mean)) < 1e-12);
+    }
+  });
+
+  QUnit.test('independenceCheck is balanced and its counts are internally consistent', (assert) => {
+    const g = getById('discrete.probability.independenceCheck');
+    for (const difficulty of ['easy', 'medium', 'hard']) {
+      const answers = new Set();
+      for (let seed = 0; seed < 80; seed++) {
+        const p = produce(g, difficulty, seed);
+        const { n, a, b, c } = p.meta;
+        answers.add(p.answerDisplay);
+        assert.ok(c >= Math.max(0, a + b - n) && c <= Math.min(a, b), `possible counts ${JSON.stringify(p.meta)}`);
+        assert.equal(p.answerDisplay === 'Yes', c * n === a * b);
+      }
+      assert.deepEqual([...answers].sort(), ['No', 'Yes'], difficulty);
+    }
+  });
+
+  QUnit.test('the probability lessons have hand-worked answers that are right', (assert) => {
+    const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-12, `${x} vs ${y}`);
+    near(6 / 36, 1 / 6);
+    near(combinations(5, 2) / combinations(8, 2), 5 / 14);
+    near(1 - 125 / 216, 91 / 216);
+    near(12 / 30, 2 / 5);
+    near(18 / (18 + 49), 18 / 67);
+    near(980 * 0.05, 49);
+    near((60 * 2) / (60 * 2 + 40 * 5), 3 / 8);
+    near(1 / 3 + 1 / 4 - 1 / 12, 1 / 2);
+    near(21 / 6, 7 / 2);
+    near(7 / 2 - 4, -1 / 2);
+    assert.equal(1 + 6 + 15 + 28 + 45 + 66, 161);
+    near(91 / 6 - 49 / 4, 35 / 12);
+    near(10 * (1 / 4) * (3 / 4), 15 / 8);
+    assert.equal(combinations(5, 3) / 32, 5 / 16);
+    near((6 * 25) / 1296, 25 / 216);
   });
 });

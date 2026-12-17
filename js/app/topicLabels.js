@@ -33,6 +33,7 @@ export const TOPIC_LABELS = {
   numberTheory: 'Number Theory',
   induction: 'Induction & Recursion',
   counting: 'Counting',
+  probability: 'Discrete Probability',
 };
 
 // The registry's "grade" key is either a grade number or a college-level course.

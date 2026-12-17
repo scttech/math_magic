@@ -1,7 +1,7 @@
 // Tutorial lessons for the Discrete Mathematics course, in the same shape as the
 // grade lessons in lessons.js: text, worked examples and checkpoints. Each
 // checkpoint reuses its lesson's generator, so practice is scored exactly as it is in the Quiz.
-// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 4, 5 and 6.
+// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 4, 5, 6 and 7.
 
 export type LessonBlock =
   | { type: 'text'; heading: string; body: string[] }
@@ -1205,6 +1205,232 @@ export const DISCRETE_LESSONS: Lesson[] = [
         answerDisplay: '36',
       },
       { type: 'checkpoint', difficulty: 'hard', intro: 'Subtract the minimums first.' },
+    ],
+  },
+  {
+    id: 'discrete-basicProbability',
+    grade: GRADE,
+    topic: 'probability',
+    generatorId: 'discrete.probability.basicProbability',
+    title: 'Probability with Equally Likely Outcomes',
+    summary: 'Probability as favorable outcomes over all outcomes, using the counting rules to find both.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Sample Spaces and Events',
+        body: [
+          'A sample space S is the set of all possible outcomes of an experiment, and an event E is a subset of S. When every outcome is equally likely, P(E) = |E| / |S|.',
+          'So probability problems are counting problems twice: count the outcomes in the event and count all the outcomes. Probabilities are always between 0 and 1, and P(not E) = 1 − P(E).',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Two Dice',
+        prompt: 'Two fair dice are rolled. What is the probability that the sum is 7?',
+        steps: ['There are 6 · 6 = 36 equally likely outcomes.', 'Sum 7: (1, 6), (2, 5), (3, 4), (4, 3), (5, 2), (6, 1), which is 6 outcomes.', 'P = 6/36 = 1/6.'],
+        answerDisplay: '1/6',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Dice, coins and cards.' },
+      {
+        type: 'example',
+        heading: 'Drawing Without Replacement',
+        prompt: 'A bag has 5 red and 3 blue balls. Two are drawn at once. What is the probability that both are red?',
+        steps: ['All pairs: C(8, 2) = 28.', 'Both red: C(5, 2) = 10.', 'P = 10/28 = 5/14.'],
+        answerDisplay: '5/14',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Choose pairs from a bag.' },
+      {
+        type: 'example',
+        heading: 'The Complement',
+        prompt: 'A fair die is rolled 3 times. What is the probability of at least one six?',
+        steps: ['No six on one roll has probability 5/6, so no six in 3 rolls has probability (5/6)³ = 125/216.', 'At least one six: 1 − 125/216 = 91/216.'],
+        answerDisplay: '91/216',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Card hands and "at least one".' },
+    ],
+  },
+  {
+    id: 'discrete-conditionalProbability',
+    grade: GRADE,
+    topic: 'probability',
+    generatorId: 'discrete.probability.conditionalProbability',
+    title: "Conditional Probability and Bayes' Theorem",
+    summary: 'Updating a probability when you learn something, including the surprising results of medical tests.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Given That',
+        body: [
+          'P(A | B), read "the probability of A given B", is the probability of A when you know B happened: P(A | B) = P(A ∩ B) / P(B). Only outcomes inside B are possible now, so B becomes the new sample space.',
+          "Bayes' theorem turns a conditional around: P(A | B) = P(B | A)·P(A) / P(B). To find P(B), add up every way B can happen.",
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Using Counts',
+        prompt: 'Of 50 students, 30 play piano, and 12 of those piano players also play violin. A piano player is picked. What is the probability they play violin?',
+        steps: ['Given piano, only the 30 piano players matter.', '12 of them play violin: 12/30 = 2/5.'],
+        answerDisplay: '2/5',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Find the probability within a smaller group.' },
+      {
+        type: 'example',
+        heading: 'A Medical Test',
+        prompt: 'A condition affects 20 of every 1000 people. A test is positive for 18 of those 20, and for 49 of the 980 who do not have it. A person tests positive. What is the probability they have the condition?',
+        steps: ['Positives with the condition: 18. Positives without it: 49.', 'All positives: 18 + 49 = 67.', 'P = 18/67, only about 27%. Most positives are false positives, because the condition is rare.'],
+        answerDisplay: '18/67',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Count the true and false positives.' },
+      {
+        type: 'example',
+        heading: 'Which Machine?',
+        prompt: 'Machine A makes 60% of the items and 2% of them are defective. Machine B makes 40% and 5% of them are defective. A defective item is found. What is the probability it came from A?',
+        steps: ['Out of 100 items: A gives 60 · 2% = 1.2 defective and B gives 40 · 5% = 2 defective.', 'Defective in all: 1.2 + 2 = 3.2.', 'P(A | defective) = 1.2/3.2 = 3/8.'],
+        answerDisplay: '3/8',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: "Apply Bayes' theorem to two sources." },
+    ],
+  },
+  {
+    id: 'discrete-independence',
+    grade: GRADE,
+    topic: 'probability',
+    generatorId: 'discrete.probability.independentEvents',
+    title: 'Independent Events',
+    summary: 'Events that do not influence each other, and how their probabilities combine.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Independence',
+        body: [
+          'Events A and B are independent if P(A ∩ B) = P(A)·P(B). Equivalently, knowing that B happened does not change the probability of A.',
+          'Independent does not mean mutually exclusive. Mutually exclusive events cannot both happen, so if each has positive probability they are dependent: knowing one happened tells you the other did not.',
+          'For any two events, P(A ∪ B) = P(A) + P(B) − P(A ∩ B). For independent events, the complements are independent too, so P(neither) = (1 − P(A))(1 − P(B)).',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Both and Either',
+        prompt: 'A and B are independent with P(A) = 1/3 and P(B) = 1/4. Find P(A or B).',
+        steps: ['P(A and B) = 1/3 · 1/4 = 1/12.', 'P(A or B) = 1/3 + 1/4 − 1/12 = 4/12 + 3/12 − 1/12 = 6/12 = 1/2.'],
+        answerDisplay: '1/2',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Probability that both happen.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Either, or neither.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Exactly one of the two, or either.' },
+    ],
+  },
+  {
+    id: 'discrete-expectedValue',
+    grade: GRADE,
+    topic: 'probability',
+    generatorId: 'discrete.probability.expectedValue',
+    title: 'Expected Value',
+    summary: 'The long-run average of a random quantity, and the shortcut called linearity of expectation.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'The Average Outcome',
+        body: [
+          'The expected value of a random variable X is E[X] = Σ x·P(X = x). It is the average of X over many repetitions, not necessarily a value X can actually take.',
+          'Linearity of expectation says E[X + Y] = E[X] + E[Y], with no independence needed. This makes many problems easy: the expected sum of n dice is just n times the expected value of one die.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'One Die',
+        prompt: 'What is the expected value of one roll of a fair die?',
+        steps: ['E = (1 + 2 + 3 + 4 + 5 + 6) · 1/6 = 21/6 = 7/2.'],
+        answerDisplay: '7/2',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Weight each value by its probability.' },
+      {
+        type: 'example',
+        heading: 'Is the Game Fair?',
+        prompt: 'You pay $4 to roll a die and win the number of dollars shown. What is your expected net gain?',
+        steps: ['Expected winnings = $7/2.', 'Net = 7/2 − 4 = −1/2: you lose 50 cents per game on average.'],
+        answerDisplay: '−1/2',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Winnings minus the cost to play.' },
+      {
+        type: 'text',
+        heading: 'Waiting Times and Maximums',
+        body: [
+          'If each attempt succeeds with probability p, the expected number of attempts until the first success is 1/p. A die needs 6 rolls on average to show a six.',
+          'For the larger of two dice, the value m occurs in 2m − 1 of the 36 outcomes, so E = (1·1 + 2·3 + 3·5 + 4·7 + 5·9 + 6·11)/36 = 161/36.',
+        ],
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Sums of dice, waiting times and maximums.' },
+    ],
+  },
+  {
+    id: 'discrete-variance',
+    grade: GRADE,
+    topic: 'probability',
+    generatorId: 'discrete.probability.variance',
+    title: 'Variance',
+    summary: 'How spread out a random variable is around its expected value.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Measuring Spread',
+        body: [
+          'Variance is the expected squared distance from the mean: Var(X) = E[X²] − (E[X])². Two games can have the same average but very different variance.',
+          'For independent variables, variances add: Var(X + Y) = Var(X) + Var(Y). A fair s-sided die has variance (s² − 1)/12. The number of successes in n independent trials with success probability p has variance n·p·(1 − p).',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'One Die',
+        prompt: 'Find the variance of a roll of a fair six-sided die.',
+        steps: ['E[X] = 7/2, so (E[X])² = 49/4.', 'E[X²] = (1 + 4 + 9 + 16 + 25 + 36)/6 = 91/6.', 'Var = 91/6 − 49/4 = 182/12 − 147/12 = 35/12.'],
+        answerDisplay: '35/12',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Variance from a table of values.' },
+      {
+        type: 'example',
+        heading: 'Successes in Trials',
+        prompt: '10 independent trials each succeed with probability 1/4. Find the variance of the number of successes.',
+        steps: ['Var = n·p·(1 − p) = 10 · 1/4 · 3/4 = 30/16 = 15/8.'],
+        answerDisplay: '15/8',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'One die, or a count of successes.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Sums of dice and larger binomial counts.' },
+    ],
+  },
+  {
+    id: 'discrete-binomialProbability',
+    grade: GRADE,
+    topic: 'probability',
+    generatorId: 'discrete.probability.binomialProbability',
+    title: 'Binomial Probability',
+    summary: 'The chance of a given number of successes in repeated independent trials.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Repeated Trials',
+        body: [
+          'Suppose each of n independent trials succeeds with probability p. The probability of exactly k successes is C(n, k)·pᵏ·(1 − p)ⁿ⁻ᵏ: C(n, k) ways to choose which trials succeed, and each such outcome has probability pᵏ(1 − p)ⁿ⁻ᵏ.',
+          'For "at least k", add the probabilities for k, k + 1, …, n, or subtract the smaller cases from 1.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Fair Coin',
+        prompt: 'A fair coin is tossed 5 times. What is the probability of exactly 3 heads?',
+        steps: ['C(5, 3) = 10 sequences, each with probability (1/2)⁵ = 1/32.', 'P = 10/32 = 5/16.'],
+        answerDisplay: '5/16',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Exactly k heads.' },
+      {
+        type: 'example',
+        heading: 'Rolling Sixes',
+        prompt: 'A die is rolled 4 times. What is the probability of exactly 2 sixes?',
+        steps: ['C(4, 2) = 6 ways to choose which rolls are sixes.', 'Each has probability (1/6)²(5/6)² = 25/1296.', 'P = 6 · 25/1296 = 150/1296 = 25/216.'],
+        answerDisplay: '25/216',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'A biased trial.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'At least k successes: add several cases.' },
     ],
   },
 ];

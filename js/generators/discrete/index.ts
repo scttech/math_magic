@@ -9,8 +9,9 @@ import { generators as functionGenerators } from './functions.ts';
 import { generators as numberTheoryGenerators } from './numberTheory.ts';
 import { generators as inductionGenerators } from './induction.ts';
 import { generators as countingGenerators } from './counting.ts';
+import { generators as probabilityGenerators } from './probability.ts';
 
-const allDiscreteGenerators = [...propositionalLogicGenerators, ...quantifierGenerators, ...inferenceGenerators, ...setGenerators, ...functionGenerators, ...numberTheoryGenerators, ...inductionGenerators, ...countingGenerators];
+const allDiscreteGenerators = [...propositionalLogicGenerators, ...quantifierGenerators, ...inferenceGenerators, ...setGenerators, ...functionGenerators, ...numberTheoryGenerators, ...inductionGenerators, ...countingGenerators, ...probabilityGenerators];
 
 for (const mod of allDiscreteGenerators) {
   register(mod);

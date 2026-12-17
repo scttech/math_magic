@@ -222,3 +222,38 @@ function normalizeSymbolic(text: string): string {
     .replace(/\|\||\||\bor\b/g, '∨')
     .replace(/[\s()]/g, '');
 }
+
+// --- Rational answers (probabilities and expected values) ----------------------------------------
+
+export interface RationalCheckOptions {
+  /** Also accept a percentage such as "37.5%" (for probabilities). */
+  percent?: boolean;
+}
+
+/** Reads "3/8", "6/16", "0.375", ".375", "7", or (with `percent`) "37.5%" as a number, or null. */
+function parseRational(text: string, percent: boolean): { numerator: number; denominator: number } | { decimal: number } | null {
+  let s = text.trim().replace(/\s+/g, '');
+  if (percent && s.endsWith('%')) {
+    s = s.slice(0, -1);
+    return /^\d*\.?\d+$/.test(s) ? { decimal: Number(s) / 100 } : null;
+  }
+  const fraction = /^(-?\d+)\/(\d+)$/.exec(s);
+  if (fraction) return Number(fraction[2]) === 0 ? null : { numerator: Number(fraction[1]), denominator: Number(fraction[2]) };
+  if (/^-?\d+$/.test(s)) return { numerator: Number(s), denominator: 1 };
+  return /^-?(\d+\.\d*|\.\d+)$/.test(s) ? { decimal: Number(s) } : null;
+}
+
+/**
+ * Accepts a fraction equal to numerator/denominator in any form (3/8 or 6/16), or a decimal
+ * (or percentage) that matches when rounded to three places. A decimal never matches a
+ * nonzero answer by being zero.
+ */
+export function rationalCheckAnswer(numerator: number, denominator: number, options: RationalCheckOptions = {}): CheckAnswer {
+  const value = numerator / denominator;
+  return (userInput) => {
+    const parsed = typeof userInput === 'string' ? parseRational(userInput, options.percent ?? false) : null;
+    if (parsed === null) return false;
+    if ('decimal' in parsed) return (value === 0 ? parsed.decimal === 0 : parsed.decimal !== 0) && Math.abs(parsed.decimal - value) <= 0.0006;
+    return parsed.numerator * denominator === numerator * parsed.denominator;
+  };
+}
