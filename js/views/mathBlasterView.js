@@ -18,6 +18,7 @@ import { playCorrectSound, playIncorrectSound, animateFeedback } from '../app/fe
 import { pickCelebrationForAccuracy, showCelebration } from '../app/celebrations.js';
 import { createBlasterGame, buildBubbleChoices } from '../game/blasterEngine.js';
 import { getBubbleCount } from '../app/blasterSettings.js';
+import { makeDiscreteGameTopics } from '../game/discreteTopics.js';
 import { parseNumberSpec } from '../skills/numberSpec.js';
 import { renderShape } from '../skills/shapeRenderer.js';
 import { generateProblem as generateAddition, GENERATOR_ID as ADD_ID, MIN_VALUE as ADD_MIN, MAX_VALUE as ADD_MAX } from '../skills/additionFacts.js';
@@ -96,6 +97,8 @@ const TOPICS = [
     },
   },
 ];
+
+TOPICS.push(...makeDiscreteGameTopics(textPrompt()));
 
 const els = {};
 let game = null;
@@ -178,7 +181,7 @@ function launchGame() {
     },
     onHit: ({ problem, isCorrect, label }) => {
       results.push({
-        generatorId: topic.generatorId,
+        generatorId: problem.generatorId || topic.generatorId,
         difficulty: null,
         seed: problem.seed,
         correct: isCorrect,

@@ -19,6 +19,7 @@ import { MAZE_ESCAPED_IMAGE, pickEncouragementCelebration, showCelebration } fro
 import { generateMaze, canMove, stepTo, solvePath } from '../game/mazeGenerator.js';
 import { parseNumberSpec } from '../skills/numberSpec.js';
 import { renderShape } from '../skills/shapeRenderer.js';
+import { makeDiscreteGameTopics } from '../game/discreteTopics.js';
 import { generateProblem as generateAddition, GENERATOR_ID as ADD_ID, MIN_VALUE as ADD_MIN, MAX_VALUE as ADD_MAX } from '../skills/additionFacts.js';
 import { generateProblem as generateSubtraction, GENERATOR_ID as SUB_ID, MIN_VALUE as SUB_MIN, MAX_VALUE as SUB_MAX } from '../skills/subtractionFacts.js';
 import { generateProblem as generateDivision, GENERATOR_ID as DIV_ID, MIN_DIVISOR, MAX_DIVISOR, MIN_QUOTIENT, MAX_QUOTIENT } from '../skills/divisionFacts.js';
@@ -100,6 +101,8 @@ const TOPICS = [
     },
   },
 ];
+
+TOPICS.push(...makeDiscreteGameTopics(textPrompt()));
 
 const els = {};
 let state = null;
@@ -277,7 +280,7 @@ function handleAnswer(index, chosenBtn) {
   const isCorrect = chosen === problem.answerDisplay;
 
   state.results.push({
-    generatorId: state.topic.generatorId,
+    generatorId: problem.generatorId || state.topic.generatorId,
     difficulty: null,
     seed: problem.seed,
     correct: isCorrect,

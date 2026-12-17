@@ -15,6 +15,7 @@ import { determineWinner } from '../app/duelScoring.js';
 import { listProfiles, getProfile } from '../core/profileStore.js';
 import { getProgress, recordQuizAttempt } from '../core/progressStore.js';
 import { computeDuelStats } from '../core/scoring.js';
+import { makeDiscreteGameTopics } from '../game/discreteTopics.js';
 import { parseNumberSpec } from '../skills/numberSpec.js';
 import { generateProblem as generateAddition, GENERATOR_ID as ADD_ID, MIN_VALUE as ADD_MIN, MAX_VALUE as ADD_MAX } from '../skills/additionFacts.js';
 import { generateProblem as generateSubtraction, GENERATOR_ID as SUB_ID, MIN_VALUE as SUB_MIN, MAX_VALUE as SUB_MAX } from '../skills/subtractionFacts.js';
@@ -91,6 +92,8 @@ const TOPICS = [
     renderPrompt: (p) => p.promptText,
   },
 ];
+
+TOPICS.push(...makeDiscreteGameTopics((p) => p.promptText));
 
 const els = {};
 let state = null;
@@ -244,7 +247,7 @@ function handleGridClick(playerIndex, event) {
   // round — a player who never got a chance (the other player answered
   // first) isn't counted as having missed it.
   state.results[playerIndex].push({
-    generatorId: state.topic.generatorId,
+    generatorId: state.currentProblem.generatorId || state.topic.generatorId,
     difficulty: null,
     seed: state.baseSeed + state.roundIndex,
     correct: isCorrect,
