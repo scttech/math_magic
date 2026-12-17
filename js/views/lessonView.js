@@ -24,10 +24,34 @@ function cacheElements() {
   els.printBtn = document.getElementById('print-lesson-btn');
 }
 
+// A body entry is normally one paragraph. If it has several lines, the lines
+// that start with "- " become a bullet list, and any other lines are
+// paragraphs: "Lead-in:\n- first\n- second" is a lead-in plus two bullets.
+function renderBodyEntry(entry) {
+  const parts = [];
+  let items = [];
+  const flush = () => {
+    if (items.length) {
+      const lis = items.map((item) => '<li>' + linkifyGlossaryTerms(item) + '</li>').join('');
+      parts.push('<ul>' + lis + '</ul>');
+    }
+    items = [];
+  };
+  for (const line of entry.split('\n')) {
+    if (line.startsWith('- ')) items.push(line.slice(2));
+    else {
+      flush();
+      if (line) parts.push(`<p>${linkifyGlossaryTerms(line)}</p>`);
+    }
+  }
+  flush();
+  return parts.join('');
+}
+
 function renderTextBlock(block) {
   const section = document.createElement('section');
   section.className = 'lesson-block lesson-text';
-  section.innerHTML = `<h2>${escapeHtml(block.heading)}</h2>${block.body.map((p) => `<p>${linkifyGlossaryTerms(p)}</p>`).join('')}`;
+  section.innerHTML = `<h2>${escapeHtml(block.heading)}</h2>${block.body.map(renderBodyEntry).join('')}`;
   return section;
 }
 

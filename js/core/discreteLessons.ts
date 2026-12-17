@@ -43,8 +43,8 @@ export const DISCRETE_LESSONS: Lesson[] = [
         heading: 'The Connectives',
         body: [
           'Connectives build compound statements from simpler ones. Each is defined by when it is true:',
-          '¬p (not p) has the opposite truth value to p. p ∧ q (and) is true only when both are true. p ∨ q (or) is false only when both are false, so it is an inclusive "or".',
-          'p ⊕ q (exclusive or) is true when exactly one of p and q is true. p → q (if p then q) is false only when p is true and q is false. p ↔ q (if and only if) is true when p and q have the same truth value.',
+          'The three basic connectives:\n- ¬p (not p) has the opposite truth value to p.\n- p ∧ q (and) is true only when both p and q are true.\n- p ∨ q (or) is false only when both are false. It is an inclusive "or": true when either, or both, are true.',
+          'Three more connectives:\n- p ⊕ q (exclusive or) is true when exactly one of p and q is true.\n- p → q (if p then q) is false only when p is true and q is false.\n- p ↔ q (if and only if) is true when p and q have the same truth value.',
         ],
       },
       {
@@ -67,8 +67,8 @@ export const DISCRETE_LESSONS: Lesson[] = [
         type: 'text',
         heading: 'Order of Operations',
         body: [
-          'When parentheses are missing, ¬ is applied first, then ∧, then ∨, and then → and ↔. This is the same idea as multiplication before addition. When in doubt, add parentheses.',
-          'Programmers will recognise these: ∧ is &&, ∨ is ||, ¬ is !, and ⊕ is the ^ operator on booleans.',
+          'When parentheses are missing, operators are applied in this order:\n- first ¬\n- then ∧\n- then ∨\n- then → and ↔\nThis is the same idea as multiplication before addition. When in doubt, add parentheses.',
+          'Programmers will recognise these:\n- ∧ is &&\n- ∨ is ||\n- ¬ is !\n- ⊕ is the ^ operator on booleans',
         ],
       },
       { type: 'checkpoint', difficulty: 'hard', intro: 'One more, using every connective.' },
@@ -167,7 +167,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         heading: 'Parts of a Conditional',
         body: [
           'In p → q, p is the hypothesis and q is the conclusion. Three related conditionals come up constantly.',
-          'The converse swaps the parts: q → p. The inverse negates both: ¬p → ¬q. The contrapositive does both: ¬q → ¬p.',
+          'Starting from p → q:\n- The converse swaps the parts: q → p.\n- The inverse negates both: ¬p → ¬q.\n- The contrapositive does both: ¬q → ¬p.',
           'Only the contrapositive is equivalent to the original. The converse and inverse can be false when the original is true; for instance "if it rains, the street is wet" does not mean "if the street is wet, it rained".',
         ],
       },
@@ -182,7 +182,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
       {
         type: 'text',
         heading: 'Negating a Whole Part',
-        body: ['If a part is compound, such as p ∧ q, negate the whole thing: ¬(p ∧ q). Do not rewrite it with De Morgan’s law here, because the question is about the form of the statement. The checkpoints ask for exactly that form.'],
+        body: ['If a part is compound, such as p ∧ q, negate the whole thing: ¬(p ∧ q).\nDo not rewrite it with De Morgan’s law here, because the question is about the form of the statement. The checkpoints ask for exactly that form.'],
       },
       { type: 'checkpoint', difficulty: 'medium', intro: 'One side of the conditional is compound.' },
       { type: 'checkpoint', difficulty: 'hard', intro: 'Both sides are built from several variables.' },
@@ -201,7 +201,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         heading: 'Equivalent Statements',
         body: [
           'Two statements are logically equivalent, written ≡, when they have the same truth value in every row. You can prove it with a truth table, or by applying known laws step by step.',
-          'The most useful laws: De Morgan’s laws, ¬(p ∧ q) ≡ ¬p ∨ ¬q and ¬(p ∨ q) ≡ ¬p ∧ ¬q. The conditional law, p → q ≡ ¬p ∨ q. The biconditional law, p ↔ q ≡ (p → q) ∧ (q → p). Double negation, ¬¬p ≡ p.',
+          'The most useful laws:\n- De Morgan’s laws: ¬(p ∧ q) ≡ ¬p ∨ ¬q and ¬(p ∨ q) ≡ ¬p ∧ ¬q\n- Conditional law: p → q ≡ ¬p ∨ q\n- Biconditional law: p ↔ q ≡ (p → q) ∧ (q → p)\n- Double negation: ¬¬p ≡ p',
         ],
       },
       {
@@ -256,7 +256,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
       {
         type: 'text',
         heading: 'Nested Quantifiers: Order Matters',
-        body: ['With two quantifiers, read from left to right. In ∀x ∃y P(x, y), each x gets its own y, which may be different for different x. In ∃y ∀x P(x, y) there must be one single y that works for every x. The second is much stronger.'],
+        body: ['With two quantifiers, read from left to right:\n- In ∀x ∃y P(x, y), each x gets its own y, which may be different for different x.\n- In ∃y ∀x P(x, y), there must be one single y that works for every x.\nThe second is much stronger.'],
       },
       {
         type: 'example',
@@ -281,8 +281,8 @@ export const DISCRETE_LESSONS: Lesson[] = [
         type: 'text',
         heading: 'De Morgan’s Laws for Quantifiers',
         body: [
-          '"Not everything has the property" means "something lacks it": ¬∀x P(x) ≡ ∃x ¬P(x).',
-          '"Nothing has the property" means "everything lacks it": ¬∃x P(x) ≡ ∀x ¬P(x).',
+          'Negation turns a quantifier around:\n- "Not everything has the property" means "something lacks it": ¬∀x P(x) ≡ ∃x ¬P(x).\n- "Nothing has the property" means "everything lacks it": ¬∃x P(x) ≡ ∀x ¬P(x).',
+          'These are the quantifier versions of De Morgan’s laws.',
           'To push a negation through a statement, flip each quantifier (∀ becomes ∃ and ∃ becomes ∀), and negate the predicate at the end.',
         ],
       },
@@ -298,7 +298,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
       {
         type: 'text',
         heading: 'Typing the Symbols',
-        body: ['You can type the words forall and exists in place of ∀ and ∃, and ~ or "not" for ¬. For a concrete predicate, turn ¬(x < y) into x ≥ y; either form is accepted.'],
+        body: ['You can type the words forall and exists in place of ∀ and ∃, and ~ or "not" for ¬.\nFor a concrete predicate, turn ¬(x < y) into x ≥ y; either form is accepted.'],
       },
       { type: 'checkpoint', difficulty: 'hard', intro: 'Negate a concrete inequality.' },
     ],
@@ -323,8 +323,8 @@ export const DISCRETE_LESSONS: Lesson[] = [
         type: 'text',
         heading: 'The Standard Rules',
         body: [
-          'Modus ponens: from p → q and p, conclude q. Modus tollens: from p → q and ¬q, conclude ¬p. Hypothetical syllogism: from p → q and q → r, conclude p → r. Disjunctive syllogism: from p ∨ q and ¬p, conclude q.',
-          'Addition: from p, conclude p ∨ q. Simplification: from p ∧ q, conclude p. Conjunction: from p and q, conclude p ∧ q. Resolution: from p ∨ q and ¬p ∨ r, conclude q ∨ r.',
+          'Rules for conditionals and “or”:\n- Modus ponens: from p → q and p, conclude q.\n- Modus tollens: from p → q and ¬q, conclude ¬p.\n- Hypothetical syllogism: from p → q and q → r, conclude p → r.\n- Disjunctive syllogism: from p ∨ q and ¬p, conclude q.',
+          'Rules for building and taking apart statements:\n- Addition: from p, conclude p ∨ q.\n- Simplification: from p ∧ q, conclude p.\n- Conjunction: from p and q, conclude p ∧ q.\n- Resolution: from p ∨ q and ¬p ∨ r, conclude q ∨ r.',
         ],
       },
       {
@@ -339,7 +339,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
       {
         type: 'text',
         heading: 'Rules Apply to Whole Statements',
-        body: ['In a rule, p and q can stand for any statements, however long. From (a ∧ b) → c and a ∧ b you can conclude c by modus ponens. Look at the overall shape and not at the letters.'],
+        body: ['In a rule, p and q can stand for any statements, however long.\nFor example, from (a ∧ b) → c and a ∧ b you can conclude c by modus ponens. Look at the overall shape and not at the letters.'],
       },
       { type: 'checkpoint', difficulty: 'hard', intro: 'The letters are replaced by compound statements.' },
     ],
@@ -364,7 +364,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         type: 'text',
         heading: 'Operations',
         body: [
-          'A ∪ B (union) holds everything in A or B or both. A ∩ B (intersection) holds what is in both. A − B (difference) holds what is in A but not B.',
+          'The three basic set operations:\n- A ∪ B (union) holds everything in A or B or both.\n- A ∩ B (intersection) holds what is in both.\n- A − B (difference) holds what is in A but not B.',
           'A ⊕ B (symmetric difference) holds what is in exactly one of the two. The complement of A holds everything in the universal set U that is not in A.',
         ],
       },
@@ -418,7 +418,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
       {
         type: 'text',
         heading: 'Three Sets',
-        body: ['For three sets, add the sets, subtract each pairwise overlap, and add back the triple overlap: |A ∪ B ∪ C| = |A| + |B| + |C| − |A ∩ B| − |A ∩ C| − |B ∩ C| + |A ∩ B ∩ C|. The triple overlap was added three times and subtracted three times in the pairs, so it needs to be added back once.'],
+        body: ['For three sets, add the sets, subtract each pairwise overlap, and add back the triple overlap:\n- |A ∪ B ∪ C| = |A| + |B| + |C| − |A ∩ B| − |A ∩ C| − |B ∩ C| + |A ∩ B ∩ C|\nThe triple overlap was added three times and subtracted three times in the pairs, so it needs to be added back once.'],
       },
       { type: 'checkpoint', difficulty: 'hard', intro: 'Use three-set inclusion–exclusion.' },
     ],
@@ -788,7 +788,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         type: 'text',
         heading: 'The Principle',
         body: [
-          'To prove P(n) for every integer n ≥ n₀: first show the base case P(n₀). Then show the inductive step: for any k ≥ n₀, if P(k) is true (the inductive hypothesis) then P(k + 1) is true.',
+          'To prove P(n) for every integer n ≥ n₀:\n- First show the base case P(n₀).\n- Then show the inductive step: for any k ≥ n₀, if P(k) is true (the inductive hypothesis) then P(k + 1) is true.',
           'Think of dominoes. The base case knocks over the first; the inductive step says each domino knocks over the next. Together they topple every domino from n₀ on. Both parts are required.',
         ],
       },
@@ -830,7 +830,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         body: [
           'Induction does not have to start at 0 or 1. Some statements fail for small n and then hold forever. The base case is the first n from which the statement stays true.',
           'Take 2ⁿ > n². At n = 1 it is true (2 > 1), but n = 2 gives 4 > 4, n = 3 gives 8 > 9 and n = 4 gives 16 > 16, all false. At n = 5, 32 > 25 is true. So n₀ = 5.',
-          'The inductive step for n ≥ 5: if 2^k > k², then 2^(k+1) = 2·2^k > 2k², and 2k² ≥ (k + 1)² whenever k ≥ 3 (since k² − 2k − 1 ≥ 0). So 2^(k+1) > (k + 1)².',
+          'The inductive step for n ≥ 5, assuming 2^k > k²:\n- Then 2^(k+1) = 2·2^k > 2k².\n- And 2k² ≥ (k + 1)² whenever k ≥ 3, since k² − 2k − 1 ≥ 0.\n- So 2^(k+1) > (k + 1)².',
         ],
       },
       {
@@ -1124,7 +1124,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
       {
         type: 'text',
         heading: 'Sums',
-        body: ['Putting numbers in for x and y gives identities. With x = y = 1: Σ C(n, k) = 2ⁿ, the number of subsets of an n-element set. With x = 2, y = 1: Σ C(n, k)·2ᵏ = 3ⁿ. For n = 6 the first sum is 64.'],
+        body: ['Putting numbers in for x and y gives identities:\n- With x = y = 1: Σ C(n, k) = 2ⁿ, the number of subsets of an n-element set.\n- With x = 2, y = 1: Σ C(n, k)·2ᵏ = 3ⁿ.\nFor n = 6 the first sum is 64.'],
       },
       { type: 'checkpoint', difficulty: 'hard', intro: "Pascal's rule and sums." },
     ],
@@ -1572,7 +1572,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         type: 'text',
         heading: 'The Master Theorem',
         body: [
-          'Compare a, the number of subproblems, with b^d. Case 1: a < b^d, and f(n) = Θ(n^d): the splitting work dominates. Case 2: a = b^d, and f(n) = Θ(n^d·log n): every level contributes equally. Case 3: a > b^d, and f(n) = Θ(n^(log_b a)): the many small subproblems dominate.',
+          'Compare a, the number of subproblems, with b^d:\n- Case 1: a < b^d, and f(n) = Θ(n^d). The splitting work dominates.\n- Case 2: a = b^d, and f(n) = Θ(n^d·log n). Every level contributes equally.\n- Case 3: a > b^d, and f(n) = Θ(n^(log_b a)). The many small subproblems dominate.',
           'Merge sort has a = 2, b = 2, d = 1, so a = b^d: case 2, which gives n log n. For f(n) = 4f(n/2) + n, a = 4 > 2¹ = 2: case 3, and f(n) = Θ(n²) since log₂ 4 = 2.',
         ],
       },
@@ -1663,7 +1663,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         heading: 'Relations and Their Properties',
         body: [
           'A relation R on a set A is a set of ordered pairs of elements of A. We write a R b when (a, b) ∈ R. "Less than" on the integers, "divides" on the positive integers and "has the same remainder mod 3" are all relations.',
-          'Reflexive: (x, x) ∈ R for every x. Irreflexive: (x, x) ∉ R for every x. Symmetric: (a, b) ∈ R implies (b, a) ∈ R. Antisymmetric: (a, b) and (b, a) both in R force a = b. Transitive: (a, b) and (b, c) in R force (a, c) ∈ R.',
+          'A relation R can have these properties:\n- Reflexive: (x, x) ∈ R for every x.\n- Irreflexive: (x, x) ∉ R for every x.\n- Symmetric: (a, b) ∈ R implies (b, a) ∈ R.\n- Antisymmetric: (a, b) and (b, a) both in R force a = b.\n- Transitive: (a, b) and (b, c) in R force (a, c) ∈ R.',
           'Test a property by hunting for a counterexample; if there is none, the property holds. Symmetric and antisymmetric are not opposites: equality is both, and the relation {(1, 2), (2, 1), (2, 3)} is neither symmetric nor antisymmetric.',
         ],
       },
@@ -1706,7 +1706,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         heading: 'The Smallest Fix',
         body: [
           'The closure of R with respect to a property is the smallest relation that contains R and has that property. You add only the pairs that are forced.',
-          'Reflexive closure: add every (x, x). Symmetric closure: for every (a, b) add (b, a). Transitive closure: whenever (a, b) and (b, c) are present, add (a, c), and repeat until nothing new appears. New pairs can create further chains, so one pass may not be enough.',
+          'The three closures:\n- Reflexive closure: add every (x, x).\n- Symmetric closure: for every (a, b) add (b, a).\n- Transitive closure: whenever (a, b) and (b, c) are present, add (a, c), and repeat until nothing new appears.\nNew pairs can create further chains, so one pass may not be enough.',
         ],
       },
       {
@@ -1769,7 +1769,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         heading: 'In or Out',
         body: [
           'A relation on an n-element set is any subset of its n² ordered pairs, so there are 2^(n²) relations in all. For a property, ask which pairs are forced and which choices remain independent.',
-          'Reflexive: the n diagonal pairs are forced, the other n² − n are free, so 2^(n(n−1)). Symmetric: each diagonal pair is a free choice, and each unordered pair {a, b} is in or out as a unit, so 2^(n(n+1)/2) relations.',
+          'Counting the relations on n elements with a property:\n- Reflexive: the n diagonal pairs are forced, the other n² − n are free, so 2^(n(n−1)).\n- Symmetric: each diagonal pair is a free choice, and each unordered pair {a, b} is in or out as a unit, so 2^(n(n+1)/2) relations.',
           'Antisymmetric: each diagonal pair is in or out (2 ways), and each unordered pair {a, b} has 3 options: only (a, b), only (b, a), or neither. That gives 2ⁿ·3^(n(n−1)/2).',
         ],
       },
@@ -2080,7 +2080,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         heading: "Euler's Formula",
         body: [
           'A graph is planar if it can be drawn in the plane with no two edges crossing. A planar drawing divides the plane into faces, including the unbounded outer face.',
-          "Euler's formula: for a connected planar graph with v vertices, e edges and f faces, v − e + f = 2. If the graph is simple and v ≥ 3, every face is bounded by at least 3 edges, which gives e ≤ 3v − 6. If it has no triangles, every face has at least 4 edges and e ≤ 2v − 4.",
+          "Euler's formula: for a connected planar graph with v vertices, e edges and f faces, v − e + f = 2. Two consequences:\n- If the graph is simple and v ≥ 3, every face is bounded by at least 3 edges, which gives e ≤ 3v − 6.\n- If it has no triangles, every face has at least 4 edges and e ≤ 2v − 4.",
           'These bounds show K₅ (10 edges, but 3·5 − 6 = 9) and K₃,₃ (9 edges, but 2·6 − 4 = 8) are not planar. By Kuratowski\'s theorem, a graph is nonplanar exactly when it contains a subdivision of K₅ or K₃,₃.',
         ],
       },
@@ -2145,7 +2145,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         heading: 'Search Trees',
         body: [
           'A binary search tree stores keys so that everything in the left subtree of a vertex is smaller and everything in the right subtree is larger. To insert a key, start at the root and go left or right by comparing, until you reach an empty spot.',
-          'A traversal visits every vertex once. Preorder: root, then the left subtree, then the right subtree. Inorder: left subtree, root, right subtree. Postorder: left subtree, right subtree, root. Each rule is applied again inside every subtree.',
+          'A traversal visits every vertex once. The three orders differ in when the root is visited:\n- Preorder: root, then the left subtree, then the right subtree.\n- Inorder: left subtree, root, right subtree.\n- Postorder: left subtree, right subtree, root.\nEach rule is applied again inside every subtree.',
           'The inorder traversal of a search tree lists the keys in increasing order. Preorder together with inorder (or postorder together with inorder) pins down the tree, because the first preorder key (or the last postorder key) is the root, and its position in the inorder list separates the left and right subtrees.',
         ],
       },
@@ -2202,7 +2202,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         heading: 'Subgraphs That Are Trees',
         body: [
           'A spanning tree of a connected graph G is a subgraph that contains every vertex of G and is a tree. Every connected graph has one: keep deleting an edge from a cycle until none remain. A spanning tree always has n − 1 edges.',
-          "Some counts: K_n has n^(n−2) spanning trees (Cayley's formula); the cycle C_n has n; K_{m,n} has m^(n−1)·n^(m−1). For a small graph, you can count directly: each spanning tree uses n − 1 of the edges, so test each choice of n − 1 edges and keep those that connect everything.",
+          "Some counts:\n- K_n has n^(n−2) spanning trees (Cayley's formula).\n- The cycle C_n has n.\n- K_{m,n} has m^(n−1)·n^(m−1).\nFor a small graph, you can count directly: each spanning tree uses n − 1 of the edges, so test each choice of n − 1 edges and keep those that connect everything.",
         ],
       },
       {
@@ -2230,7 +2230,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         heading: 'The Cheapest Connection',
         body: [
           'In a weighted connected graph, a minimum spanning tree is a spanning tree whose edge weights add up to the least possible total. Think of laying cable to connect every building at minimum cost.',
-          "Kruskal's algorithm: sort the edges by weight and go through them in order, taking an edge unless it would close a cycle (its endpoints are already connected). Stop after n − 1 edges. Prim's algorithm grows one tree: from a start vertex, repeatedly add the cheapest edge that leaves the tree. Both give a spanning tree of the same minimum total weight. Preferring heavy edges instead gives a maximum spanning tree.",
+          "Two algorithms find a minimum spanning tree:\n- Kruskal's algorithm: sort the edges by weight and go through them in order, taking an edge unless it would close a cycle (its endpoints are already connected). Stop after n − 1 edges.\n- Prim's algorithm grows one tree: from a start vertex, repeatedly add the cheapest edge that leaves the tree.\nBoth give a spanning tree of the same minimum total weight. Preferring heavy edges instead gives a maximum spanning tree.",
         ],
       },
       {
@@ -2372,7 +2372,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         type: 'text',
         heading: 'Following an Algorithm by Hand',
         body: [
-          'Linear search compares the target with each entry in turn, so it needs up to n comparisons. Binary search needs a sorted list: probe the middle position ⌊(low + high)/2⌋, then discard the half that cannot hold the target. It makes at most ⌊log₂ n⌋ + 1 probes, which is why sorted data is so valuable.',
+          'Two searches to know:\n- Linear search compares the target with each entry in turn, so it needs up to n comparisons.\n- Binary search needs a sorted list: probe the middle position ⌊(low + high)/2⌋, then discard the half that cannot hold the target. It makes at most ⌊log₂ n⌋ + 1 probes, which is why sorted data is so valuable.',
           'Bubble sort sweeps through the list swapping neighbors that are out of order, and repeats until a sweep makes no swap. Each swap fixes exactly one inversion (a pair in the wrong order), so the total number of swaps equals the number of inversions. The worst case is n(n − 1)/2, making it O(n²).',
           'The Euclidean algorithm computes gcd(a, b) by replacing (a, b) with (b, a mod b) until the remainder is 0. The number of divisions is O(log b); the worst case is consecutive Fibonacci numbers.',
         ],
@@ -2711,7 +2711,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         type: 'text',
         heading: 'Patterns for Languages',
         body: [
-          'Regular expressions describe languages built from three operations. Concatenation AB matches a string that matches A followed by one that matches B. Union A ∪ B matches anything that matches either one. The star A* matches zero or more repetitions of A, including the empty string ε. Star binds tightest, then concatenation, then union, so 01* means 0 followed by any number of 1s, while (01)* repeats 01.',
+          'Regular expressions describe languages built from three operations:\n- Concatenation AB matches a string that matches A followed by one that matches B.\n- Union A ∪ B matches anything that matches either one.\n- The star A* matches zero or more repetitions of A, including the empty string ε.\nStar binds tightest, then concatenation, then union, so 01* means 0 followed by any number of 1s, while (01)* repeats 01.',
           'Kleene’s theorem says the languages described by regular expressions are exactly the languages accepted by finite automata. To test a string, look for a way to cut it into pieces that match the parts. For the shortest string, use the cheapest option in each part (zero repetitions for a star). To count the strings of a given length, list them systematically.',
         ],
       },
@@ -2740,7 +2740,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         heading: 'Phrase-Structure Grammars',
         body: [
           'A grammar has a start symbol S, nonterminals (capital letters), terminals (lowercase letters that appear in the final strings), and rules that rewrite a nonterminal. The rule S → aSb | ε means S can be replaced by aSb or by the empty string. A derivation starts at S and applies rules until only terminals remain; the language of the grammar is every terminal string that can be derived.',
-          'The grammar S → aSb | ε generates ε, ab, aabb, aaabbb, …: the strings aⁿbⁿ, which no finite automaton can recognize because it would have to count. Grammars whose rules replace a single nonterminal are context-free; those of the form A → aB or A → a generate exactly the regular languages. To decide whether a string is generated, work out the shape every derivable string must have.',
+          'The grammar S → aSb | ε generates ε, ab, aabb, aaabbb, …: the strings aⁿbⁿ, which no finite automaton can recognize because it would have to count.\nTwo kinds of grammar to know:\n- Grammars whose rules replace a single nonterminal are context-free.\n- Those whose rules have the form A → aB or A → a generate exactly the regular languages.\nTo decide whether a string is generated, work out the shape every derivable string must have.',
         ],
       },
       {
@@ -2796,7 +2796,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         type: 'text',
         heading: 'Three Ways to Prove "If p Then q"',
         body: [
-          'A direct proof assumes p and reasons step by step to q. A proof by contrapositive assumes ¬q and reasons to ¬p; this is legitimate because "if ¬q then ¬p" is logically equivalent to "if p then q". A proof by contradiction assumes p and ¬q together and derives a contradiction, a statement that is both true and false, showing the assumption was impossible.',
+          'Three common ways to prove "if p then q":\n- Direct proof: assume p and reason step by step to q.\n- Contrapositive: assume ¬q and reason to ¬p. This is legitimate because "if ¬q then ¬p" is logically equivalent to "if p then q".\n- Contradiction: assume p and ¬q together and derive a contradiction, a statement that is both true and false, showing the assumption was impossible.',
           'The setup is the part that can be checked mechanically, so it is worth getting exactly right: the assumption you start from, and the target you must reach. A common slip is to negate incorrectly. By De Morgan’s laws, the negation of "a or b" is "not a and not b".',
         ],
       },
@@ -2852,7 +2852,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         type: 'text',
         heading: 'The Four Related Statements',
         body: [
-          'From "if p then q" you can form the converse "if q then p", the inverse "if ¬p then ¬q" and the contrapositive "if ¬q then ¬p". The contrapositive always has the same truth value as the original. The converse and inverse have the same truth value as each other (the inverse is the contrapositive of the converse), but not, in general, the same truth value as the original.',
+          'From "if p then q" you can form:\n- the converse "if q then p"\n- the inverse "if ¬p then ¬q"\n- the contrapositive "if ¬q then ¬p"\nThe contrapositive always has the same truth value as the original. The converse and inverse have the same truth value as each other (the inverse is the contrapositive of the converse), but not, in general, the same truth value as the original.',
           'For divisibility: "if n is divisible by a then n is divisible by b" is true for every n exactly when b divides a. So "if divisible by 12 then divisible by 4" is true but its converse "if divisible by 4 then divisible by 12" is false (n = 4). Confusing a statement with its converse is a classic fallacy.',
         ],
       },
@@ -2908,7 +2908,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         type: 'text',
         heading: 'Finitely Many Cases',
         body: [
-          'To prove that an expression is divisible by m for every integer n, you cannot test infinitely many values, but you do not need to. If n ≡ r (mod m) then f(n) ≡ f(r) (mod m) for any polynomial f with integer coefficients, so it is enough to check the m residues r = 0, 1, …, m − 1. If all of them give f(r) ≡ 0, the claim is proved by cases; if one fails, that r gives a counterexample.',
+          'To prove that an expression is divisible by m for every integer n, you cannot test infinitely many values, but you do not need to.\nIf n ≡ r (mod m) then f(n) ≡ f(r) (mod m) for any polynomial f with integer coefficients. So it is enough to check the m residues r = 0, 1, …, m − 1:\n- If all of them give f(r) ≡ 0, the claim is proved by cases.\n- If one fails, that r gives a counterexample.',
           'Example: n³ − n is divisible by 6 for every n. Checking r = 0 to 5 gives 0, 0, 6, 24, 60, 120, all multiples of 6. Equivalently n³ − n = (n − 1)n(n + 1) is a product of three consecutive integers.',
         ],
       },
@@ -2936,7 +2936,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         type: 'text',
         heading: 'The Arithmetic of Even and Odd',
         body: [
-          'An integer is even if it equals 2k and odd if it equals 2k + 1. Adding: even + even = even, odd + odd = even, even + odd = odd. Multiplying: if either factor is even the product is even; only odd × odd is odd. Squaring keeps parity: n² is even exactly when n is even.',
+          'An integer is even if it equals 2k and odd if it equals 2k + 1.\n- Adding: even + even = even, odd + odd = even, even + odd = odd.\n- Multiplying: if either factor is even the product is even; only odd × odd is odd.\n- Squaring keeps parity: n² is even exactly when n is even.',
           'These rules turn parity questions into small tables. Replace each variable by "even" or "odd" and simplify subexpressions from the inside out. Many direct proofs and contrapositive proofs about integers are exactly this calculation written with 2k and 2k + 1.',
         ],
       },
@@ -3020,8 +3020,8 @@ export const DISCRETE_LESSONS: Lesson[] = [
         type: 'text',
         heading: 'Closed Forms for Sums',
         body: [
-          'The sum a_m + a_{m+1} + … + a_n is written with the summation symbol Σ, with the index below and the last value above. Many sums have a closed form that avoids adding term by term. For an arithmetic series, the sum is (number of terms)·(first + last)/2. For a geometric series, Σ_{i=0}^{n} a·rⁱ = a(r^(n+1) − 1)/(r − 1) when r ≠ 1; and if |r| < 1 the infinite series converges to a/(1 − r).',
-          'Three more to remember: Σ_{i=1}^{n} i = n(n + 1)/2, Σ_{i=1}^{n} i² = n(n + 1)(2n + 1)/6 and Σ_{i=1}^{n} i³ = (n(n + 1)/2)². To start the sum at m instead of 1, subtract the sum up to m − 1.',
+          'The sum a_m + a_{m+1} + … + a_n is written with the summation symbol Σ, with the index below and the last value above. Many sums have a closed form that avoids adding term by term:\n- Arithmetic series: (number of terms)·(first + last)/2.\n- Geometric series: Σ_{i=0}^{n} a·rⁱ = a(r^(n+1) − 1)/(r − 1) when r ≠ 1.\n- Infinite geometric series: if |r| < 1, the sum converges to a/(1 − r).',
+          'Three more to remember:\n- Σ_{i=1}^{n} i = n(n + 1)/2\n- Σ_{i=1}^{n} i² = n(n + 1)(2n + 1)/6\n- Σ_{i=1}^{n} i³ = (n(n + 1)/2)²\nTo start the sum at m instead of 1, subtract the sum up to m − 1.',
         ],
       },
       {
@@ -3048,7 +3048,7 @@ export const DISCRETE_LESSONS: Lesson[] = [
         type: 'text',
         heading: 'Nested and Collapsing Sums',
         body: [
-          'A double sum is evaluated from the inside out: for each value of the outer index, sum over the inner index, then sum those results. When the summand factors as f(i)·g(j) and the limits are independent, the double sum is the product (Σ f(i))(Σ g(j)). When the inner limit depends on the outer index (j from 1 to i), compute the inner sum as a formula in i first.',
+          'A double sum is evaluated from the inside out: for each value of the outer index, sum over the inner index, then sum those results. Two cases are worth knowing:\n- When the summand factors as f(i)·g(j) and the limits are independent, the double sum is the product (Σ f(i))(Σ g(j)).\n- When the inner limit depends on the outer index (j from 1 to i), compute the inner sum as a formula in i first.',
           'A telescoping sum collapses because consecutive terms cancel: Σ_{i=a}^{n} (f(i + 1) − f(i)) = f(n + 1) − f(a). The trick for fractions is partial fractions: 1/(i(i + 1)) = 1/i − 1/(i + 1). Products telescope the same way: (2/1)(3/2)(4/3)⋯((n + 1)/n) = n + 1.',
         ],
       },
@@ -3132,8 +3132,8 @@ export const DISCRETE_LESSONS: Lesson[] = [
         type: 'text',
         heading: 'Boolean Operations',
         body: [
-          'A zero–one matrix has only 0s and 1s. For two of the same size, the join A ∨ B has a 1 wherever either has a 1, and the meet A ∧ B has a 1 only where both do. The Boolean product A ⊙ B uses AND for multiplication and OR for addition: entry (i, j) is 1 exactly when there is a k with a_ik = 1 and b_kj = 1.',
-          'These matrices describe relations and graphs. The matrix of a relation R has a 1 in position (i, j) when i is related to j. The matrix of "R followed by S" is M_R ⊙ M_S, and the Boolean power A^[k] = A ⊙ … ⊙ A shows which pairs are joined by a path of exactly k steps.',
+          'A zero–one matrix has only 0s and 1s. For two of the same size:\n- The join A ∨ B has a 1 wherever either has a 1.\n- The meet A ∧ B has a 1 only where both do.\n- The Boolean product A ⊙ B uses AND for multiplication and OR for addition: entry (i, j) is 1 exactly when there is a k with a_ik = 1 and b_kj = 1.',
+          'These matrices describe relations and graphs:\n- The matrix of a relation R has a 1 in position (i, j) when i is related to j.\n- The matrix of "R followed by S" is M_R ⊙ M_S.\n- The Boolean power A^[k] = A ⊙ … ⊙ A shows which pairs are joined by a path of exactly k steps.',
         ],
       },
       {
