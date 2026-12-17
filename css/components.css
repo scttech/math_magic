@@ -1735,3 +1735,51 @@ input[type='number'] {
 .me-arrow, .me-loop { stroke: var(--color-primary); stroke-width: 2.5; }
 .me-arrow.me-second { stroke: #c27a00; }
 .me-tile { stroke: var(--color-primary-dark); stroke-width: 1.5; }
+
+/* Boolean circuit explorer (.ce-*) and flow / matching explorer (.fe-*) */
+.ce-expr-label { flex: 1 1 22rem; }
+.ce-expr { width: min(100%, 26rem); font-size: 1.05rem; padding: 0.35rem 0.5rem; }
+.ce-error { color: var(--color-error); font-weight: 600; margin: 0.25rem 0 0.75rem; }
+.ce.ce-invalid .ce-body { opacity: 0.55; }
+.ce-panel + .ce-panel, .fe-panel + .fe-panel { margin-top: 1.5rem; border-top: 1px solid var(--color-border); padding-top: 1rem; }
+.ce-svg, .fe-svg { width: 100%; max-width: 760px; height: auto; display: block; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.fe-flow-svg { max-width: 680px; }
+.fe-match-svg { max-width: 460px; }
+.ce-wire { stroke: #9a9aa8; stroke-width: 2.5; }
+.ce-wire.ce-on { stroke: var(--color-success); stroke-width: 3.5; }
+.ce-gate rect { fill: #fff; stroke: var(--color-primary-dark); stroke-width: 2; }
+.ce-gate.ce-on rect { fill: #d8f1e2; stroke: var(--color-success); }
+.ce-gate-label { font-size: 12px; font-weight: 700; fill: var(--color-text); pointer-events: none; }
+.ce-input circle { fill: #fff; stroke: var(--color-primary-dark); stroke-width: 2.5; }
+.ce-input.ce-on circle { fill: #9fe0b8; stroke: var(--color-success); }
+.ce-input.ce-toggle { cursor: pointer; }
+.ce-input.ce-toggle:focus-visible circle { stroke: var(--color-error); stroke-width: 4; outline: none; }
+.ce-input-label { font-size: 14px; font-weight: 700; fill: var(--color-text); pointer-events: none; }
+.ce-out { fill: #fff; stroke: var(--color-primary-dark); stroke-width: 2.5; }
+.ce-out.ce-on { fill: #9fe0b8; stroke: var(--color-success); }
+.ce-val { font-size: 13px; font-weight: 700; fill: var(--color-text); }
+.ce-val-small { font-size: 11px; fill: var(--color-text-muted); }
+.ce-switch[aria-pressed='true'] { background: var(--color-success); color: #fff; }
+.ce-table tr[tabindex] { cursor: pointer; }
+.ce-table tr.ce-current td { background: #fff3c4; font-weight: 700; }
+.ce-table td.ce-true { color: var(--color-success); font-weight: 700; }
+.ce-kmap td { min-width: 2.6rem; height: 2.6rem; font-weight: 700; }
+.ce-kmap td.ce-true { color: var(--color-primary-dark); }
+.ce-kmap td.ce-current-cell { outline: 3px solid #c58a00; outline-offset: -3px; }
+.fe-edges-label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
+.fe-edges { display: block; width: min(100%, 22rem); margin-top: 0.3rem; font-family: ui-monospace, Consolas, monospace; font-size: 0.95rem; padding: 0.4rem; }
+.fe-edge { stroke: #7a7a86; stroke-width: 2.5; }
+.fe-edge.fe-used { stroke: var(--color-primary); stroke-width: 3.5; }
+.fe-edge.fe-full { stroke: #7a4bbf; stroke-width: 4; }
+.fe-edge.fe-path { stroke: #c58a00; stroke-width: 6; }
+.fe-edge.fe-cut { stroke: var(--color-error); stroke-dasharray: 8 5; stroke-width: 5; }
+.fe-medge { stroke: #b4b4c0; stroke-width: 2; }
+.fe-medge.fe-matched { stroke: var(--color-success); stroke-width: 5; }
+.fe-medge.fe-path { stroke: #c58a00; stroke-width: 5; stroke-dasharray: 2 0; }
+.fe-medge.fe-path.fe-matched { stroke: #c58a00; }
+.fe-side { font-size: 13px; font-weight: 700; fill: var(--color-text-muted); }
+.gs-node.fe-hall circle { fill: #f9d0d0; stroke: var(--color-error); stroke-width: 4; }
+.gs-node.fe-cover circle { stroke-width: 6; stroke: var(--color-primary-dark); }
+.fe-grid td { padding: 0.25rem 0.6rem; }
+.fe-grid input[type='checkbox'] { width: 1.15rem; height: 1.15rem; cursor: pointer; }
+.fe-panel input[type='number'] { width: 4.5rem; }

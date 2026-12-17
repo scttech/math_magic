@@ -12,7 +12,9 @@ export type LessonBlock =
 export type LessonSimulation =
   | { kind: 'graph'; heading: string; caption: string; after?: number; config: { preset?: string; directed?: boolean; weighted?: boolean; algorithms?: string[] } }
   | { kind: 'automaton'; heading: string; caption: string; after?: number; config: { preset?: string; input?: string } }
-  | { kind: 'modular'; heading: string; caption: string; after?: number; config: { panels?: string[]; m?: number; a?: number; b?: number } };
+  | { kind: 'modular'; heading: string; caption: string; after?: number; config: { panels?: string[]; m?: number; a?: number; b?: number } }
+  | { kind: 'circuit'; heading: string; caption: string; after?: number; config: { expr?: string; panels?: string[] } }
+  | { kind: 'flow'; heading: string; caption: string; after?: number; config: { panels?: string[]; preset?: string; matching?: string } };
 
 export interface Lesson {
   id: string;
@@ -2503,6 +2505,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.booleanAlgebra.evaluateExpression',
     title: 'Boolean Expressions and Truth Tables',
     summary: 'Evaluating expressions built from OR, AND and complement, and counting the rows where they are 1.',
+    simulation: {
+      kind: 'circuit',
+      heading: 'Expression, circuit and table',
+      caption: 'Type an expression and watch it become a circuit and a truth table. Click an input to flip it, and click a table row to set the inputs to that row.',
+      config: { expr: 'A·B + ¬C', panels: ['circuit', 'table'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -2531,6 +2539,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.booleanAlgebra.sumOfProducts',
     title: 'Sum-of-Products and Product-of-Sums',
     summary: 'Writing any Boolean function from its truth table, and simplifying the result.',
+    simulation: {
+      kind: 'circuit',
+      heading: 'Canonical and simplest forms',
+      caption: 'The table shows where the output is 1; each such row gives one product term of the canonical sum. Compare it with the simplest form below the table.',
+      config: { expr: 'A⊕B', panels: ['table', 'kmap'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -2560,6 +2574,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.booleanAlgebra.dualAndComplement',
     title: 'Duality and De Morgan',
     summary: 'Swapping + and ·, and pushing complements down onto single variables.',
+    simulation: {
+      kind: 'circuit',
+      heading: 'Check De Morgan’s laws',
+      caption: 'Type ¬(A·B) and then ¬A + ¬B, and compare the truth tables. They match in every row, which is De Morgan’s law.',
+      config: { expr: '¬(A·B)', panels: ['circuit', 'table'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -2616,6 +2636,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.booleanAlgebra.logicCircuits',
     title: 'Logic Gates and Circuits',
     summary: 'Tracing signals through AND, OR, NAND, NOR, XOR and NOT gates.',
+    simulation: {
+      kind: 'circuit',
+      heading: 'Trace the signals',
+      caption: 'Flip the inputs and follow each wire: green wires carry 1, grey wires carry 0. Try the NAND and XOR examples.',
+      config: { expr: 'A·B + ¬C', panels: ['circuit'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -2644,6 +2670,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.booleanAlgebra.minimization',
     title: 'Minimization and Karnaugh Maps',
     summary: 'Prime implicants, essential ones, and the cheapest sum of products.',
+    simulation: {
+      kind: 'circuit',
+      heading: 'Karnaugh map groups',
+      caption: 'The map shades each group of neighbouring 1s. Pick the four-variable example and see how the groups wrap around the edges.',
+      config: { expr: 'A·B + A·¬B·C + ¬A·¬B·¬C', panels: ['kmap'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -3989,6 +4021,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.booleanAlgebra.adders',
     title: 'Adders',
     summary: 'Adding binary numbers with logic circuits.',
+    simulation: {
+      kind: 'circuit',
+      heading: 'The full adder',
+      caption: 'The sum bit of a full adder is A ⊕ B ⊕ C, and the carry is A·B + C·(A ⊕ B). Try all eight rows of inputs.',
+      config: { expr: '(A ⊕ B) ⊕ C', panels: ['circuit', 'table'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -4018,6 +4056,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.booleanAlgebra.functionalCompleteness',
     title: 'Functional Completeness',
     summary: 'Which sets of operators can build every Boolean function.',
+    simulation: {
+      kind: 'circuit',
+      heading: 'Building from NAND',
+      caption: 'Type A NAND B and then ¬(A·B): they are the same circuit. Try to find an expression for ¬A using only NAND, and check its table.',
+      config: { expr: 'A NAND B', panels: ['circuit', 'table'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -4047,6 +4091,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.booleanAlgebra.booleanLawName',
     title: 'The Laws of Boolean Algebra',
     summary: 'Naming the identities used to prove that two expressions are equal.',
+    simulation: {
+      kind: 'circuit',
+      heading: 'Laws change the circuit, not the function',
+      caption: 'Compare A·B + A·¬B with A: the tables agree, but the first circuit needs more gates.',
+      config: { expr: 'A·B + A·¬B', panels: ['circuit', 'kmap'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -4075,6 +4125,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.booleanAlgebra.dontCares',
     title: 'Don’t-Care Conditions',
     summary: 'Using input combinations whose output does not matter.',
+    simulation: {
+      kind: 'circuit',
+      heading: 'Groups and neighbours',
+      caption: 'Look at which groups the map draws; a don’t-care cell would let a group grow even larger.',
+      config: { expr: '¬A·¬B·C·D + A·¬B·C·D + ¬A·B·C·D', panels: ['kmap'] },
+    },
     blocks: [
       {
         type: 'text',
@@ -4733,6 +4789,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.graphs.hallMatching',
     title: 'Matchings and Hall’s Theorem',
     summary: 'Assigning applicants to jobs, and when it cannot be done.',
+    simulation: {
+      kind: 'flow',
+      heading: 'Matching and Hall’s condition',
+      caption: 'Step through the applicants. Then choose “Hall’s condition fails” and see which set of applicants is too large for its jobs.',
+      config: { panels: ['matching'], matching: 'hall' },
+    },
     blocks: [
       {
         type: 'text',
@@ -4796,6 +4858,12 @@ export const DISCRETE_LESSONS: Lesson[] = [
     generatorId: 'discrete.graphs.maxFlow',
     title: 'Maximum Flow',
     summary: 'Pushing as much as possible through a capacitated network.',
+    simulation: {
+      kind: 'flow',
+      heading: 'Augmenting paths and the minimum cut',
+      caption: 'Step through the augmenting paths. When none is left, the dashed red edges are a minimum cut with the same capacity as the flow.',
+      config: { panels: ['flow'], preset: 'textbook' },
+    },
     blocks: [
       {
         type: 'text',
