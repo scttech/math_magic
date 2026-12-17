@@ -22,6 +22,8 @@ import { _internal as _algorithms, linearBelowSquare, polyBelowExponential, loop
 import { _internal as _bool, parseBool, printNode, evalNode, truthTable, analyze, cubeCovers, dualNode, complementNode, runCircuit, functionCheck } from '../../../js/generators/discrete/booleanAlgebra.ts';
 import { _internal as _automata, runDfa, dfaAccepts, reachableStates, shortestAccepted, countAccepted, nfaAccepts, nfaRun, subsetStates, runMealy, matchesRegex, printRegex, regexToJs, isTidy, GRAMMARS, generates, derivationSteps, runTm, TM_FAMILIES } from '../../../js/generators/discrete/automata.ts';
 import { _internal as _proofs, CONDITIONALS, CLAIMS, TECHNIQUE_NAMES, divisibilityImplication, inverseHolds, firstFailure, goodResidues, valueOf, parityOf, printParity, isPerfectSquare, IRRATIONAL_FACTS } from '../../../js/generators/discrete/proofs.ts';
+import { arithmeticTerm, geometricTerm, quadraticTerm, quadraticText, sumOfSquares, sumOfCubes, geometricSum, doubleSumLinear, reduceFraction } from '../../../js/generators/discrete/sequences.ts';
+import { _internal as _matrices, multiply, addMatrices, transpose, trace, identity, determinant, unimodularInverse, chainCost, booleanProduct, booleanPower, joinMatrices, meetMatrices } from '../../../js/generators/discrete/matrices.ts';
 import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
@@ -30,9 +32,9 @@ const SEEDS = 120;
 const produce = (generatorModule, difficulty, seed) => generatorModule.generate({ difficulty, rng: createRng(seed * 7919 + difficulty.length) });
 
 QUnit.module('generators/discrete (every generator)', () => {
-  QUnit.test('the course is registered with the topics from chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13, and sections 1.7 and 1.8', (assert) => {
+  QUnit.test('the course is registered with the topics from chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13, sections 1.7 and 1.8, and sections 2.4 and 2.6', (assert) => {
     assert.ok(listGrades().includes('discrete'));
-    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations', 'graphs', 'trees', 'algorithms', 'booleanAlgebra', 'automata', 'proofs']);
+    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations', 'graphs', 'trees', 'algorithms', 'booleanAlgebra', 'automata', 'proofs', 'sequences', 'matrices']);
     assert.equal(gradeLabel('discrete'), 'Discrete Mathematics');
     assert.equal(gradeLabel('6'), 'Grade 6');
     for (const topic of listTopics('discrete')) assert.notEqual(topicLabel(topic), topic, `${topic} has a display label`);
@@ -2057,5 +2059,276 @@ QUnit.module('generators/discrete (proofs)', () => {
     assert.equal(divisibilityImplication(4, 12).holds, false);
     assert.equal(parityOf({ k: 'add', a: { k: 'mul', a: { k: 'var', v: 'a' }, b: { k: 'var', v: 'b' } }, b: { k: 'var', v: 'a' } }, { a: 1, b: 0 }), 1);
     assert.equal(isPerfectSquare(16), true);
+  });
+});
+
+QUnit.module('generators/discrete (sequences)', () => {
+  // Exact BigInt fraction in lowest terms.
+  const frac = (n, d) => {
+    const g = (a, b) => (b === 0n ? (a < 0n ? -a : a) : g(b, a % b));
+    const k = g(n, d) || 1n;
+    return d < 0n ? [-n / k, -d / k] : [n / k, d / k];
+  };
+  const showFraction = ([num, den]) => (den === 1n ? String(num) : `${num}/${den}`);
+
+  QUnit.test('sequence term formulas agree with building the sequence term by term', (assert) => {
+    for (const a of [-5, 0, 3, 11]) for (const d of [-4, -1, 2, 7]) {
+      let term = a;
+      for (let n = 1; n <= 60; n++) {
+        assert.equal(arithmeticTerm(a, d, n), term);
+        term += d;
+      }
+    }
+    for (const a of [1, 3, 5]) for (const r of [-3, -2, 2, 3, 4]) {
+      let term = a;
+      for (let n = 1; n <= 10; n++) {
+        assert.equal(geometricTerm(a, r, n), term);
+        term *= r;
+      }
+    }
+    for (const [p, q, c] of [[1, 0, 0], [2, -3, 5], [3, 5, -4], [1, -3, 5]]) {
+      // Extend the first four terms using constant second differences.
+      const terms = [1, 2, 3, 4].map((n) => p * n * n + q * n + c);
+      const first = [terms[1] - terms[0], terms[2] - terms[1], terms[3] - terms[2]];
+      const second = first[1] - first[0];
+      assert.equal(first[2] - first[1], second);
+      let diff = first[2];
+      let value = terms[3];
+      for (let n = 5; n <= 20; n++) {
+        diff += second;
+        value += diff;
+        assert.equal(quadraticTerm(p, q, c, n), value, `n=${n}`);
+      }
+    }
+    const gen = getById('discrete.sequences.sequenceTerms');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 80; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      if (meta.kind === 'arithmetic') {
+        let t = meta.a;
+        for (let n = 1; n < meta.k; n++) t += meta.d;
+        assert.equal(answerDisplay, String(t));
+      } else if (meta.kind === 'findIndex') {
+        let t = meta.a;
+        let n = 1;
+        const target = meta.a + (meta.k - 1) * meta.d;
+        while (t !== target) { t += meta.d; n++; }
+        assert.equal(answerDisplay, String(n));
+      } else if (meta.kind === 'geometric') {
+        let t = meta.a;
+        for (let n = 1; n < meta.k; n++) t *= meta.d;
+        assert.equal(answerDisplay, String(t));
+      } else assert.equal(answerDisplay, String(meta.a * meta.k * meta.k + meta.d * meta.k + meta.c));
+    }
+    assert.equal(quadraticText(1, -3, 5), 'n² − 3n + 5');
+    assert.equal(quadraticText(2, 1, 0), '2n² + n');
+  });
+
+  QUnit.test('series closed forms agree with adding the terms', (assert) => {
+    for (let n = 1; n <= 60; n++) {
+      let squares = 0, cubes = 0;
+      for (let i = 1; i <= n; i++) { squares += i * i; cubes += i ** 3; }
+      assert.equal(sumOfSquares(n), squares);
+      assert.equal(sumOfCubes(n), cubes);
+    }
+    for (const a of [1, 2, 5]) for (const r of [-3, -2, 2, 3, 4]) for (let n = 0; n <= 9; n++) {
+      let total = 0;
+      for (let i = 0; i <= n; i++) total += a * r ** i;
+      assert.equal(geometricSum(a, r, n), total, `a=${a} r=${r} n=${n}`);
+    }
+    const gen = getById('discrete.sequences.seriesSums');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { meta, answerDisplay, checkAnswer } = produce(gen, difficulty, seed);
+      let total = 0;
+      if (meta.kind === 'sigmaLinear') for (let i = meta.m; i <= meta.n; i++) total += meta.a * i + meta.b;
+      else if (meta.kind === 'fromTerms') for (let i = 0; i < meta.n; i++) total += meta.a + i * meta.b;
+      else if (meta.kind === 'geometric') for (let i = 0; i <= meta.n; i++) total += meta.a * meta.b ** i;
+      else if (meta.kind === 'squares' || meta.kind === 'squaresRange') for (let i = meta.m; i <= meta.n; i++) total += i * i;
+      else if (meta.kind === 'cubes') for (let i = meta.m; i <= meta.n; i++) total += i ** 3;
+      if (meta.kind === 'infinite') {
+        let partial = 0;
+        for (let i = 0; i < 200; i++) partial += meta.a * (1 / meta.b) ** i;
+        const [num, den] = answerDisplay.includes('/') ? answerDisplay.split('/').map(Number) : [Number(answerDisplay), 1];
+        assert.ok(Math.abs(partial - num / den) < 1e-9, answerDisplay);
+        assert.ok(checkAnswer(answerDisplay));
+      } else assert.equal(answerDisplay, String(total), JSON.stringify(meta));
+    }
+  });
+
+  QUnit.test('double sums, telescoping sums and products agree with exact computation', (assert) => {
+    for (let m = 1; m <= 8; m++) for (let n = 1; n <= 8; n++) for (const [a, b] of [[1, 1], [2, 5], [4, 3]]) {
+      let total = 0;
+      for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) total += a * i + b * j;
+      assert.equal(doubleSumLinear(a, b, m, n), total);
+    }
+    const gen = getById('discrete.sequences.advancedSums');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      const { kind, a, b, m, n } = meta;
+      let expected;
+      if (kind === 'difference') { let t = 0; for (let i = 1; i <= n; i++) t += (i + 1) ** 2 - i ** 2; expected = String(t); }
+      else if (kind === 'product') { let t = 0; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) t += i * j; expected = String(t); }
+      else if (kind === 'linear') { let t = 0; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) t += a * i + b * j; expected = String(t); }
+      else if (kind === 'triangular') { let t = 0; for (let i = 1; i <= n; i++) for (let j = 1; j <= i; j++) t += j; expected = String(t); }
+      else if (kind === 'telescopeSum') {
+        let acc = [0n, 1n];
+        for (let i = m; i <= n; i++) acc = frac(acc[0] * BigInt(i * (i + 1)) + acc[1], acc[1] * BigInt(i * (i + 1)));
+        expected = showFraction(acc);
+      } else if (kind === 'telescopeProduct') {
+        let acc = [1n, 1n];
+        for (let i = 1; i <= n; i++) acc = frac(acc[0] * BigInt(i + 1), acc[1] * BigInt(i));
+        expected = showFraction(acc);
+      } else {
+        let acc = [1n, 1n];
+        for (let i = 2; i <= n; i++) acc = frac(acc[0] * BigInt(i * i - 1), acc[1] * BigInt(i * i));
+        expected = showFraction(acc);
+      }
+      assert.equal(answerDisplay, expected, JSON.stringify(meta));
+    }
+    assert.deepEqual(reduceFraction(16, 36), [4, 9]);
+    assert.deepEqual(reduceFraction(6, -4), [-3, 2]);
+  });
+
+  QUnit.test('the sequence lessons have hand-worked answers that are right', (assert) => {
+    assert.equal(arithmeticTerm(5, 3, 20), 62);
+    assert.equal(geometricSum(1, 3, 4), 121);
+    let t = 0;
+    for (let i = 1; i <= 9; i++) t += 1 / (i * (i + 1));
+    assert.ok(Math.abs(t - 0.9) < 1e-12);
+  });
+});
+
+QUnit.module('generators/discrete (matrices)', () => {
+  const dot = (A, B, i, j) => { let s = 0; for (let k = 0; k < B.length; k++) s += A[i][k] * B[k][j]; return s; };
+  const randomM = (rng, r, c, lo, hi) => Array.from({ length: r }, () => Array.from({ length: c }, () => lo + Math.floor(rng() * (hi - lo + 1))));
+  // Leibniz determinant over all permutations, independent of the cofactor expansion.
+  const perms = (n) => (n === 0 ? [[]] : perms(n - 1).flatMap((p) => Array.from({ length: n }, (_, i) => [...p.slice(0, i), n - 1, ...p.slice(i)])));
+  const sign = (p) => { let s = 1; for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) if (p[i] > p[j]) s = -s; return s; };
+  const leibniz = (M) => perms(M.length).reduce((total, p) => total + sign(p) * p.reduce((prod, col, row) => prod * M[row][col], 1), 0);
+  const positive = (M) => M.map((row) => row.map((x) => (x > 0 ? 1 : 0)));
+  const ones = (M) => M.flat().filter((x) => x === 1).length;
+
+  QUnit.test('products, transposes, traces and determinants satisfy their algebraic laws', (assert) => {
+    for (let seed = 1; seed <= 150; seed++) {
+      const rng = createRng(seed);
+      const m = 1 + (seed % 3), n = 1 + ((seed >> 1) % 3), p = 1 + ((seed >> 2) % 3);
+      const A = randomM(rng, m, n, -5, 9);
+      const B = randomM(rng, n, p, -5, 9);
+      const product = multiply(A, B);
+      for (let i = 0; i < m; i++) for (let j = 0; j < p; j++) assert.equal(product[i][j], dot(A, B, i, j));
+      assert.deepEqual(transpose(product), multiply(transpose(B), transpose(A)), '(AB)ᵀ = BᵀAᵀ');
+      assert.deepEqual(addMatrices(A, A), A.map((row) => row.map((x) => 2 * x)));
+      const S = randomM(rng, 3, 3, -4, 6);
+      const T = randomM(rng, 3, 3, -4, 6);
+      assert.equal(trace(multiply(S, T)), trace(multiply(T, S)), 'tr(AB) = tr(BA)');
+      assert.equal(determinant(S), leibniz(S));
+      assert.equal(determinant(multiply(S, T)), determinant(S) * determinant(T));
+      assert.equal(determinant(transpose(S)), determinant(S));
+      assert.deepEqual(multiply(S, identity(3)), S);
+      const U = randomM(rng, 2, 2, -6, 9);
+      assert.equal(determinant(U), U[0][0] * U[1][1] - U[0][1] * U[1][0]);
+    }
+    assert.equal(multiply([[1, 2], [3, 4]], [[5, 6], [7, 8]])[1][0], 43);
+    assert.equal(determinant([[3, 5], [2, 4]]), 2);
+  });
+
+  QUnit.test('unimodular matrices have integer inverses with A·A⁻¹ = I', (assert) => {
+    for (let seed = 1; seed <= 150; seed++) {
+      const n = 2 + (seed % 2);
+      const A = _matrices.randomUnimodular(createRng(seed), n);
+      assert.equal(Math.abs(determinant(A)), 1, JSON.stringify(A));
+      const inverse = unimodularInverse(A);
+      assert.deepEqual(multiply(A, inverse), identity(n), JSON.stringify(A));
+      assert.deepEqual(multiply(inverse, A), identity(n));
+      assert.ok(inverse.flat().every(Number.isInteger));
+    }
+    assert.deepEqual(unimodularInverse([[1, 2], [3, 7]]), [[7, -2], [-3, 1]]);
+  });
+
+  QUnit.test('Boolean operations match their definitions, and powers match positive integer powers', (assert) => {
+    for (let seed = 1; seed <= 150; seed++) {
+      const rng = createRng(seed);
+      const n = 3 + (seed % 2);
+      const A = randomM(rng, n, n, 0, 1);
+      const B = randomM(rng, n, n, 0, 1);
+      const prod = booleanProduct(A, B);
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        let any = false;
+        for (let k = 0; k < n; k++) if (A[i][k] === 1 && B[k][j] === 1) any = true;
+        assert.equal(prod[i][j], any ? 1 : 0);
+        assert.equal(joinMatrices(A, B)[i][j], Math.max(A[i][j], B[i][j]));
+        assert.equal(meetMatrices(A, B)[i][j], Math.min(A[i][j], B[i][j]));
+      }
+      assert.deepEqual(booleanPower(A, 2), positive(multiply(A, A)));
+      assert.deepEqual(booleanPower(A, 3), positive(multiply(multiply(A, A), A)));
+    }
+  });
+
+  QUnit.test('the cheapest order of multiplying matrices matches trying every grouping', (assert) => {
+    const best = (dims, i, j) => {
+      if (i === j) return 0;
+      let least = Infinity;
+      for (let k = i; k < j; k++) least = Math.min(least, best(dims, i, k) + best(dims, k + 1, j) + dims[i] * dims[k + 1] * dims[j + 1]);
+      return least;
+    };
+    for (let seed = 1; seed <= 100; seed++) {
+      const rng = createRng(seed);
+      const count = 2 + (seed % 4);
+      const dims = Array.from({ length: count + 1 }, () => 2 + Math.floor(rng() * 40));
+      assert.equal(chainCost(dims), best(dims, 0, count - 1), dims.join());
+    }
+    assert.equal(chainCost([10, 30, 5, 60]), 4500);
+    const gen = getById('discrete.matrices.matrixShapes');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 80; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      const [d0, d1, d2, d3] = meta.dims ?? [];
+      if (meta.kind === 'defined') assert.equal(answerDisplay, d1 === d2 ? 'Yes' : 'No');
+      else if (meta.kind === 'entries') assert.equal(answerDisplay, String(d0 * d3));
+      else if (meta.kind === 'multiplications') assert.equal(answerDisplay, String(d0 * d1 * d2));
+      else if (meta.kind === 'symmetric') assert.equal(answerDisplay, meta.matrix.every((row, i) => row.every((x, j) => x === meta.matrix[j][i])) ? 'Yes' : 'No');
+      else assert.equal(answerDisplay, String(Math.min(d0 * d1 * d2 + d0 * d2 * d3, d1 * d2 * d3 + d0 * d1 * d3)));
+    }
+  });
+
+  QUnit.test('matrix generators give the answer a direct computation gives', (assert) => {
+    const arith = getById('discrete.matrices.matrixArithmetic');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { meta, answerDisplay } = produce(arith, difficulty, seed);
+      const { a, b, i, j, c } = meta;
+      let expected;
+      if (meta.kind === 'sumEntry') expected = a[i - 1][j - 1] + b[i - 1][j - 1];
+      else if (meta.kind === 'scalarEntry') expected = c * a[i - 1][j - 1];
+      else if (meta.kind === 'productEntry') expected = dot(a, b, i - 1, j - 1);
+      else if (meta.kind === 'trace') expected = a.reduce((s, _, k) => s + dot(a, b, k, k), 0);
+      else expected = dot(a, a, i - 1, j - 1);
+      assert.equal(answerDisplay, String(expected), JSON.stringify(meta));
+    }
+    const det = getById('discrete.matrices.determinantInverse');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { meta, answerDisplay } = produce(det, difficulty, seed);
+      if (meta.kind === 'det2' || meta.kind === 'det3') assert.equal(answerDisplay, String(leibniz(meta.a)));
+      else if (meta.kind === 'invertible') assert.equal(answerDisplay, leibniz(meta.a) !== 0 ? 'Yes' : 'No');
+      else {
+        const inv = unimodularInverse(meta.a);
+        assert.equal(answerDisplay, String(inv[meta.i - 1][meta.j - 1]));
+        assert.deepEqual(multiply(meta.a, inv), identity(meta.a.length));
+      }
+    }
+    const bool = getById('discrete.matrices.booleanMatrices');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { meta, answerDisplay } = produce(bool, difficulty, seed);
+      let expected;
+      if (meta.kind === 'join') expected = ones(meta.a.map((row, i) => row.map((x, j) => Math.max(x, meta.b[i][j]))));
+      else if (meta.kind === 'meet') expected = ones(meta.a.map((row, i) => row.map((x, j) => Math.min(x, meta.b[i][j]))));
+      else if (meta.kind === 'product' || meta.kind === 'relation') expected = ones(positive(multiply(meta.a, meta.b)));
+      else { let M = meta.a; for (let k = 1; k < meta.k; k++) M = positive(multiply(M, meta.a)); expected = ones(M); }
+      assert.equal(answerDisplay, String(expected), JSON.stringify(meta));
+    }
+  });
+
+  QUnit.test('the matrix lessons have hand-worked answers that are right', (assert) => {
+    assert.equal(ones(booleanProduct([[1, 0], [1, 1]], [[0, 1], [1, 0]])), 3);
+    assert.equal(10 * 30 * 5 + 10 * 5 * 60, 4500);
+    assert.equal(30 * 5 * 60 + 10 * 30 * 60, 27000);
+    assert.equal(determinant([[3, 5], [2, 4]]), 2);
   });
 });

@@ -18,8 +18,10 @@ import { generators as algorithmGenerators } from './algorithms.ts';
 import { generators as booleanGenerators } from './booleanAlgebra.ts';
 import { generators as automataGenerators } from './automata.ts';
 import { generators as proofGenerators } from './proofs.ts';
+import { generators as sequenceGenerators } from './sequences.ts';
+import { generators as matrixGenerators } from './matrices.ts';
 
-const allDiscreteGenerators = [...propositionalLogicGenerators, ...quantifierGenerators, ...inferenceGenerators, ...setGenerators, ...functionGenerators, ...numberTheoryGenerators, ...inductionGenerators, ...countingGenerators, ...probabilityGenerators, ...recurrenceGenerators, ...relationGenerators, ...graphGenerators, ...treeGenerators, ...algorithmGenerators, ...booleanGenerators, ...automataGenerators, ...proofGenerators];
+const allDiscreteGenerators = [...propositionalLogicGenerators, ...quantifierGenerators, ...inferenceGenerators, ...setGenerators, ...functionGenerators, ...numberTheoryGenerators, ...inductionGenerators, ...countingGenerators, ...probabilityGenerators, ...recurrenceGenerators, ...relationGenerators, ...graphGenerators, ...treeGenerators, ...algorithmGenerators, ...booleanGenerators, ...automataGenerators, ...proofGenerators, ...sequenceGenerators, ...matrixGenerators];
 
 for (const mod of allDiscreteGenerators) {
   register(mod);

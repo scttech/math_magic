@@ -1,7 +1,7 @@
 // Tutorial lessons for the Discrete Mathematics course, in the same shape as the
 // grade lessons in lessons.js: text, worked examples and checkpoints. Each
 // checkpoint reuses its lesson's generator, so practice is scored exactly as it is in the Quiz.
-// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13, and sections 1.7 and 1.8.
+// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13, sections 1.7 and 1.8, and sections 2.4 and 2.6.
 
 export type LessonBlock =
   | { type: 'text'; heading: string; body: string[] }
@@ -2978,6 +2978,202 @@ export const DISCRETE_LESSONS: Lesson[] = [
       { type: 'checkpoint', difficulty: 'easy', intro: 'Is the square root irrational?' },
       { type: 'checkpoint', difficulty: 'medium', intro: 'Products of roots, and sums and products of rationals and irrationals.' },
       { type: 'checkpoint', difficulty: 'hard', intro: 'Must the result always be irrational? A single counterexample answers No.' },
+    ],
+  },
+  {
+    id: 'discrete-sequenceTerms',
+    grade: GRADE,
+    topic: 'sequences',
+    generatorId: 'discrete.sequences.sequenceTerms',
+    title: 'Arithmetic, Geometric and Quadratic Sequences',
+    summary: 'Finding any term from the first few.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Sequences',
+        body: [
+          'A sequence is an ordered list a₁, a₂, a₃, … of terms. An arithmetic sequence adds the same difference d each step, so aₙ = a₁ + (n − 1)d. A geometric sequence multiplies by the same ratio r each step, so aₙ = a₁·r^(n−1). Check the pattern on the first terms: constant differences mean arithmetic, constant ratios mean geometric.',
+          'If the differences between terms are not constant but the differences of the differences (the second differences) are, the terms follow a quadratic aₙ = pn² + qn + c, and the second difference equals 2p. Solve for p first, then q from a₂ − a₁ = 3p + q, then c.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Far-Off Term',
+        prompt: 'An arithmetic sequence starts 5, 8, 11, 14, … What is its 20th term?',
+        steps: ['The common difference is d = 3.', 'a₂₀ = 5 + 19·3 = 62.'],
+        answerDisplay: '62',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Find a term, or find which term has a given value.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Geometric sequences grow quickly. Find the common ratio.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Use the second differences to find the quadratic.' },
+    ],
+  },
+  {
+    id: 'discrete-seriesSums',
+    grade: GRADE,
+    topic: 'sequences',
+    generatorId: 'discrete.sequences.seriesSums',
+    title: 'Summations and Closed Forms',
+    summary: 'Adding up arithmetic and geometric series, squares and cubes.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Closed Forms for Sums',
+        body: [
+          'The sum a_m + a_{m+1} + … + a_n is written with the summation symbol Σ, with the index below and the last value above. Many sums have a closed form that avoids adding term by term. For an arithmetic series, the sum is (number of terms)·(first + last)/2. For a geometric series, Σ_{i=0}^{n} a·rⁱ = a(r^(n+1) − 1)/(r − 1) when r ≠ 1; and if |r| < 1 the infinite series converges to a/(1 − r).',
+          'Three more to remember: Σ_{i=1}^{n} i = n(n + 1)/2, Σ_{i=1}^{n} i² = n(n + 1)(2n + 1)/6 and Σ_{i=1}^{n} i³ = (n(n + 1)/2)². To start the sum at m instead of 1, subtract the sum up to m − 1.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Geometric Series',
+        prompt: 'Evaluate the sum of 3ⁱ as i runs from 0 to 4.',
+        steps: ['The first term is 1, the ratio is 3 and there are 5 terms.', '(3⁵ − 1)/(3 − 1) = 242/2 = 121.'],
+        answerDisplay: '121',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Arithmetic series.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Geometric series, sums of squares and cubes.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Sums over a range, negative ratios and infinite series.' },
+    ],
+  },
+  {
+    id: 'discrete-advancedSums',
+    grade: GRADE,
+    topic: 'sequences',
+    generatorId: 'discrete.sequences.advancedSums',
+    title: 'Double Sums and Telescoping',
+    summary: 'Sums inside sums, and sums and products where terms cancel.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Nested and Collapsing Sums',
+        body: [
+          'A double sum is evaluated from the inside out: for each value of the outer index, sum over the inner index, then sum those results. When the summand factors as f(i)·g(j) and the limits are independent, the double sum is the product (Σ f(i))(Σ g(j)). When the inner limit depends on the outer index (j from 1 to i), compute the inner sum as a formula in i first.',
+          'A telescoping sum collapses because consecutive terms cancel: Σ_{i=a}^{n} (f(i + 1) − f(i)) = f(n + 1) − f(a). The trick for fractions is partial fractions: 1/(i(i + 1)) = 1/i − 1/(i + 1). Products telescope the same way: (2/1)(3/2)(4/3)⋯((n + 1)/n) = n + 1.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Telescoping Sum',
+        prompt: 'Evaluate the sum of 1/(i(i + 1)) as i runs from 1 to 9.',
+        steps: ['1/(i(i + 1)) = 1/i − 1/(i + 1), so the sum is (1 − 1/2) + (1/2 − 1/3) + … + (1/9 − 1/10).', 'Everything cancels except 1 − 1/10 = 9/10.'],
+        answerDisplay: '9/10',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Telescoping squares, and a double sum that factors.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Split the double sum into two single sums.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Partial fractions and products. Look for what cancels.' },
+    ],
+  },
+  {
+    id: 'discrete-matrixArithmetic',
+    grade: GRADE,
+    topic: 'matrices',
+    generatorId: 'discrete.matrices.matrixArithmetic',
+    title: 'Matrix Sums and Products',
+    summary: 'Adding, scaling and multiplying matrices.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Working with Entries',
+        body: [
+          'A matrix is a rectangular array of numbers; an m×n matrix has m rows and n columns, and a_ij is the entry in row i and column j. Matrices of the same size add entry by entry, and cA multiplies every entry by c.',
+          'The product AB is defined when A has as many columns as B has rows. If A is m×n and B is n×p, then AB is m×p, and its (i, j) entry is the dot product of row i of A with column j of B: Σ_k a_ik·b_kj. Matrix multiplication is not commutative: AB and BA are usually different (and BA may not exist). It is associative, and the identity matrix I satisfies AI = IA = A.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'One Entry of a Product',
+        prompt: 'A = [[1, 2], [3, 4]] and B = [[5, 6], [7, 8]] (rows listed). What is the entry in row 2, column 1 of AB?',
+        steps: ['Row 2 of A is (3, 4) and column 1 of B is (5, 7).', '3·5 + 4·7 = 15 + 28 = 43.'],
+        answerDisplay: '43',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'A sum or a scalar multiple, one entry.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'One entry of a product of non-square matrices.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'The trace of a product, or one entry of A².' },
+    ],
+  },
+  {
+    id: 'discrete-matrixShapes',
+    grade: GRADE,
+    topic: 'matrices',
+    generatorId: 'discrete.matrices.matrixShapes',
+    title: 'Matrix Sizes, Cost and Symmetry',
+    summary: 'When a product exists, how big it is and how much it costs.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Dimensions and Cost',
+        body: [
+          'The product of an m×n matrix and a q×p matrix is defined only when n = q, and then it is m×p. Computing it by the usual method takes m·n·p scalar multiplications: m·p entries, each a dot product of length n.',
+          'Although (AB)C = A(BC), the two groupings can cost very different amounts. For A 10×30, B 30×5 and C 5×60, (AB)C costs 10·30·5 + 10·5·60 = 4500 but A(BC) costs 30·5·60 + 10·30·60 = 27000. Choosing the order of a long chain of products is a classic dynamic-programming problem. A square matrix is symmetric when it equals its transpose, that is, a_ij = a_ji.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Is It Defined?',
+        prompt: 'A is a 3×4 matrix and B is a 5×2 matrix. Is AB defined?',
+        steps: ['A has 4 columns and B has 5 rows.', 'They differ, so AB is not defined: No.'],
+        answerDisplay: 'No',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Is the product defined, and how many entries does it have?' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Count multiplications, or test for symmetry.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Compare the two ways of grouping ABC.' },
+    ],
+  },
+  {
+    id: 'discrete-booleanMatrices',
+    grade: GRADE,
+    topic: 'matrices',
+    generatorId: 'discrete.matrices.booleanMatrices',
+    title: 'Zero–One Matrices and Boolean Products',
+    summary: 'Join, meet and the Boolean product, and how they describe relations.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Boolean Operations',
+        body: [
+          'A zero–one matrix has only 0s and 1s. For two of the same size, the join A ∨ B has a 1 wherever either has a 1, and the meet A ∧ B has a 1 only where both do. The Boolean product A ⊙ B uses AND for multiplication and OR for addition: entry (i, j) is 1 exactly when there is a k with a_ik = 1 and b_kj = 1.',
+          'These matrices describe relations and graphs. The matrix of a relation R has a 1 in position (i, j) when i is related to j. The matrix of "R followed by S" is M_R ⊙ M_S, and the Boolean power A^[k] = A ⊙ … ⊙ A shows which pairs are joined by a path of exactly k steps.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Boolean Product',
+        prompt: 'A = [[1, 0], [1, 1]] and B = [[0, 1], [1, 0]] (rows listed). How many 1s does A ⊙ B have?',
+        steps: ['Row 1 of A has a 1 only in column 1, so row 1 of the product is row 1 of B: (0, 1).', 'Row 2 of A has 1s in both columns, so row 2 is (0, 1) OR (1, 0) = (1, 1). The product [[0, 1], [1, 1]] has 3 ones.'],
+        answerDisplay: '3',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Join or meet.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'The Boolean product.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Boolean powers, or the composition of two relations.' },
+    ],
+  },
+  {
+    id: 'discrete-determinantInverse',
+    grade: GRADE,
+    topic: 'matrices',
+    generatorId: 'discrete.matrices.determinantInverse',
+    title: 'Determinants and Inverses',
+    summary: 'The determinant of a small matrix, and when and how it has an inverse.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Determinants',
+        body: [
+          'The determinant of [[a, b], [c, d]] is ad − bc. For a 3×3 matrix, expand along the first row: a(ei − fh) − b(di − fg) + c(dh − eg), where the second row is d, e, f and the third is g, h, i. A square matrix has an inverse A⁻¹ (with AA⁻¹ = A⁻¹A = I) exactly when its determinant is not 0.',
+          'For 2×2, A⁻¹ = (1/det)·[[d, −b], [−c, a]]. In general A⁻¹ is the adjugate (the transpose of the matrix of cofactors) divided by the determinant. When det = ±1 the inverse has whole-number entries; this is the case for matrices built from the identity by adding multiples of one row to another.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A 2×2 Determinant',
+        prompt: 'What is the determinant of [[3, 5], [2, 4]]?',
+        steps: ['ad − bc = 3·4 − 5·2.', '12 − 10 = 2.'],
+        answerDisplay: '2',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: '2×2 determinants.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'A 3×3 determinant, or is the matrix invertible?' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Find an entry of the inverse of a matrix with determinant ±1.' },
     ],
   },
 ];
