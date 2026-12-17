@@ -1,7 +1,7 @@
 // Tutorial lessons for the Discrete Mathematics course, in the same shape as the
 // grade lessons in lessons.js: text, worked examples and checkpoints. Each
 // checkpoint reuses its lesson's generator, so practice is scored exactly as it is in the Quiz.
-// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13, sections 1.7 and 1.8, and sections 2.4 and 2.6.
+// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13, sections 1.7 and 1.8, and sections 2.4, 2.5 and 2.6.
 
 export type LessonBlock =
   | { type: 'text'; heading: string; body: string[] }
@@ -3174,6 +3174,100 @@ export const DISCRETE_LESSONS: Lesson[] = [
       { type: 'checkpoint', difficulty: 'easy', intro: '2×2 determinants.' },
       { type: 'checkpoint', difficulty: 'medium', intro: 'A 3×3 determinant, or is the matrix invertible?' },
       { type: 'checkpoint', difficulty: 'hard', intro: 'Find an entry of the inverse of a matrix with determinant ±1.' },
+    ],
+  },
+  {
+    id: 'discrete-countability',
+    grade: GRADE,
+    topic: 'cardinality',
+    generatorId: 'discrete.cardinality.countability',
+    title: 'Countable and Uncountable Sets',
+    summary: 'Which infinite sets can be listed, and which cannot.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Two Sizes of Infinity',
+        body: [
+          'Two sets have the same cardinality when there is a bijection between them. A set is countable if it is finite or has the same cardinality as the positive integers, which means its elements can be listed as a₁, a₂, a₃, … with each element at some definite position. An infinite set that cannot be listed is uncountable.',
+          'Useful facts for deciding:\n- Every subset of a countable set is countable.\n- A product of two countable sets is countable (list the pairs along diagonals).\n- A countable union of countable sets is countable.\n- ℤ and ℚ are countable. ℝ, the interval (0, 1), and the power set of the positive integers are uncountable.',
+        ],
+      },
+      {
+        type: 'text',
+        heading: 'Cantor’s Diagonal Argument',
+        body: [
+          'To show that the real numbers in (0, 1) cannot be listed, suppose a list r₁, r₂, r₃, … of decimals existed. Build a new number whose n-th digit differs from the n-th digit of rₙ. It differs from every rₙ in at least one place, so it is not on the list, which is a contradiction.',
+          'The same idea shows that infinite binary sequences, and so subsets of the positive integers, are uncountable. Removing a countable set from an uncountable set always leaves an uncountable set, which is why the irrational numbers are uncountable.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Countable or Not?',
+        prompt: 'Is the set of all finite binary strings countable or uncountable?',
+        steps: ['There are only finitely many strings of each length: 1 of length 0, 2 of length 1, 4 of length 2, and so on.', 'So list them by length, and in order within each length: ε, 0, 1, 00, 01, 10, 11, 000, … Every string appears.'],
+        answerDisplay: 'countable',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Sets of integers and intervals of real numbers.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Rationals, strings, sequences and power sets.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Combine what you know: unions, products and complements.' },
+    ],
+  },
+  {
+    id: 'discrete-setSizes',
+    grade: GRADE,
+    topic: 'cardinality',
+    generatorId: 'discrete.cardinality.setSizes',
+    title: 'Sizes of Finite Sets',
+    summary: 'Counting the elements of unions, products, power sets and sets of functions.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Counting Constructed Sets',
+        body: [
+          'For finite sets, these size rules cover most questions:\n- |A × B| = |A|·|B|\n- |P(A)| = 2^|A|, since each element is either in or out of a subset\n- |A ∪ B| = |A| + |B| − |A ∩ B|',
+          'Counting functions from A to B (with |A| = m and |B| = n):\n- All functions: n^m, since each element of A chooses its image.\n- One-to-one functions: n(n − 1)(n − 2)⋯(n − m + 1), since images cannot repeat.\n- Bijections (when m = n): n!.',
+          'A relation on A is a subset of A × A, so there are 2^(|A|²) of them. Sizes build up in layers: |P(A × B)| = 2^(|A|·|B|), and |P(P(A))| = 2^(2^|A|).',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Functions Between Small Sets',
+        prompt: 'How many one-to-one functions are there from a 3-element set to a 5-element set?',
+        steps: ['The first element has 5 choices of image, the second has 4 (it must differ), and the third has 3.', '5 · 4 · 3 = 60.'],
+        answerDisplay: '60',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Unions, products and power sets.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Functions, one-to-one functions, bijections and relations.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Power sets of power sets, and onto functions.' },
+    ],
+  },
+  {
+    id: 'discrete-enumerations',
+    grade: GRADE,
+    topic: 'cardinality',
+    generatorId: 'discrete.cardinality.enumerations',
+    title: 'Listing Countable Sets',
+    summary: 'Positions in the standard lists of the integers and of pairs, and a diagonal string.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Making a List Explicit',
+        body: [
+          'To show a set is countable, you give a list in which every element has a position. Two standard lists:\n- The integers: 0, 1, −1, 2, −2, 3, −3, … A positive integer k is in position 2k, and an integer k ≤ 0 is in position 1 − 2k.\n- Pairs of positive integers, by increasing a + b and then by increasing a: (1, 1), (1, 2), (2, 1), (1, 3), (2, 2), (3, 1), …',
+          'In the list of pairs, the pairs with sum s number 1 + 2 + … + (s − 1) altogether, so the pairs with a smaller sum number (s − 2)(s − 1)/2, and the pair (a, b) with sum s = a + b is in position (s − 2)(s − 1)/2 + a.',
+          'For the diagonal argument on a list of binary strings s₁, s₂, s₃, …, take the i-th digit of the i-th string, swap 0 and 1, and use the result as the i-th digit of a new string. The new string differs from every string in the list.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Position in the Integer List',
+        prompt: 'In the list 0, 1, −1, 2, −2, 3, −3, …, in which position does −6 appear?',
+        steps: ['A non-positive integer k is in position 1 − 2k.', '1 − 2·(−6) = 13.'],
+        answerDisplay: '13',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Positions in the list of integers.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Positions in the list of pairs.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Build a string that is not on the list.' },
     ],
   },
 ];

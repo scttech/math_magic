@@ -44,6 +44,7 @@ export const TOPIC_LABELS = {
   proofs: 'Proof Methods',
   sequences: 'Sequences & Summations',
   matrices: 'Matrices',
+  cardinality: 'Cardinality of Sets',
 };
 
 // The registry's "grade" key is either a grade number or a college-level course.

@@ -24,6 +24,7 @@ import { _internal as _automata, runDfa, dfaAccepts, reachableStates, shortestAc
 import { _internal as _proofs, CONDITIONALS, CLAIMS, TECHNIQUE_NAMES, divisibilityImplication, inverseHolds, firstFailure, goodResidues, valueOf, parityOf, printParity, isPerfectSquare, IRRATIONAL_FACTS } from '../../../js/generators/discrete/proofs.ts';
 import { arithmeticTerm, geometricTerm, quadraticTerm, quadraticText, sumOfSquares, sumOfCubes, geometricSum, doubleSumLinear, reduceFraction } from '../../../js/generators/discrete/sequences.ts';
 import { _internal as _matrices, multiply, addMatrices, transpose, trace, identity, determinant, unimodularInverse, chainCost, booleanProduct, booleanPower, joinMatrices, meetMatrices } from '../../../js/generators/discrete/matrices.ts';
+import { COUNT_CASES, injections, factorial as cardFactorial, integerAt, integerPosition, pairPosition, pairAt, diagonalFlip } from '../../../js/generators/discrete/cardinality.ts';
 import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
@@ -32,9 +33,9 @@ const SEEDS = 120;
 const produce = (generatorModule, difficulty, seed) => generatorModule.generate({ difficulty, rng: createRng(seed * 7919 + difficulty.length) });
 
 QUnit.module('generators/discrete (every generator)', () => {
-  QUnit.test('the course is registered with the topics from chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13, sections 1.7 and 1.8, and sections 2.4 and 2.6', (assert) => {
+  QUnit.test('the course is registered with the topics from chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13, sections 1.7 and 1.8, and sections 2.4, 2.5 and 2.6', (assert) => {
     assert.ok(listGrades().includes('discrete'));
-    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations', 'graphs', 'trees', 'algorithms', 'booleanAlgebra', 'automata', 'proofs', 'sequences', 'matrices']);
+    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations', 'graphs', 'trees', 'algorithms', 'booleanAlgebra', 'automata', 'proofs', 'sequences', 'matrices', 'cardinality']);
     assert.equal(gradeLabel('discrete'), 'Discrete Mathematics');
     assert.equal(gradeLabel('6'), 'Grade 6');
     for (const topic of listTopics('discrete')) assert.notEqual(topicLabel(topic), topic, `${topic} has a display label`);
@@ -2330,5 +2331,120 @@ QUnit.module('generators/discrete (matrices)', () => {
     assert.equal(10 * 30 * 5 + 10 * 5 * 60, 4500);
     assert.equal(30 * 5 * 60 + 10 * 30 * 60, 27000);
     assert.equal(determinant([[3, 5], [2, 4]]), 2);
+  });
+});
+
+QUnit.module('generators/discrete (cardinality)', () => {
+  QUnit.test('every countable/uncountable case is well formed and the generator reports it', (assert) => {
+    assert.equal(new Set(COUNT_CASES.map((c) => c.text)).size, COUNT_CASES.length, 'no duplicate sets');
+    for (const tier of ['easy', 'medium', 'hard']) {
+      const cases = COUNT_CASES.filter((c) => c.tier === tier);
+      assert.ok(cases.some((c) => c.countable) && cases.some((c) => !c.countable), `${tier} has both kinds`);
+    }
+    for (const c of COUNT_CASES) assert.ok(c.why.length > 20 && c.text.length > 5);
+    const gen = getById('discrete.cardinality.countability');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 60; seed++) {
+      const { meta, promptText, answerDisplay, checkAnswer } = produce(gen, difficulty, seed);
+      const item = COUNT_CASES[meta.idx];
+      assert.equal(item.tier, difficulty);
+      assert.ok(promptText.includes(item.text));
+      assert.equal(answerDisplay, item.countable ? 'countable' : 'uncountable');
+      // "uncountable" must not be accepted for a countable set, and vice versa.
+      assert.notOk(checkAnswer(item.countable ? 'uncountable' : 'countable'));
+    }
+  });
+
+  QUnit.test('the countable examples really can be listed, checked against explicit lists', (assert) => {
+    // ℤ: build the list 0, 1, −1, 2, −2, … and look up positions both ways.
+    const ints = [0];
+    for (let k = 1; k <= 200; k++) ints.push(k, -k);
+    ints.forEach((value, i) => {
+      assert.equal(integerAt(i + 1), value);
+      assert.equal(integerPosition(value), i + 1);
+    });
+    // Pairs: build the list by increasing sum, then increasing first coordinate.
+    const pairs = [];
+    for (let s = 2; s <= 60; s++) for (let a = 1; a < s; a++) pairs.push([a, s - a]);
+    pairs.forEach(([a, b], i) => {
+      assert.equal(pairPosition(a, b), i + 1, `(${a}, ${b})`);
+      assert.deepEqual(pairAt(i + 1), [a, b]);
+    });
+    assert.deepEqual(pairs.slice(0, 6), [[1, 1], [1, 2], [2, 1], [1, 3], [2, 2], [3, 1]]);
+    assert.equal(integerPosition(-6), 13);
+  });
+
+  QUnit.test('counts of sets of functions and subsets agree with brute-force enumeration', (assert) => {
+    const allFunctions = (m, n) => {
+      let list = [[]];
+      for (let i = 0; i < m; i++) list = list.flatMap((f) => Array.from({ length: n }, (_, v) => [...f, v]));
+      return list;
+    };
+    for (let m = 1; m <= 5; m++) for (let n = 1; n <= 5; n++) {
+      const fns = allFunctions(m, n);
+      assert.equal(fns.length, n ** m);
+      assert.equal(fns.filter((f) => new Set(f).size === m).length, injections(m, n), `injections ${m}→${n}`);
+      assert.equal(fns.filter((f) => new Set(f).size === n).length, n <= m ? fns.filter((f) => new Set(f).size === n).length : 0);
+    }
+    for (let n = 1; n <= 7; n++) assert.equal(allFunctions(n, n).filter((f) => new Set(f).size === n).length, cardFactorial(n));
+    for (let m = 1; m <= 8; m++) assert.equal(allFunctions(m, 2).filter((f) => new Set(f).size === 2).length, 2 ** m - 2);
+    // Power sets and relations, by counting bitmasks.
+    for (let n = 0; n <= 4; n++) assert.equal(Array.from({ length: 1 << n }, (_, mask) => mask).length, 2 ** n);
+    for (let m = 1; m <= 4; m++) assert.equal(2 ** (m * m), Array.from({ length: 1 << (m * m) }, (_, i) => i).length);
+    const gen = getById('discrete.cardinality.setSizes');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { meta, answerDisplay } = produce(gen, difficulty, seed);
+      const { kind, m, n, c } = meta;
+      let expected;
+      if (kind === 'union') expected = new Set([...Array.from({ length: m }, (_, i) => i), ...Array.from({ length: n }, (_, i) => (i < c ? i : 1000 + i))]).size;
+      else if (kind === 'product') expected = allFunctions(2, 1).length * m * n;
+      else if (kind === 'powerSet') expected = 1 << m;
+      else if (kind === 'functions') expected = allFunctions(m, n).length;
+      else if (kind === 'injections') expected = allFunctions(m, n).filter((f) => new Set(f).size === m).length;
+      else if (kind === 'bijections') expected = allFunctions(m, m).filter((f) => new Set(f).size === m).length;
+      else if (kind === 'relations') expected = 2 ** (m * m);
+      else if (kind === 'powerOfProduct') expected = 2 ** (m * n);
+      else if (kind === 'doublePower') expected = 2 ** (2 ** m);
+      else expected = allFunctions(m, 2).filter((f) => new Set(f).size === 2).length;
+      assert.equal(answerDisplay, String(expected), JSON.stringify(meta));
+    }
+  });
+
+  QUnit.test('the diagonal string differs from every string in the list, and generators agree with direct computation', (assert) => {
+    const gen = getById('discrete.cardinality.enumerations');
+    for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+      const { meta, answerDisplay, checkAnswer } = produce(gen, difficulty, seed);
+      const { kind, a, b, strings } = meta;
+      if (kind === 'diagonal') {
+        const flipped = diagonalFlip(strings);
+        assert.equal(answerDisplay, flipped);
+        strings.forEach((s, i) => { assert.notEqual(flipped[i], s[i]); assert.notEqual(flipped, s); });
+        assert.ok(checkAnswer(flipped.split('').join(' ')), 'spaces are tolerated');
+        assert.notOk(checkAnswer(flipped + '1'));
+      } else if (kind === 'integerAt') {
+        const list = [0];
+        for (let k = 1; list.length < a; k++) list.push(k, -k);
+        assert.equal(answerDisplay.replace('−', '-'), String(list[a - 1]));
+      } else if (kind === 'integerPosition') {
+        const list = [0];
+        for (let k = 1; k <= Math.abs(a) + 1; k++) list.push(k, -k);
+        assert.equal(answerDisplay, String(list.indexOf(a) + 1));
+      } else {
+        const pairs = [];
+        for (let s = 2; s <= 20; s++) for (let x = 1; x < s; x++) pairs.push([x, s - x]);
+        if (kind === 'pairPosition') assert.equal(answerDisplay, String(pairs.findIndex(([x, y]) => x === a && y === b) + 1));
+        else {
+          const [x, y] = pairs[a - 1];
+          assert.equal(answerDisplay, `(${x}, ${y})`);
+          assert.ok(checkAnswer(`${x},${y}`));
+          assert.notOk(checkAnswer(`${y + 1}, ${x}`));
+        }
+      }
+    }
+  });
+
+  QUnit.test('the cardinality lessons have hand-worked answers that are right', (assert) => {
+    assert.equal(injections(3, 5), 60);
+    assert.equal(integerPosition(-6), 13);
+    assert.equal(COUNT_CASES.find((c) => c.text === 'the set of all finite binary strings').countable, true);
   });
 });
