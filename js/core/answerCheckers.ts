@@ -150,7 +150,7 @@ export function truthColumnCheckAnswer(expected: readonly boolean[]): CheckAnswe
 export function parseInteger(text: unknown): number | null {
   if (typeof text === 'number') return Number.isInteger(text) ? text : null;
   if (typeof text !== 'string') return null;
-  const s = text.trim();
+  const s = text.trim().replace(/^−/, '-');
   if (/^[+-]?\d{1,3}(,\d{3})+$/.test(s)) return Number(s.replace(/,/g, ''));
   return /^[+-]?\d+$/.test(s) ? Number(s) : null;
 }
@@ -232,7 +232,7 @@ export interface RationalCheckOptions {
 
 /** Reads "3/8", "6/16", "0.375", ".375", "7", or (with `percent`) "37.5%" as a number, or null. */
 function parseRational(text: string, percent: boolean): { numerator: number; denominator: number } | { decimal: number } | null {
-  let s = text.trim().replace(/\s+/g, '');
+  let s = text.trim().replace(/\s+/g, '').replace(/^−/, '-');
   if (percent && s.endsWith('%')) {
     s = s.slice(0, -1);
     return /^\d*\.?\d+$/.test(s) ? { decimal: Number(s) / 100 } : null;

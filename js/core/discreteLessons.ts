@@ -1,7 +1,7 @@
 // Tutorial lessons for the Discrete Mathematics course, in the same shape as the
 // grade lessons in lessons.js: text, worked examples and checkpoints. Each
 // checkpoint reuses its lesson's generator, so practice is scored exactly as it is in the Quiz.
-// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 4, 5, 6 and 7.
+// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 4, 5, 6, 7 and 8.
 
 export type LessonBlock =
   | { type: 'text'; heading: string; body: string[] }
@@ -1431,6 +1431,223 @@ export const DISCRETE_LESSONS: Lesson[] = [
       },
       { type: 'checkpoint', difficulty: 'medium', intro: 'A biased trial.' },
       { type: 'checkpoint', difficulty: 'hard', intro: 'At least k successes: add several cases.' },
+    ],
+  },
+  {
+    id: 'discrete-setupRecurrence',
+    grade: GRADE,
+    topic: 'recurrences',
+    generatorId: 'discrete.recurrences.setupRecurrence',
+    title: 'Modeling with Recurrence Relations',
+    summary: 'Turning a counting problem into a recurrence by looking at the last choice.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Counting by Cases on the Last Step',
+        body: [
+          'A recurrence relation expresses each term of a sequence in terms of earlier terms, together with initial conditions that start it off. Many counting problems have a natural recurrence: think about how the last piece of the object could look, and count what is left.',
+          'Always check the first few values by hand. They are the initial conditions, and a recurrence with the wrong ones counts the wrong thing.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Climbing Stairs',
+        prompt: 'You climb a staircase of 5 steps, taking 1 or 2 steps at a time. In how many ways can you reach the top?',
+        steps: [
+          'The last move is 1 step (leaving n − 1 steps to climb) or 2 steps (leaving n − 2). So aₙ = aₙ₋₁ + aₙ₋₂.',
+          'By hand: a₁ = 1 (just one step) and a₂ = 2 (1+1 or 2).',
+          'a₃ = 3, a₄ = 5, a₅ = 8.',
+        ],
+        answerDisplay: '8',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Stairs, bit strings and dominoes.' },
+      {
+        type: 'example',
+        heading: 'Tower of Hanoi',
+        prompt: 'What is the fewest number of moves needed to transfer a tower of 4 disks?',
+        steps: ['To move n disks: move n − 1 disks away, move the largest, then move the n − 1 disks back on top. So Hₙ = 2Hₙ₋₁ + 1 with H₁ = 1.', 'H₂ = 3, H₃ = 7, H₄ = 15.'],
+        answerDisplay: '15',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Three steps back, Hanoi, and lines in the plane.' },
+      {
+        type: 'example',
+        heading: 'More Choices at Each Step',
+        prompt: 'How many ternary strings of length 3 have no two consecutive 0s?',
+        steps: ['A good string ends in 1 or 2 (2 ways, then a good string of length n − 1) or in 0 preceded by 1 or 2 (2 ways, then a good string of length n − 2). So aₙ = 2aₙ₋₁ + 2aₙ₋₂.', 'a₁ = 3 and a₂ = 8 (9 strings minus the one string 00).', 'a₃ = 2·8 + 2·3 = 22.'],
+        answerDisplay: '22',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Larger alphabets and longer forbidden patterns.' },
+    ],
+  },
+  {
+    id: 'discrete-firstOrder',
+    grade: GRADE,
+    topic: 'recurrences',
+    generatorId: 'discrete.recurrences.solveFirstOrder',
+    title: 'Solving First-Order Recurrences',
+    summary: 'Finding a closed formula for aₙ = r·aₙ₋₁ + c.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Closed Forms',
+        body: [
+          'Solving a recurrence means finding a formula for aₙ that does not refer to earlier terms. If aₙ = aₙ₋₁ + c the sequence is arithmetic: aₙ = a₀ + c·n. If aₙ = r·aₙ₋₁ it is geometric: aₙ = a₀·rⁿ.',
+          'For aₙ = r·aₙ₋₁ + c with r ≠ 1, shift by the constant K that satisfies K = rK + c, so K = c/(1 − r). Then aₙ − K = r(aₙ₋₁ − K) is geometric, and aₙ = rⁿ(a₀ − K) + K.',
+        ],
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Arithmetic and geometric sequences.' },
+      {
+        type: 'example',
+        heading: 'Shifting by a Constant',
+        prompt: 'a₀ = 2 and aₙ = 3aₙ₋₁ + 4. Find a₃ using a closed form.',
+        steps: ['K = 3K + 4 gives K(1 − 3) = 4, so K = −2.', 'aₙ = 3ⁿ(a₀ − K) + K = 3ⁿ(2 + 2) − 2 = 4·3ⁿ − 2.', 'a₃ = 4·27 − 2 = 106. Check by iterating: 2, 10, 34, 106. ✓'],
+        answerDisplay: '106',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Find the constant K first.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Negative and larger ratios.' },
+    ],
+  },
+  {
+    id: 'discrete-characteristicRoots',
+    grade: GRADE,
+    topic: 'recurrences',
+    generatorId: 'discrete.recurrences.linearRecurrence',
+    title: 'Linear Recurrences and Characteristic Roots',
+    summary: 'Solving aₙ = c₁aₙ₋₁ + c₂aₙ₋₂ by finding the roots of a quadratic.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'The Characteristic Equation',
+        body: [
+          'To solve aₙ = c₁aₙ₋₁ + c₂aₙ₋₂, try aₙ = rⁿ. Substituting and dividing by rⁿ⁻² gives the characteristic equation r² = c₁r + c₂.',
+          'If it has two distinct roots r₁ and r₂, every solution has the form aₙ = α·r₁ⁿ + β·r₂ⁿ, and the initial values a₀ and a₁ determine α and β. If it has a repeated root r, the form is aₙ = (α + β·n)·rⁿ.',
+          'Fibonacci numbers are the famous case: r² = r + 1 has roots (1 ± √5)/2.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Two Distinct Roots',
+        prompt: 'aₙ = 5aₙ₋₁ − 6aₙ₋₂ with a₀ = 1 and a₁ = 0. Find α in aₙ = α·2ⁿ + β·3ⁿ.',
+        steps: ['r² − 5r + 6 = 0 factors as (r − 2)(r − 3), so the roots are 2 and 3.', 'n = 0: α + β = 1. n = 1: 2α + 3β = 0.', 'Subtract 2 times the first from the second: β = −2, so α = 3.', 'Check: a₀ = 3 − 2 = 1 and a₁ = 6 − 6 = 0. ✓'],
+        answerDisplay: '3',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Find the roots.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Solve for the constants.' },
+      {
+        type: 'example',
+        heading: 'A Repeated Root',
+        prompt: 'aₙ = 6aₙ₋₁ − 9aₙ₋₂ with a₀ = 1 and a₁ = 9. Find β in aₙ = (α + β·n)·rⁿ.',
+        steps: ['r² − 6r + 9 = (r − 3)², so r = 3 is a double root.', 'n = 0: α = 1.', 'n = 1: (1 + β)·3 = 9, so β = 2.', 'Check: a₂ = 6·9 − 9·1 = 45, and (1 + 2·2)·3² = 45. ✓'],
+        answerDisplay: '2',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'A double root, or a constant solution.' },
+    ],
+  },
+  {
+    id: 'discrete-divideAndConquer',
+    grade: GRADE,
+    topic: 'recurrences',
+    generatorId: 'discrete.recurrences.divideAndConquer',
+    title: 'Divide-and-Conquer Recurrences',
+    summary: 'The recurrences behind binary search and merge sort, and the master theorem.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Splitting the Problem',
+        body: [
+          'A divide-and-conquer algorithm splits a problem of size n into a smaller problems of size n/b and does extra work to split and combine. If that extra work is c·n^d, the running time satisfies f(n) = a·f(n/b) + c·n^d.',
+          'Binary search is f(n) = f(n/2) + 1. Merge sort is f(n) = 2f(n/2) + n. To evaluate f at n = b^k, start at f(1) and work upward.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Unrolling',
+        prompt: 'f(n) = 2f(n/2) + n with f(1) = 0. Find f(8).',
+        steps: ['f(2) = 2·0 + 2 = 2.', 'f(4) = 2·2 + 4 = 8.', 'f(8) = 2·8 + 8 = 24. This is n·log₂ n = 8·3, the cost of merge sort.'],
+        answerDisplay: '24',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'A constant amount of extra work.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Work that grows with n.' },
+      {
+        type: 'text',
+        heading: 'The Master Theorem',
+        body: [
+          'Compare a, the number of subproblems, with b^d. Case 1: a < b^d, and f(n) = Θ(n^d): the splitting work dominates. Case 2: a = b^d, and f(n) = Θ(n^d·log n): every level contributes equally. Case 3: a > b^d, and f(n) = Θ(n^(log_b a)): the many small subproblems dominate.',
+          'Merge sort has a = 2, b = 2, d = 1, so a = b^d: case 2, which gives n log n. For f(n) = 4f(n/2) + n, a = 4 > 2¹ = 2: case 3, and f(n) = Θ(n²) since log₂ 4 = 2.',
+        ],
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Which case applies, or what is the exponent?' },
+    ],
+  },
+  {
+    id: 'discrete-generatingFunctions',
+    grade: GRADE,
+    topic: 'recurrences',
+    generatorId: 'discrete.recurrences.generatingFunction',
+    title: 'Generating Functions',
+    summary: 'Counting with polynomials: the number of ways to reach a total is a coefficient.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Polynomials That Count',
+        body: [
+          'The generating function of a sequence a₀, a₁, a₂, … is the series a₀ + a₁x + a₂x² + …. Multiplying generating functions combines choices: the coefficient of xᵏ in a product counts the ways to split the total k between the factors.',
+          'A variable that can be 0, 1, …, m contributes 1 + x + … + xᵐ. A variable with no upper limit contributes 1/(1 − x) = 1 + x + x² + …, and the coefficient of xᵏ in 1/(1 − x)^j is C(k + j − 1, j − 1).',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Bounded Choices',
+        prompt: 'How many solutions does e₁ + e₂ = 2 have with 0 ≤ eᵢ ≤ 2?',
+        steps: ['(1 + x + x²)² = 1 + 2x + 3x² + 2x³ + x⁴.', 'The coefficient of x² is 3: the solutions are (0, 2), (1, 1) and (2, 0).'],
+        answerDisplay: '3',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Multiply out the polynomials.' },
+      {
+        type: 'example',
+        heading: 'No Upper Limit',
+        prompt: 'Find the coefficient of x⁴ in 1/(1 − x)³.',
+        steps: ['This is the number of nonnegative solutions of e₁ + e₂ + e₃ = 4.', 'C(4 + 3 − 1, 2) = C(6, 2) = 15.'],
+        answerDisplay: '15',
+      },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Coefficients of 1/(1 − x)^j.' },
+      {
+        type: 'example',
+        heading: 'Dice Totals',
+        prompt: 'In how many ways can two distinguishable dice total 7?',
+        steps: ['Each die has generating function x + x² + … + x⁶.', 'The coefficient of x⁷ in the square counts the pairs with total 7: (1, 6), (2, 5), (3, 4), (4, 3), (5, 2), (6, 1), which is 6.'],
+        answerDisplay: '6',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'More dice.' },
+    ],
+  },
+  {
+    id: 'discrete-derangements',
+    grade: GRADE,
+    topic: 'recurrences',
+    generatorId: 'discrete.recurrences.derangementsAndOnto',
+    title: 'Derangements and Onto Functions',
+    summary: 'Inclusion–exclusion at work: permutations with no fixed point, and functions that use every element.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Counting What Avoids Everything',
+        body: [
+          'Inclusion–exclusion counts objects that avoid every bad property: take all objects, subtract those with each bad property, add back those with two, subtract those with three, and so on.',
+          'A derangement is a permutation with no fixed point, such as hats returned so that nobody gets their own. Dₙ = n!·(1 − 1/1! + 1/2! − … ± 1/n!). Here D₃ = 2 and D₄ = 24 − 24 + 12 − 4 + 1 = 9.',
+          'The number of onto functions from an m-element set to an n-element set is Σ (−1)^k C(n, k)(n − k)^m: all nᵐ functions, minus those missing at least one element, with corrections for overlaps.',
+        ],
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Small numbers of hats.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'More hats: the terms get larger.' },
+      {
+        type: 'example',
+        heading: 'Onto Functions',
+        prompt: 'How many functions from a 4-element set onto a 3-element set are there?',
+        steps: ['3⁴ = 81 functions in all.', 'Subtract the ones missing an element: 3·2⁴ = 48, and add back those missing two elements: 3·1⁴ = 3.', '81 − 48 + 3 = 36.'],
+        answerDisplay: '36',
+      },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Count the onto functions.' },
     ],
   },
 ];

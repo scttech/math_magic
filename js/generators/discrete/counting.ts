@@ -38,14 +38,16 @@ const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 const lcm = (a: number, b: number): number => (a / gcd(a, b)) * b;
 
 /** Makes a generator whose answer is always a whole number, from a function that builds the problem and its help. */
-interface Built {
+export interface Built {
   prompt: string;
   answer: number;
   strategy: string[];
   steps: string[];
 }
 
-function integerGenerator<Meta extends Record<string, unknown>>(options: {
+export function integerGenerator<Meta extends Record<string, unknown>>(options: {
+  /** The registry topic; defaults to counting. */
+  topic?: string;
   id: string;
   label: string;
   description: string;
@@ -53,9 +55,9 @@ function integerGenerator<Meta extends Record<string, unknown>>(options: {
   build: (meta: Meta) => Built;
 }): ProblemGeneratorModule {
   const module: ProblemGeneratorModule = {
-    id: `discrete.counting.${options.id}`,
+    id: `discrete.${options.topic ?? TOPIC}.${options.id}`,
     grade: COURSE,
-    topic: TOPIC,
+    topic: options.topic ?? TOPIC,
     label: options.label,
     description: options.description,
     difficulties: DIFFICULTIES,

@@ -13,6 +13,7 @@ import { mod, modPow, modInverse, gcd, factorize } from '../../../js/generators/
 import { _internal as _counting, combinations, permutations, factorial } from '../../../js/generators/discrete/counting.ts';
 import { _internal as _probability, add, sub, mul, showFrac } from '../../../js/generators/discrete/probability.ts';
 import { rationalCheckAnswer } from '../../../js/core/answerCheckers.ts';
+import { _internal as _recurrences } from '../../../js/generators/discrete/recurrences.ts';
 import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
@@ -21,16 +22,16 @@ const SEEDS = 120;
 const produce = (generatorModule, difficulty, seed) => generatorModule.generate({ difficulty, rng: createRng(seed * 7919 + difficulty.length) });
 
 QUnit.module('generators/discrete (every generator)', () => {
-  QUnit.test('the course is registered with the topics from chapters 1, 2, 4, 5, 6 and 7', (assert) => {
+  QUnit.test('the course is registered with the topics from chapters 1, 2, 4, 5, 6, 7 and 8', (assert) => {
     assert.ok(listGrades().includes('discrete'));
-    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability']);
+    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences']);
     assert.equal(gradeLabel('discrete'), 'Discrete Mathematics');
     assert.equal(gradeLabel('6'), 'Grade 6');
     for (const topic of listTopics('discrete')) assert.notEqual(topicLabel(topic), topic, `${topic} has a display label`);
   });
 
   QUnit.test('generator ids are unique, namespaced and well formed', (assert) => {
-    assert.ok(generators.length >= 41, `found ${generators.length}`);
+    assert.ok(generators.length >= 47, `found ${generators.length}`);
     assert.equal(new Set(generators.map((g) => g.id)).size, generators.length);
     for (const g of generators) {
       assert.ok(g.id.startsWith(`discrete.${g.topic}.`), g.id);
@@ -608,5 +609,161 @@ QUnit.module('generators/discrete (probability)', () => {
     near(10 * (1 / 4) * (3 / 4), 15 / 8);
     assert.equal(combinations(5, 3) / 32, 5 / 16);
     near((6 * 25) / 1296, 25 / 216);
+  });
+});
+
+QUnit.module('generators/discrete (recurrences)', () => {
+  const countStrings = (alphabet, length, forbidden) => {
+    let count = 0;
+    for (let v = 0; v < alphabet ** length; v++) {
+      const digits = v.toString(alphabet).padStart(length, '0');
+      if (!digits.includes(forbidden)) count++;
+    }
+    return count;
+  };
+
+  QUnit.test('recurrence models match brute-force counts', (assert) => {
+    const models = _recurrences.MODELS;
+    const byPrompt = (text) => models.find((m) => m.prompt(6).includes(text));
+    const stairs = (n, steps) => (n === 0 ? 1 : steps.reduce((total, s) => total + (n >= s ? stairs(n - s, steps) : 0), 0));
+    for (let n = 1; n <= 12; n++) {
+      assert.equal(_recurrences.modelTerms(byPrompt('1 or 2 steps'), n).at(-1), stairs(n, [1, 2]), `stairs 1,2 n=${n}`);
+      assert.equal(_recurrences.modelTerms(byPrompt('1, 2 or 3 steps'), n).at(-1), stairs(n, [1, 2, 3]), `stairs 1,2,3 n=${n}`);
+      assert.equal(_recurrences.modelTerms(byPrompt('dominoes'), n).at(-1), stairs(n, [1, 2]), `dominoes n=${n} (columns of 1 or 2)`);
+      assert.equal(_recurrences.modelTerms(byPrompt('no two consecutive 0s?'), n).at(-1), countStrings(2, n, '00'), `bit strings n=${n}`);
+      assert.equal(_recurrences.modelTerms(byPrompt('no three consecutive 0s'), n).at(-1), countStrings(2, n, '000'), `no 000 n=${n}`);
+      assert.equal(_recurrences.modelTerms(byPrompt('ternary'), n).at(-1), countStrings(3, n, '00'), `ternary n=${n}`);
+      assert.equal(_recurrences.modelTerms(byPrompt('Tower of Hanoi'), n).at(-1), 2 ** n - 1, `hanoi n=${n}`);
+    }
+    for (let n = 0; n <= 15; n++) assert.equal(_recurrences.modelTerms(byPrompt('lines divide'), n).at(-1), (n * (n + 1)) / 2 + 1, `regions n=${n}`);
+  });
+
+  QUnit.test('the first-order closed form agrees with iterating the recurrence', (assert) => {
+    const g = getById('discrete.recurrences.solveFirstOrder');
+    for (const difficulty of ['easy', 'medium', 'hard']) {
+      for (let seed = 0; seed < 80; seed++) {
+        const { meta, answerDisplay } = produce(g, difficulty, seed);
+        const value = meta.r === 1 ? meta.a0 + meta.c * meta.k : meta.r ** meta.k * (meta.a0 + meta.shift) - meta.shift;
+        assert.equal(Number(answerDisplay), value, JSON.stringify(meta));
+        assert.notEqual(meta.a0 + meta.shift, 0, 'the sequence is not constant');
+      }
+    }
+  });
+
+  QUnit.test('linear recurrence answers satisfy the recurrence they describe', (assert) => {
+    const g = getById('discrete.recurrences.linearRecurrence');
+    for (let seed = 0; seed < 150; seed++) {
+      for (const difficulty of ['easy', 'medium', 'hard']) {
+        const { meta, answerDisplay } = produce(g, difficulty, seed);
+        const { kind, r1, r2, alpha, beta } = meta;
+        if (kind === 'rootLarger') {
+          assert.equal(Number(answerDisplay), Math.max(r1, r2));
+        } else if (kind === 'coefficient') {
+          const a = (n) => alpha * r1 ** n + beta * r2 ** n;
+          for (let n = 2; n <= 8; n++) assert.equal(a(n), (r1 + r2) * a(n - 1) - r1 * r2 * a(n - 2), `n=${n}`);
+          assert.equal(Number(answerDisplay), alpha);
+        } else if (kind === 'repeated') {
+          const a = (n) => (alpha + beta * n) * r1 ** n;
+          for (let n = 2; n <= 8; n++) assert.equal(a(n), 2 * r1 * a(n - 1) - r1 * r1 * a(n - 2), `n=${n}`);
+          assert.equal(Number(answerDisplay), beta);
+        } else {
+          const c = alpha * (1 - r1);
+          assert.equal(alpha, r1 * alpha + c);
+          assert.equal(Number(answerDisplay), alpha);
+        }
+      }
+    }
+  });
+
+  QUnit.test('divide-and-conquer growth rates follow the master theorem', (assert) => {
+    const g = getById('discrete.recurrences.divideAndConquer');
+    let checked = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      const { meta, answerDisplay } = produce(g, 'hard', seed);
+      const { kind, a, b, c, d } = meta;
+      const f = [1];
+      for (let k = 1; k <= 40; k++) f.push(a * f[k - 1] + c * (b ** k) ** d);
+      const ratio = f[40] / f[39];
+      const limit = Math.max(a, b ** d);
+      assert.ok(Math.abs(ratio - limit) / limit < 0.1, `ratio ${ratio} vs ${limit} for ${a},${b},${d}`);
+      if (kind === 'masterCase') {
+        assert.equal(Number(answerDisplay), a < b ** d ? 1 : a === b ** d ? 2 : 3);
+        checked++;
+      } else {
+        assert.equal(b ** Number(answerDisplay), a);
+        assert.ok(a > b ** d);
+      }
+    }
+    assert.ok(checked > 40, 'both kinds were generated');
+    const values = _recurrences.divideValues({ a: 2, b: 2, c: 1, d: 1, s: 0, k: 3 });
+    assert.deepEqual(values, [0, 2, 8, 24]);
+  });
+
+  QUnit.test('polynomial products match brute-force counting of tuples', (assert) => {
+    for (const [low, high] of [[0, 2], [0, 3], [1, 6]]) {
+      for (let power = 1; power <= 4; power++) {
+        const series = _recurrences.powerSeries(low, high, power, low * power + (high - low) * power);
+        const counts = new Map();
+        const walk = (left, total) => {
+          if (left === 0) return counts.set(total, (counts.get(total) ?? 0) + 1);
+          for (let e = low; e <= high; e++) walk(left - 1, total + e);
+        };
+        walk(power, 0);
+        for (const [total, count] of counts) assert.equal(series[total], count, `(${low}..${high})^${power} x^${total}`);
+      }
+    }
+    assert.deepEqual(_recurrences.powerSeries(0, 2, 2, 4), [1, 2, 3, 2, 1]);
+    assert.equal(combinations(6, 2), _recurrences.powerSeries(0, 4, 3, 4)[4] > 0 ? 15 : 0);
+  });
+
+  QUnit.test('derangements and onto functions match enumeration', (assert) => {
+    const permute = (items) => (items.length <= 1 ? [items] : items.flatMap((x, i) => permute([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [x, ...rest])));
+    for (let n = 1; n <= 7; n++) assert.equal(_recurrences.derangements(n), permute([...Array(n).keys()]).filter((p) => p.every((x, i) => x !== i)).length, `D${n}`);
+    for (const [m, n] of [[3, 2], [4, 2], [4, 3], [5, 3], [5, 4], [6, 3], [7, 4]]) {
+      let onto = 0;
+      for (let v = 0; v < n ** m; v++) {
+        const used = new Set();
+        for (let i = 0, rest = v; i < m; i++, rest = Math.floor(rest / n)) used.add(rest % n);
+        if (used.size === n) onto++;
+      }
+      assert.equal(_recurrences.ontoFunctions(m, n), onto, `${m} onto ${n}`);
+    }
+  });
+
+  QUnit.test('a typed minus sign counts as a minus in integer answers', (assert) => {
+    const g = getById('discrete.recurrences.solveFirstOrder');
+    let sawNegative = false;
+    for (let seed = 0; seed < 100 && !sawNegative; seed++) {
+      const p = produce(g, 'hard', seed);
+      if (p.answerDisplay.startsWith('-')) {
+        sawNegative = true;
+        assert.ok(p.checkAnswer(p.answerDisplay));
+        assert.ok(p.checkAnswer(p.answerDisplay.replace('-', '−')));
+      }
+    }
+    assert.ok(sawNegative);
+  });
+
+  QUnit.test('the recurrence lessons have hand-worked answers that are right', (assert) => {
+    const stairs = _recurrences.modelTerms(_recurrences.MODELS[0], 5);
+    assert.deepEqual(stairs, [1, 2, 3, 5, 8]);
+    assert.equal(_recurrences.modelTerms(_recurrences.MODELS.find((m) => m.prompt(1).includes('Tower')), 4).at(-1), 15);
+    assert.equal(_recurrences.modelTerms(_recurrences.MODELS.find((m) => m.prompt(1).includes('ternary')), 3).at(-1), 22);
+    assert.equal(countStrings(3, 3, '00'), 22);
+    assert.equal(countStrings(3, 2, '00'), 8);
+    assert.equal(_recurrences.firstOrderValue({ r: 3, c: 4, a0: 2, k: 3 }), 106);
+    assert.equal(4 * 27 - 2, 106);
+    const a = (n) => 3 * 2 ** n - 2 * 3 ** n;
+    assert.deepEqual([a(0), a(1), a(2)], [1, 0, 5 * a(1) - 6 * a(0)]);
+    const b = (n) => (1 + 2 * n) * 3 ** n;
+    assert.deepEqual([b(0), b(1), b(2)], [1, 9, 6 * b(1) - 9 * b(0)]);
+    assert.deepEqual(_recurrences.divideValues({ a: 2, b: 2, c: 1, d: 1, s: 0, k: 3 }), [0, 2, 8, 24]);
+    assert.equal(_recurrences.derangements(3), 2);
+    assert.equal(_recurrences.derangements(4), 9);
+    assert.equal(24 - 24 + 12 - 4 + 1, 9);
+    assert.equal(_recurrences.ontoFunctions(4, 3), 36);
+    assert.deepEqual(_recurrences.powerSeries(0, 2, 2, 4), [1, 2, 3, 2, 1]);
+    assert.equal(combinations(6, 2), 15);
+    assert.equal(_recurrences.powerSeries(1, 6, 2, 7)[7], 6);
   });
 });
