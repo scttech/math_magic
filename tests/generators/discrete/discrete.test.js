@@ -19,6 +19,7 @@ import { _internal as _graphs, degrees, havelHakimi, components, bridges, distan
 import { _internal as _trees, isTree, sortingBound, minHeight, bstFrom, preorder, inorder, postorder, treeHeight, leafCount, rebuild, evalExpr, prefixTokens, postfixTokens, infixText, evaluateTokens, spanningTreeCount, kruskal, huffman, isPrefixCode } from '../../../js/generators/discrete/trees.ts';
 import { _internal as _algorithms, linearBelowSquare, polyBelowExponential, loopCount, binarySearchProbes, bubbleSwaps, euclidDivisions, largestInput } from '../../../js/generators/discrete/algorithms.ts';
 import { _internal as _bool, parseBool, printNode, evalNode, truthTable, analyze, cubeCovers, dualNode, complementNode, runCircuit, functionCheck } from '../../../js/generators/discrete/booleanAlgebra.ts';
+import { _internal as _automata, runDfa, dfaAccepts, reachableStates, shortestAccepted, countAccepted, nfaAccepts, nfaRun, subsetStates, runMealy, matchesRegex, printRegex, regexToJs, isTidy, GRAMMARS, generates, derivationSteps, runTm, TM_FAMILIES } from '../../../js/generators/discrete/automata.ts';
 import { _internal as _induction } from '../../../js/generators/discrete/induction.ts';
 
 const generators = getByGrade('discrete');
@@ -27,9 +28,9 @@ const SEEDS = 120;
 const produce = (generatorModule, difficulty, seed) => generatorModule.generate({ difficulty, rng: createRng(seed * 7919 + difficulty.length) });
 
 QUnit.module('generators/discrete (every generator)', () => {
-  QUnit.test('the course is registered with the topics from chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 and 12', (assert) => {
+  QUnit.test('the course is registered with the topics from chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13', (assert) => {
     assert.ok(listGrades().includes('discrete'));
-    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations', 'graphs', 'trees', 'algorithms', 'booleanAlgebra']);
+    assert.deepEqual(listTopics('discrete'), ['propositionalLogic', 'quantifiers', 'inference', 'sets', 'functions', 'numberTheory', 'induction', 'counting', 'probability', 'recurrences', 'relations', 'graphs', 'trees', 'algorithms', 'booleanAlgebra', 'automata']);
     assert.equal(gradeLabel('discrete'), 'Discrete Mathematics');
     assert.equal(gradeLabel('6'), 'Grade 6');
     for (const topic of listTopics('discrete')) assert.notEqual(topicLabel(topic), topic, `${topic} has a display label`);
@@ -1689,5 +1690,183 @@ QUnit.module('generators/discrete (Boolean algebra)', () => {
     assert.deepEqual(analyze(3, [3, 7, 6]).primes, ['-11', '11-']);
     assert.equal(tableOf("(x' + y)z'", V3), tableOf("((xy' + z))'", V3));
     assert.equal(runCircuit([1, 0], [['NAND', 0, 1], ['XOR', 2, 0]])[3], 0);
+  });
+});
+
+QUnit.module('generators/discrete (automata)', () => {
+  const bitStrings = (maxLength) => {
+    let level = [''];
+    const all = [''];
+    for (let len = 1; len <= maxLength; len++) {
+      level = level.flatMap((s) => [s + '0', s + '1']);
+      all.push(...level);
+    }
+    return all;
+  };
+  // Run the DFA with a plain loop (independent of runDfa).
+  const finalState = (dfa, w) => {
+    let state = 0;
+    for (const ch of w) state = dfa.delta[state][ch === '0' ? 0 : 1];
+    return state;
+  };
+
+  QUnit.test('DFA analysis agrees with brute-force enumeration of strings', (assert) => {
+    for (let seed = 1; seed <= 150; seed++) {
+      const dfa = _automata.randomDfa(createRng(seed), 3 + (seed % 3));
+      for (const w of bitStrings(6)) assert.equal(dfaAccepts(dfa, w), dfa.accept.includes(finalState(dfa, w)));
+      const all = bitStrings(2 * dfa.n);
+      const accepted = all.filter((w) => dfa.accept.includes(finalState(dfa, w)));
+      const shortest = accepted.length === 0 ? null : Math.min(...accepted.map((w) => w.length));
+      assert.equal(shortestAccepted(dfa), shortest, `shortest seed ${seed}`);
+      const reached = new Set(all.map((w) => finalState(dfa, w)));
+      assert.deepEqual(reachableStates(dfa), [...reached].sort((a, b) => a - b), `reachable seed ${seed}`);
+      for (const length of [0, 1, 3, 5, 7]) {
+        const brute = bitStrings(length).filter((w) => w.length === length && dfa.accept.includes(finalState(dfa, w))).length;
+        const { total, rows } = countAccepted(dfa, length);
+        assert.equal(total, brute, `count ${length} seed ${seed}`);
+        assert.equal(rows[length].reduce((s, x) => s + x, 0), 2 ** length);
+      }
+    }
+  });
+
+  QUnit.test('NFA runs agree with an explicit search over every path, and with the subset DFA', (assert) => {
+    // Independent acceptance: depth-first search over (state, position), taking ε-moves with a visited guard.
+    const accepts = (nfa, w) => {
+      const seen = new Set();
+      const dfs = (state, pos) => {
+        const key = `${state},${pos}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        if (pos === w.length && nfa.accept.includes(state)) return true;
+        return nfa.edges.some(([from, sym, to]) => from === state && (sym === 'e' ? dfs(to, pos) : pos < w.length && sym === w[pos] && dfs(to, pos + 1)));
+      };
+      return dfs(0, 0);
+    };
+    for (let seed = 1; seed <= 150; seed++) {
+      const nfa = _automata.randomNfa(createRng(seed), 3 + (seed % 2), seed % 2 === 0);
+      for (const w of bitStrings(6)) assert.equal(nfaAccepts(nfa, w), accepts(nfa, w), `${JSON.stringify(nfa.edges)} on ${w}`);
+      // Subset DFA built with bitmasks, an independent construction.
+      const maskStep = (mask, sym) => {
+        let out = 0;
+        for (const [from, s, to] of nfa.edges) if (s === sym && mask & (1 << from)) out |= 1 << to;
+        return out;
+      };
+      const close = (mask) => {
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (const [from, s, to] of nfa.edges) if (s === 'e' && mask & (1 << from) && !(mask & (1 << to))) {
+            mask |= 1 << to;
+            changed = true;
+          }
+        }
+        return mask;
+      };
+      const start = close(1);
+      const seen = new Set([start]);
+      const queue = [start];
+      while (queue.length) {
+        const m = queue.shift();
+        for (const sym of ['0', '1']) {
+          const n2 = close(maskStep(m, sym));
+          if (!seen.has(n2)) {
+            seen.add(n2);
+            queue.push(n2);
+          }
+        }
+      }
+      assert.equal(subsetStates(nfa).length, seen.size, `subset count ${JSON.stringify(nfa.edges)}`);
+    }
+  });
+
+  QUnit.test('Mealy machines produce the right output on a known machine', (assert) => {
+    // Output 1 when the current bit equals the previous bit (the first bit counts as different).
+    const sameAsPrevious = { n: 3, next: [[1, 2], [1, 2], [1, 2]], out: [[0, 0], [1, 0], [0, 1]] };
+    for (const w of bitStrings(8)) {
+      const expected = [...w].map((c, i) => (i > 0 && w[i - 1] === c ? '1' : '0')).join('');
+      assert.equal(runMealy(sameAsPrevious, w).output, expected, w);
+    }
+    // The delay machine from the lesson.
+    const delay = { n: 2, next: [[0, 1], [0, 1]], out: [[0, 0], [1, 1]] };
+    assert.equal(runMealy(delay, '1101').output, '0110');
+    for (const w of bitStrings(7).filter((x) => x.length > 0)) assert.equal(runMealy(delay, w).output, '0' + w.slice(0, -1), w);
+  });
+
+  QUnit.test('the regular-expression matcher agrees with JavaScript RegExp', (assert) => {
+    for (let seed = 1; seed <= 250; seed++) {
+      const regex = _automata.randomRegex(createRng(seed), 2 + (seed % 6));
+      const js = new RegExp(`^(?:${regexToJs(regex)})$`);
+      for (const w of bitStrings(6)) assert.equal(matchesRegex(regex, w), js.test(w), `${printRegex(regex)} on ${w}`);
+    }
+    const parsed = { k: 'cat', a: { k: 'alt', a: { k: 'sym', c: '0' }, b: { k: 'sym', c: '1' } }, b: { k: 'cat', a: { k: 'star', a: { k: 'sym', c: '1' } }, b: { k: 'sym', c: '0' } } };
+    assert.equal(printRegex(parsed), '(0 ∪ 1)1*0');
+    assert.equal(matchesRegex(parsed, '0110'), true);
+    assert.equal(matchesRegex(parsed, '01'), false);
+    assert.equal(isTidy({ k: 'star', a: { k: 'star', a: { k: 'sym', c: '0' } } }), false);
+  });
+
+  QUnit.test('grammar derivations agree with the independent description of each language', (assert) => {
+    for (const g of GRAMMARS) {
+      let strings = [''];
+      const all = [''];
+      for (let len = 1; len <= 8; len++) {
+        strings = strings.flatMap((s) => [...g.terminals].map((c) => s + c));
+        all.push(...strings);
+      }
+      for (const w of all) assert.equal(generates(g, w), g.inLanguage(w), `${g.id} on "${w}"`);
+      // Every reported derivation really is a derivation: it starts at S, ends at w, and each form follows from the last.
+      for (const w of all.filter((x) => x.length >= 2 && x.length <= 6 && generates(g, x))) {
+        const forms = _automata.leftmostDerivation(g, w);
+        assert.equal(forms[0], 'S');
+        assert.equal(forms[forms.length - 1], w, `${g.id} ${w}`);
+        assert.equal(forms.length - 1, derivationSteps(g, w), `${g.id} steps ${w}`);
+        for (let i = 1; i < forms.length; i++) {
+          const at = forms[i - 1].search(/[A-Z]/);
+          assert.ok(g.rules[forms[i - 1][at]].some((rhs) => forms[i - 1].slice(0, at) + rhs + forms[i - 1].slice(at + 1) === forms[i]), `${g.id} step ${i} of ${w}`);
+        }
+      }
+    }
+    const byId = (id) => GRAMMARS.find((g) => g.id === id);
+    for (let n = 1; n <= 6; n++) {
+      assert.equal(derivationSteps(byId('anbn'), 'a'.repeat(n) + 'b'.repeat(n)), n);
+      assert.equal(derivationSteps(byId('anbn0'), 'a'.repeat(n) + 'b'.repeat(n)), n + 1);
+      assert.equal(derivationSteps(byId('anb2n'), 'a'.repeat(n) + 'bb'.repeat(n)), n);
+    }
+    assert.equal(derivationSteps(byId('palindromes'), 'abba'), 3);
+  });
+
+  QUnit.test('Turing machine families compute what they claim', (assert) => {
+    const family = (id) => TM_FAMILIES.find((f) => f.id === id).table;
+    for (const w of bitStrings(8).filter((s) => s.length > 0)) {
+      const flipped = [...w].map((c) => (c === '0' ? '1' : '0')).join('');
+      const f = runTm(family('flip'), w);
+      assert.equal(f.tape, flipped, `flip ${w}`);
+      assert.equal(f.steps, w.length + 1);
+      assert.ok(f.halted);
+      const ones = [...w].filter((c) => c === '1').length;
+      const p = runTm(family('parity'), w);
+      assert.equal(p.tape, w + String(ones % 2), `parity ${w}`);
+      assert.equal(p.steps, w.length + 1);
+      const inc = runTm(family('increment'), w);
+      assert.ok(inc.halted, `increment halts ${w}`);
+      assert.equal(parseInt(inc.tape, 2), parseInt(w, 2) + 1, `increment ${w}`);
+      assert.ok(inc.tape.length === w.length || (inc.tape.length === w.length + 1 && /^1/.test(inc.tape) && /^1+$/.test(w)));
+    }
+    assert.equal(runTm(family('flip'), '10').tape, '01');
+    assert.equal(runTm(family('flip'), '10').steps, 3);
+    assert.equal(runTm(family('increment'), '11').tape, '100');
+    assert.equal(runTm(family('increment'), '11').steps, 6);
+  });
+
+  QUnit.test('the automata lessons have hand-worked answers that are right', (assert) => {
+    const lessonDfa = { n: 2, delta: [[0, 1], [1, 0]], accept: [1] };
+    assert.equal(dfaAccepts(lessonDfa, '101'), false);
+    assert.equal(countAccepted(lessonDfa, 2).total, 2);
+    const lessonNfa = { n: 2, edges: [[0, '0', 0], [0, '0', 1], [1, '1', 1]], accept: [1] };
+    assert.equal(nfaAccepts(lessonNfa, '01'), true);
+    assert.deepEqual(nfaRun(lessonNfa, '01')[1], [0, 1]);
+    assert.equal(matchesRegex({ k: 'cat', a: { k: 'alt', a: { k: 'sym', c: '0' }, b: { k: 'sym', c: '1' } }, b: { k: 'cat', a: { k: 'star', a: { k: 'sym', c: '1' } }, b: { k: 'sym', c: '0' } } }, '0110'), true);
+    assert.equal(generates(GRAMMARS[0], 'aabb'), true);
+    assert.equal(derivationSteps(GRAMMARS[0], 'aabb'), 2);
   });
 });

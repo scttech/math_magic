@@ -40,6 +40,7 @@ export const TOPIC_LABELS = {
   trees: 'Trees',
   algorithms: 'Algorithms & Growth',
   booleanAlgebra: 'Boolean Algebra',
+  automata: 'Automata & Computation',
 };
 
 // The registry's "grade" key is either a grade number or a college-level course.

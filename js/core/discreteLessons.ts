@@ -1,7 +1,7 @@
 // Tutorial lessons for the Discrete Mathematics course, in the same shape as the
 // grade lessons in lessons.js: text, worked examples and checkpoints. Each
 // checkpoint reuses its lesson's generator, so practice is scored exactly as it is in the Quiz.
-// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 and 12.
+// The topic order follows Rosen, Discrete Mathematics and Its Applications (8th ed.), chapters 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 13.
 
 export type LessonBlock =
   | { type: 'text'; heading: string; body: string[] }
@@ -2584,6 +2584,204 @@ export const DISCRETE_LESSONS: Lesson[] = [
       { type: 'checkpoint', difficulty: 'easy', intro: 'Find the largest blocks of 1s.' },
       { type: 'checkpoint', difficulty: 'medium', intro: 'Which blocks are essential, and how many terms are needed?' },
       { type: 'checkpoint', difficulty: 'hard', intro: 'Four variables: count the prime implicants or the literals in a cheapest cover.' },
+    ],
+  },
+  {
+    id: 'discrete-dfaBasics',
+    grade: GRADE,
+    topic: 'automata',
+    generatorId: 'discrete.automata.dfaTrace',
+    title: 'Finite-State Automata (DFAs)',
+    summary: 'Machines that read a string one symbol at a time and accept or reject it.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'How a DFA Works',
+        body: [
+          'A deterministic finite automaton (DFA) has a finite set of states, a start state, a set of accepting states, and a transition rule that says, for each state and each input symbol, which single state comes next. It reads a string one symbol at a time, moving according to the rules, and accepts the string if it ends in an accepting state.',
+          'The set of strings a DFA accepts is its language. The empty string is accepted exactly when the start state is accepting. Because a DFA has only finitely many states, it can remember only a bounded amount about what it has read, which limits what languages it can recognize.',
+          'To trace a DFA on a string, write the state after each symbol, beginning with the start state. A table of transitions and a written trace are enough; no picture is needed.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Trace',
+        prompt: 'A DFA has states 0 and 1, start 0, accepting {1}. On 0: 0→0, 1→1. On 1: 0→1, 1→0. Does it accept 101?',
+        steps: ['Read 1: 0 → 1. Read 0: 1 → 1. Read 1: 1 → 0.', 'It ends in state 0, which is not accepting: No. (This machine accepts strings with an odd number of 1s.)'],
+        answerDisplay: 'No',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Follow the transitions and name the final state.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Does it accept the string?' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Longer strings, so write down every state as you go.' },
+    ],
+  },
+  {
+    id: 'discrete-dfaAnalysis',
+    grade: GRADE,
+    topic: 'automata',
+    generatorId: 'discrete.automata.dfaAnalysis',
+    title: 'Analyzing a DFA',
+    summary: 'Reachable states, the shortest accepted string, and counting accepted strings.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Questions About the Whole Machine',
+        body: [
+          'Beyond tracing one string, you can ask about the machine as a graph. A state is reachable if some string leads to it from the start state; a breadth-first search from the start state finds them all. The shortest accepted string corresponds to a shortest path from the start state to an accepting state, so its length is the smallest distance to an accepting state.',
+          'To count the accepted strings of length L, keep a tally for each state of how many strings of the current length end there. Start with 1 at the start state. For each symbol, every string extends by 0 and by 1, so each state sends its tally along each outgoing transition. After L symbols, add the tallies of the accepting states. The total across all states is always 2^L.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Counting by Tallies',
+        prompt: 'A DFA has states 0 and 1, start 0, accepting {1}. On 0: 0→0, 1→1. On 1: 0→1, 1→0. How many strings of length 2 does it accept?',
+        steps: ['Length 0: tallies (1, 0). Length 1: state 0 sends one string to 0 (on 0) and one to 1 (on 1): (1, 1).', 'Length 2: from (1, 1) the tallies are (2, 2). The accepting state 1 has 2 strings: 01 and 10.'],
+        answerDisplay: '2',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Which states can be reached?' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Find the shortest path to an accepting state.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Keep a tally per state, one symbol at a time.' },
+    ],
+  },
+  {
+    id: 'discrete-nondeterministic',
+    grade: GRADE,
+    topic: 'automata',
+    generatorId: 'discrete.automata.nfaSubset',
+    title: 'Nondeterministic Automata and the Subset Construction',
+    summary: 'Machines with choices and ε-moves, and how to turn them into DFAs.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Guessing Machines',
+        body: [
+          'A nondeterministic finite automaton (NFA) may have several transitions (or none) for the same state and symbol, and may have ε-moves that read no symbol. It accepts a string if some sequence of choices leads to an accepting state. To simulate it, keep the set of every state it could be in: for each symbol, replace the set by all states reachable on that symbol, and then add everything reachable by ε-moves (the ε-closure).',
+          'NFAs are no more powerful than DFAs. The subset construction builds a DFA whose states are sets of NFA states: the start state is the ε-closure of the NFA start state, and the transition on a symbol is the update described above. The DFA accepts when its set contains an accepting NFA state. An NFA with n states needs at most 2ⁿ DFA states, and some really do need that many; often only a few sets are reachable.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Tracking a Set',
+        prompt: 'An NFA has states 0, 1, start 0, accepting {1}, with transitions 0 –0→ 0, 0 –0→ 1, 1 –1→ 1. Does it accept 01?',
+        steps: ['Start: {0}. Read 0: state 0 can stay at 0 or go to 1, giving {0, 1}.', 'Read 1: from 0 there is no move on 1; from 1 we can stay at 1. The set is {1}, which is accepting: Yes.'],
+        answerDisplay: 'Yes',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Follow the set of possible states.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'With ε-moves, add the closure after each step.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Run the subset construction and count the reachable sets.' },
+    ],
+  },
+  {
+    id: 'discrete-mealyMachines',
+    grade: GRADE,
+    topic: 'automata',
+    generatorId: 'discrete.automata.finiteStateOutput',
+    title: 'Finite-State Machines with Output',
+    summary: 'Machines that print a symbol on every transition.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Mealy Machines',
+        body: [
+          'A finite-state machine with output (a Mealy machine) has an output for every transition. It reads an input symbol, prints the output attached to the transition for the current state and that symbol, and moves to the next state. For each input string it therefore produces an output string of the same length. Such machines model controllers, vending machines and circuits, and they can do simple jobs like adding two binary numbers one bit at a time.',
+          'To run one, keep a running state and output. For each input symbol, look up the next state and the output symbol in the table for the current state, write the output, and move.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Delay Machine',
+        prompt: 'A machine has states 0 and 1, start 0. In state 0: on 0 → state 0, output 0; on 1 → state 1, output 0. In state 1: on 0 → state 0, output 1; on 1 → state 1, output 1. What is the output for 1101?',
+        steps: ['It remembers the previous bit and prints it, so the output is the input delayed by one: the first output is 0.', 'Read 1 (state 0): print 0, go to 1. Read 1 (state 1): print 1, stay at 1. Read 0 (state 1): print 1, go to 0. Read 1 (state 0): print 0. Output 0110.'],
+        answerDisplay: '0110',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'A machine with two states.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Three states and a longer input.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Count the 1s in the output of a longer run.' },
+    ],
+  },
+  {
+    id: 'discrete-regularExpressions',
+    grade: GRADE,
+    topic: 'automata',
+    generatorId: 'discrete.automata.regularExpressions',
+    title: 'Regular Expressions',
+    summary: 'Describing languages with concatenation, union and the Kleene star.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Patterns for Languages',
+        body: [
+          'Regular expressions describe languages built from three operations. Concatenation AB matches a string that matches A followed by one that matches B. Union A ∪ B matches anything that matches either one. The star A* matches zero or more repetitions of A, including the empty string ε. Star binds tightest, then concatenation, then union, so 01* means 0 followed by any number of 1s, while (01)* repeats 01.',
+          'Kleene’s theorem says the languages described by regular expressions are exactly the languages accepted by finite automata. To test a string, look for a way to cut it into pieces that match the parts. For the shortest string, use the cheapest option in each part (zero repetitions for a star). To count the strings of a given length, list them systematically.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'Matching',
+        prompt: 'Does 0110 match (0 ∪ 1)1*0?',
+        steps: ['(0 ∪ 1) matches the first symbol 0, 1* matches 11, and the final 0 matches the last symbol.', 'So 0110 matches: Yes.'],
+        answerDisplay: 'Yes',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Short strings, or the shortest string in the language.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Does the string match?' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Longer strings, or count the strings of a given length.' },
+    ],
+  },
+  {
+    id: 'discrete-grammars',
+    grade: GRADE,
+    topic: 'automata',
+    generatorId: 'discrete.automata.grammars',
+    title: 'Grammars and Languages',
+    summary: 'Generating strings by rewriting rules.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Phrase-Structure Grammars',
+        body: [
+          'A grammar has a start symbol S, nonterminals (capital letters), terminals (lowercase letters that appear in the final strings), and rules that rewrite a nonterminal. The rule S → aSb | ε means S can be replaced by aSb or by the empty string. A derivation starts at S and applies rules until only terminals remain; the language of the grammar is every terminal string that can be derived.',
+          'The grammar S → aSb | ε generates ε, ab, aabb, aaabbb, …: the strings aⁿbⁿ, which no finite automaton can recognize because it would have to count. Grammars whose rules replace a single nonterminal are context-free; those of the form A → aB or A → a generate exactly the regular languages. To decide whether a string is generated, work out the shape every derivable string must have.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Derivation',
+        prompt: 'A grammar has rules S → aSb | ab. Is aabb generated?',
+        steps: ['S ⇒ aSb (rule 1) ⇒ aabb (rule 2, replacing S by ab).', 'Yes: it takes 2 rule applications.'],
+        answerDisplay: 'Yes',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'Is the string generated?' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'Membership, or the number of rule applications in a derivation.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'Palindromes and counting generated strings.' },
+    ],
+  },
+  {
+    id: 'discrete-turingMachines',
+    grade: GRADE,
+    topic: 'automata',
+    generatorId: 'discrete.automata.turingMachines',
+    title: 'Turing Machines',
+    summary: 'A tape, a head and a table of rules: the simplest model of general computation.',
+    blocks: [
+      {
+        type: 'text',
+        heading: 'Simulating a Turing Machine',
+        body: [
+          'A Turing machine has an infinite tape of cells, a head that sits on one cell, and a finite set of states. Each rule says: in this state, reading this symbol, write a symbol, move the head one cell left or right, and go to a new state. The machine halts when it reaches the halting state (here h). B stands for a blank cell.',
+          'Turing machines can do things finite automata cannot, such as recognizing aⁿbⁿ, adding numbers, or simulating any other computer. The Church–Turing thesis says anything computable by an algorithm can be computed by a Turing machine, and the halting problem shows that no machine can decide, for every machine and input, whether it halts.',
+          'To trace one, write down the state and the tape after every step, marking the head cell with brackets. The number of steps counts every rule application, including the one that enters h.',
+        ],
+      },
+      {
+        type: 'example',
+        heading: 'A Bit Flipper',
+        prompt: 'The machine with rules (q0,0) → write 1, move right, q0; (q0,1) → write 0, move right, q0; (q0,B) → write B, move right, h starts on the tape 10. What is on the tape when it halts, and in how many steps?',
+        steps: ['Step 1: read 1, write 0, move right. Step 2: read 0, write 1, move right.', 'Step 3: read B, write B, halt. The tape is 01 and it took 3 steps.'],
+        answerDisplay: '01',
+      },
+      { type: 'checkpoint', difficulty: 'easy', intro: 'A bit flipper.' },
+      { type: 'checkpoint', difficulty: 'medium', intro: 'A machine that appends a parity bit.' },
+      { type: 'checkpoint', difficulty: 'hard', intro: 'A binary incrementer. Watch for a carry past the left end.' },
     ],
   },
 ];
